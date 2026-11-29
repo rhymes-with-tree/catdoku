@@ -716,6 +716,16 @@ const G = (() => {
     }
     save(GOLD, {...d, fresh});
   })();
+  // Pounce Up and Twirl have Endless last in their level pickers, and it's never won, so until 2026-11-29 a gold paw at
+  // their real top level (Pounce Up's 11, Twirl's 28) didn't master them (the owner, when Pounce Up's level 11 didn't).
+  // Their pages now say so on the win card; gold paws already counted there, on each device, master them now.
+  // [slug]: [top level, Endless]
+  const MISSED_TOP = {pounceup: [11, 12], twirl: [28, 100]};
+  (() => {
+    const d = load(GOLD), tops = d.top || {}, levels = d.levels || {};
+    const owed = Object.entries(MISSED_TOP).filter(([k, [top, endless]]) => !tops[k] && Object.keys(levels[k] || {}).some(n => +n >= top && +n < endless && levels[k][n] > 0));
+    if (owed.length) { for (const [k] of owed) tops[k] = true; save(GOLD, {...d, top: tops}); }
+  })();
   // Where a game keeps its best times (and so its solved count), when it isn't under the game's own address: Case
   // Clawsed's started afresh as stash4 (stash and stash3 were the games before it), and Moving Day's as movingday2 when
   // it became the move-in game (2026-11-27).
