@@ -186,7 +186,7 @@ built with the owner as a playable preview (2026-11-24) and has been the beta ga
   and hungry cats; 4 things that go together, kettle and mug for tea, bread and butter for toast; 5 fish treats; 6 a bigger
   kitchen, three cats, two mischiefs a nap), living room (7 flat-pack: four planks make a bookcase kit, built on its
   pencilled outline; 8 labels a cat wrote, with a paw print, that may be wrong), bedroom (9 the box cutter is packed, and
-  until it's out unpacking costs 2; 10 breakages, mended with the glue), study (11 boxes stacked two high), 12 the whole
+  until it's out unpacking costs 2; 10 breakages, mended with the glue), study (11 boxes stacked two high, and the box cutter hidden among another box's things from here on), 12 the whole
   flat. Every room is dealt only if a careful simulated player clears it with a nap or two and no mischief; a careless
   one (snacks at once, feeds whoever) loses more to bedtime as the levels go on (about 100% won to level 5, 82%, 70%,
   42%, 78%, 50%, 40%, 5% at level 12).
@@ -199,7 +199,9 @@ built with the owner as a playable preview (2026-11-24) and has been the beta ga
     gives a hint instead (a crossed-out word);
   - [ ] the hallway (levels 1 and 2) may still be too easy: a little energy there, or one level instead of two;
   - [ ] running out of room never loses a room (with three or four kinds of thing, something can always merge or go
-    away); if it should be a real risk, later rooms need more kinds of thing, so odd ones pile up;
+    away); if it should be a real risk, later rooms need more kinds of thing, so odd ones pile up. A player said the
+    same on 29 Nov ("there never was a challenge to find space"); a box that only half fits already stays open with
+    the rest inside, it just never comes to that;
   - [ ] the new drawings are first drafts (cushions, socks, pillows, teddy, frames, pens, notebooks, planks, the kit,
     the box cutter, the glue, and the sofa, window, drawers, bed and desk);
   - [ ] the finished room could come to life before the win card (a rug unrolls, the cats curl up somewhere cosy),
