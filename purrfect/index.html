@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Purrfect Square</title>
-<script src="../move.js?v=2026-11-30.1"></script>
+<script src="../move.js?v=2026-11-30.2"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-11-30.1"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-11-30.2"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-11-30.1">
+<link rel="stylesheet" href="../games.css?v=2026-11-30.2">
 <style>
 /* A magic square of toe beans: every row, column and long diagonal adds up to the same total. Each bean holds a
    number, 1 to N² once each, and each line's total so far is on a main pad at its end (rows on the right, columns
@@ -53,7 +53,10 @@
 .tile.num{fill:var(--num)}
 .tile.num.mine{stroke-width:4}
 .tile.num.line{fill:color-mix(in srgb,var(--num) 60%,#fff)}
-.tile.num.sel{fill:color-mix(in srgb,var(--num) 60%,#fff)}
+/* a square of yours picked keeps its number's colour, with a thick gold edge and a gold glow behind (.halo), so it
+   stands out from the washed squares in its lines: tap a number and it's swapped in */
+.tile.num.sel{fill:var(--num);stroke:#ECA818;stroke-width:6}
+.halo{fill:#ECA818;opacity:.45;pointer-events:none}
 .num.inked{fill:var(--num-ink)}
 /* each line's total so far, as a number; red if it's over or the line is full and wrong; a gold paw once it adds up */
 .paw ellipse,.paw path{fill:#ECA818;stroke:#2A2530;stroke-width:2}
@@ -82,6 +85,7 @@
   body:not(.full) main > .square.stage .pad button{aspect-ratio:auto;font-size:clamp(14px,calc(var(--k) * .48),19px)}
 }
 .pad button.held{background:#FFF6DA;box-shadow:inset 0 0 0 3px #ECA818}
+.pad button.used.held{opacity:1}   /* the number in the square of yours that's picked */
 .pad button.hinted{color:#B07A0A;background:#FFF6DA;box-shadow:inset 0 0 0 3px #ECA818}
 .shake{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
@@ -118,7 +122,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-11-30.1"></script>
+<script src="../games.js?v=2026-11-30.2"></script>
 <script>
 /* ---------- squares ---------- */
 // A square is N × N (level 1 is 3 × 3, up to 6 × 6 at level 4) holding 1 to N² once each, every row, column and
@@ -230,7 +234,7 @@ const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
 const $ = G.$;
 let state = G.load(STORE);
 let settings = Object.assign({level: 1}, state.settings);
-let game = state.game || null, sel = -1, held = 0, running = false;
+let game = state.game || null, sel = -1, held = 0, running = false, swapSaid = false;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.audited);
 const save = () => G.save(STORE, {settings, game});
@@ -267,6 +271,7 @@ function draw() {
     if (mine && selLines.some(l => l.includes(k)) && k !== sel) cls += " line";
     if (k === sel) cls += " sel";
     const [bg, ink] = v ? G.numbers.look(v) : [];
+    if (k === sel && v) el("rect", {class: "halo", x: x - 3, y: y - 3, width: CS + 6, height: CS + 6, rx: 13}, g);
     el("rect", {class: cls + (v ? " num" : ""), x: x + 2, y: y + 2, width: CS - 4, height: CS - 4, rx: 9, ...(v ? {style: `--num:${bg}`} : {})}, g);
     if (!v) el("text", {class: "prints", x: x + CS / 2, y: y + CS / 2 + 1}, g).textContent = "🐾";
     if (v) el("text", {class: "num inked" + (mine ? " mine" : ""), x: x + CS / 2, y: y + CS / 2 + 1, "font-size": N > 5 ? 25 : 28, style: `--num-ink:${ink}`}, g).textContent = v;
@@ -309,7 +314,7 @@ function drawPad() {
   }
   for (const b of pad.children) {
     const v = +b.dataset.v;
-    b.classList.toggle("used", used.has(v)); b.classList.toggle("held", held === v);
+    b.classList.toggle("used", used.has(v)); b.classList.toggle("held", held === v || (sel >= 0 && game.put[sel] === v));
     b.classList.toggle("hinted", !!(hints.current() && hints.current().num === v));
   }
 }
@@ -371,6 +376,8 @@ function tapSquare(k) {
   if (held) return place(held, k);
   if (sel === k && game.put[k]) return takeOut(k);
   sel = k; draw();
+  // the first time a square of yours is picked on a visit, say what it's for
+  if (game.put[k] && !swapSaid) { swapSaid = true; G.note(`Tap a number to swap it for the ${game.put[k]}, or tap the square again to take it out.`, 3500); }
 }
 // Tap a number: it goes in the picked square, or, with none picked, it's picked up (tap again to put it down).
 function tapNumber(v) {
