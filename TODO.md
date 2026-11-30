@@ -216,22 +216,12 @@ built with the owner as a playable preview (2026-11-24) and has been the beta ga
 - [ ] **Never the same crime twice in a row.** The crime is a room's deed (`crime()` in `stash/index.html`:
   `ROOMS[cs.rooms[cs.scene]][3][cs.deed]`), picked from the case's seed; keep the last one played and deal again (or
   step to the next deed) when it comes up the same. A shared case keeps its own crime.
-- [ ] **The crime big on the screen first.** The case opens with the story large ("In the evening, someone unrolled
-  the toilet roll all over the bathroom."), filling the space above the notebook; a tap on it shrinks it to the size
-  it is now (`#story`), and the notebook takes its place. Reduce motion: no shrinking, just the switch.
-- [ ] **The three notebook grids as a carousel.** Where?, What? and Toy where? (from level 3) sit side by side when
-  they fit, otherwise one above the other; make them one at a time, swiped across (as the front page's shelves are:
-  exactly one along a swipe), with tabs or dots showing which is out. Level 1 and 2's single grid is unchanged.
-- [ ] **Say that it's everyone, not just who did it.** The case closes only once every cat's room (and, from level 3,
-  toy) is ticked, but that isn't plain: the story, the walkthrough and the goal in the status line should say you're
-  working out where every cat was and what each had, not only the culprit.
-- [ ] **Drag to put down ✗s** (the owner, 2026-11-24: "like other games"). Pressing a square and dragging across
-  others (finger or mouse) marks each one passed over with ✗, as Catdoku's drag paints paws (`pointerdown`,
-  `pointermove`, `pointerup` on the board with pointer capture, in `catdoku/index.html`); a plain tap still goes
-  ✗, ✓, clear. Within one grid only; it doesn't put a ✗ over a ✓, one drag is one Undo, and the ✗ sound plays once a
-  square. Case Clawsed has only a click handler now (`tap` in `stash/index.html`). On a phone the drag mustn't
-  scroll the page (`touch-action: none` on the grids), and with the grids as a carousel (above), a drag that starts on
-  a square marks, while a swipe from outside the squares moves along.
+- [ ] **Try the house** (2026-11-30, from the owner's mock-up): the notebook's grids gave way to a house, cats and toys
+  dropped into rooms, notes in each room, a spare room for a cat and toy together. That also settled the grids as a
+  carousel and dragging ✗s (no grids now), and the story now leads large and says it's every cat to work out. Still to
+  see on a phone: whether dragging feels right (a drag starting on a cat or toy doesn't scroll the page), whether the
+  notes (22 pixels) are big enough to tap, and whether the crime should open full screen first and shrink on a tap
+  (the owner's note of 2026-11-24). The front-page icon is still a notebook grid: a little house would fit now.
 - [ ] **The gold-paw card shows the culprit** (the owner, 2026-11-24). `finishCard` in `stash/index.html` gives the
   plain win card the culprit (`culpritPic`) but the gold-paw card always the same picture (`goldPic`, `c17-18`, a black
   and white cat pouncing on a ball). Use the culprit there too; the gold paw itself marks it out. (Each cat has one

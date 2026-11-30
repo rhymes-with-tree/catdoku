@@ -1464,7 +1464,7 @@ const G = (() => {
     catburglar: ["Arrow keys: move the crosshair", "Space or Enter: tap there"],
     catpile: ["1 to 3: pick a clump", "Arrow keys: move it", "R: turn it", "Space: put it down"],
     fishbones: ["Arrow keys: go from bone to bone", "Space or Enter: pick one up, then put it down on another", "Escape: let go"],
-    stash: ["Tab: move from square to square", "Space or Enter: ✗, then ✓, then clear"],
+    stash: ["Tab: move between the cats, toys, rooms and notes", "Space or Enter on a cat or toy: pick it up; on a room's name: put it there", "Space or Enter on a note: cross it off, or back"],
     knitpick: ["Arrow keys: pick a letter", "Space or Enter: the first letter, then the last"],
     junkdrawer: ["Letters: type a word", "Backspace: take a letter off", "Arrow keys: move round the drawer", "Enter: add the magnet there to your word", "Space (or Enter after typing): try the word", "Escape: let go"],
     birdwatch: ["1 to 9: tap that pane (laid out like a keypad)", "Arrow keys and Space: pick a pane and tap it", "P: pause"],
@@ -2173,7 +2173,7 @@ const G = (() => {
       ["autoNotes", "Dim used-up magnets", "Magnets no word left to find needs fade", false, {row: "decor", inv: true}]],
     blanket: [["autoCheck", "Auto check", "Slots that don't fit your lumps turn red", true, {row: "check"}],
       ["autoNotes", "Auto Notes 🔢", "A dot on every square the feathers prove has no cat; costs the gold paw", false, {row: "notes", warn: true, paw: true}]],
-    stash: [["autoNotes", "Auto Notes 🔢", "A ✓ crosses off the rest of its row and column", false, {row: "notes"}]],
+    stash: [["autoNotes", "Auto Notes 🔢", "A cat or toy put in a room comes off the other rooms' notes", false, {row: "notes"}]],
     crossstitch: [CHECK],
     magnets: [["autoAudit", "Auto grade", "A wrong letter turns red and costs a life", false, {warn: true, paw: true, icon: "heart"}]],   // (named Auto-Audit until 2026-11)
     shelflife: [["shelf", "Shelf", "The pots stand on a shelf", true, {row: "decor"}]],
