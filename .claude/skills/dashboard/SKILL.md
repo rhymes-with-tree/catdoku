@@ -15,11 +15,11 @@ the days every section below covers, each figure against as many days just befor
   folded away. The owner can minimize a note or the whole section, and dismiss a note, which lasts while they look
   (the page's `dismissed` setting, a list of note ids); one they ask to dismiss for good gets the status Dismissed.
 - **The tiles**: visits that opened a page (against the period before), puzzles started and solved, each with a small
-  line of every day in the period and the period before dashed behind it (the calc `tile_days`), and notes waiting,
-  with a bar of how many are Open and To check.
-- **Days**: visits each day, with Cloudflare's count of visits from browsers where the players are as a line over it,
-  and a note under it of Cloudflare's visits in the period (bots and scripts, browsers abroad, browsers where the
-  players are) and GoatCounter's as a share of the last (since 2026-11-17, when the site moved to Cloudflare).
+  line of every day in the period and the period before dashed behind it (the calc `tile_days`), Cloudflare's likely
+  players (visits from a browser where the players are, since 2026-11-17, when the site moved to Cloudflare) with
+  GoatCounter's visits as a share of them and a bar of every visit Cloudflare counted (players, browsers abroad, bots;
+  the calc `cf_period`), and notes waiting, with a bar of how many are Open and To check.
+- **Days**: visits each day, with Cloudflare's likely players as a line over them.
 - **Games**: each game's visits, puzzles started, solved, solved as a share of started, and lost.
 - **Visits**: what visits open on, the first game played, puzzles in a row (the visit tally, since 2026-11-17), and
   the game played next, visit length and games in a visit (since 2026-11-18).
