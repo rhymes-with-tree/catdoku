@@ -407,6 +407,18 @@ shortlist). These are the additions to games already on the site:
   and add (2026-12-01). Pawstcards' list is under "Pawstcards: finish the beta" below.
 - Not taken up: Fair Play stays as it is (no "no two lines the same" rule).
 
+## From the shape of a visit (2026-12-01)
+
+Read from the visit tally, 2026-11-16 to 2026-12-01: 105 of 248 visits open on the front page, a third last under a
+minute, and 95 of 117 play one game. Two ideas from it, not started:
+- [ ] **Make more of today's challenge.** It's the first game in about 8 of 188 visits, though it's the wide tile at
+  the top of the front page (`index.html`). Perhaps a line in a game's menu or on its win card when it isn't
+  today's challenge ("Today's challenge: Twirl"), or the streak on the front page tile.
+- [ ] **Something to play next on the win card.** The win card offers another puzzle in the same game (`G.ANOTHER`)
+  and today's challenge line only on the win that did it (`dailyLine` in `games.js`). Add a second game to try: today's
+  challenge if it isn't done yet, else one the visit tally shows is often played next (Catdoku, Cross Stitch,
+  Toydoku) or one on the same shelf. Count its taps, so it shows up in Played next.
+
 ## Pawprints: connect Cloudflare's numbers (the owner, 2026-12-01)
 
 The site is served by Cloudflare Workers (README), so Cloudflare counts every visit too, including ones GoatCounter
