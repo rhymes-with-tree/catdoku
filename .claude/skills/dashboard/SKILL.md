@@ -63,7 +63,7 @@ owner can ask for one any time.
      change. Base it on the code, not a guess; say "probably" where it's a reading. For a done one, what happened.
    - `ref`: the commit, PR or TODO item, or the file to look in.
    Fields: `id` (`fb-<date>-<slug>` or `err-<date>-<slug>`), `date`, `from` (Feedback or Error), `kind`, `game`, `slug`
-   (the game's folder, for its colour), `said` (the message or error, cleaned of typos only where the meaning is plain),
+   (the game's folder, for its colour; none for a note from the front page, whose Game is Lap Cat Puzzles), `said` (the message or error, cleaned of typos only where the meaning is plain),
    `context` (level, build, device in a few words), `reply` ("yes" when they left a way to reach them), `status`,
    `suggestion`, `ref`. **Never put a name, email or other contact detail in a note**: the dashboard can be shared,
    and the file is readable by everyone who can open it. Write `{rows, meta}` as `notes.json` beside the other files.
