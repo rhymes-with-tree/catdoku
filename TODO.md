@@ -435,9 +435,6 @@ misses (blocked by a content blocker, or no script run). Add them to Pawprints a
 
 Send feedback went into every game's menu on 2026-11-11 (the card in `games.js`, to the owner's Google Form; README,
 "Feedback"). Left for later:
-- a link to the puzzle in play: only Pounce Up gives one (`G.feedbackFor`); the other games send their level (from the
-  level picker) and the page's address. Each game's Share already knows its puzzle, so each can pass the same data;
-- the front page, which has no menu row for it;
 - whether the card should also send if GoatCounter loaded on the page ("counted: yes/no"), to see roughly how many
   feedback senders a blocker hides from the counts, and on which platforms (offered 2026-11-16, not picked yet);
 - whether a beta's win and miss cards should ask a one-tap "How was that level?" (sent as a GoatCounter event: no
