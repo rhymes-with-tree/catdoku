@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pawstcards</title>
-<script src="../move.js?v=2026-12-01.23"></script>
+<script src="../move.js?v=2026-12-01.24"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-01.23"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-01.24"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-01.23">
+<link rel="stylesheet" href="../games.css?v=2026-12-01.24">
 <style>
 /* The board is the postcard on top of the pile: a travelling cat's message, with every word that names the place
    covered by her inky paw prints. Under it, a stamp for each kind of postcard (the next one comes from the kind
@@ -187,9 +187,9 @@
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-01.23"></script>
-<script src="../places.js?v=2026-12-01.23"></script>
-<script src="postcards.js?v=2026-12-01.23"></script>
+<script src="../games.js?v=2026-12-01.24"></script>
+<script src="../places.js?v=2026-12-01.24"></script>
+<script src="postcards.js?v=2026-12-01.24"></script>
 <script>
 
 /* ---------- the places and their postcards ---------- */
@@ -250,12 +250,20 @@ const theName = n => /^(United|Netherlands|Philippines|Bahamas|Gambia|Maldives|M
 
 /* ---------- a trip ---------- */
 const KEY = "catdoku.pawstcards.v1", TRIP = 10, TRIES = 2, MAX_CARDS = 5, GOLD_CARDS = 20;
+// A player's first WARM trips are warm-ups (the owner, 2026-12-01: a friend with an MA in History needed Pick to have a
+// chance): only the most famous places, the best known of them first (FAMOUS, then FAMOUS_TOO), and each kind's most
+// telling postcard read first, rather than its hardest.
+const WARM = 3;
+const FAMOUS = ["USA", "FRA", "ITA", "JPN", "CHN", "EGY", "AUS", "BRA", "GBR", "MEX"],
+  FAMOUS_TOO = ["CAN", "ESP", "DEU", "GRC", "RUS", "IND", "ZAF", "ARG", "NZL", "TUR"];
 const STYLES = {pick: ["Pick", "Choose from 4 names. Makes it easier."], list: ["List", "Type, with a list of every place to choose from."],
   type: ["Type", "Type the name with no list. Makes it harder."]};
 const STYLE_ORDER = ["pick", "list", "type"];
 const $ = G.$;
 const tries = G.lives({el: $("hearts"), per: TRIES, max: TRIES, on: "place", unit: ["try", "tries"]});
-let saved = G.load(KEY), settings = Object.assign({style: "list"}, saved.settings), recent = saved.recent || [], game = null, busy = false;
+// Pick, from four names, is the way in for a new player (since 2026-12-01; List until then, which a player who has
+// played keeps). trips: trips finished, for the warm-ups (a player from before it was counted has had theirs).
+let saved = G.load(KEY), settings = Object.assign({style: "pick", trips: saved.settings ? WARM : 0}, saved.settings), recent = saved.recent || [], game = null, busy = false;
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.res.some(r => !r.first) || cardsUsed() > GOLD_CARDS);
 const save = () => G.save(KEY, {settings, recent, game});
 const style = () => settings.style;
@@ -264,20 +272,26 @@ const current = () => game.trip[game.i] && game.trip[game.i].c;
 const cardsUsed = () => game ? game.res.reduce((n, r) => n + r.cards, 0) + (game.won || game.card.seen ? 0 : game.card.read.length) : 0;
 const bestKey = g => STYLE_ORDER.indexOf(g.style) + 1;
 
+// Pick's three wrong names: well-known places (Catlas's Easy list) from three other continents, so a postcard that
+// says where in the world she is settles it (since 2026-12-01; until then any three from her own continent).
 function wrongNames(c) {
-  const all = Object.keys(NAMES).filter(d => d !== c && CONT[d] === CONT[c]);
-  return shuffle(all).slice(0, 3);
+  const conts = shuffle([0, 1, 2, 3, 4].filter(k => k !== CONT[c])).slice(0, 3);
+  return conts.map(k => { const on = Object.keys(NAMES).filter(d => CONT[d] === k), easy = on.filter(d => TIERS[d] === 1); return shuffle(easy.length ? easy : on)[0]; });
 }
-function makeTrip() {
-  const pool = Object.keys(POST), fresh = pool.filter(c => !recent.includes(c));
-  const codes = shuffle(fresh.length >= TRIP ? fresh : pool).slice(0, TRIP);
-  return codes.map(c => ({c, opts: shuffle([c, ...wrongNames(c)])}));
+const tripOf = codes => codes.map(c => ({c, opts: shuffle([c, ...wrongNames(c)])}));
+const warmNow = () => settings.trips < WARM;
+// Ten places not asked lately, where that leaves enough; on a warm-up, five of the most famous, then five more famous ones.
+function makeTrip(warm) {
+  const pick = (from, n) => { const fresh = from.filter(c => !recent.includes(c)); return shuffle(fresh.length >= n ? fresh : from).slice(0, n); };
+  if (warm) return tripOf([...pick(FAMOUS, TRIP / 2), ...pick(FAMOUS_TOO, TRIP / 2)]);
+  return tripOf(pick(Object.keys(POST), TRIP));
 }
 const freshCard = () => ({read: [], view: -1, wrong: [], hints: 0, out: [], seen: false});
-function newTrip(trip) {
-  game = {style: style(), trip: trip || makeTrip(), i: 0, res: [], card: freshCard(), hinted: false, restarted: false, won: false, ...G.freshClock()};
+function newTrip(trip, warm = trip ? game && game.warm : warmNow()) {
+  game = {style: style(), warm: !!warm, trip: trip || makeTrip(warm), i: 0, res: [], card: freshCard(), hinted: false, restarted: false, won: false, ...G.freshClock()};
+  if (warm) game.timed = false;   // a warm-up isn't timed, so its quick times don't stand as best times
   if (!trip) recent = [...recent, ...game.trip.map(t => t.c)].slice(-12);
-  G.track("Pawstcards new trip");
+  G.track(warm ? "Pawstcards new warm-up trip" : "Pawstcards new trip");
   loadTrip(); save(); show();
 }
 function setStyle(s) {
@@ -398,8 +412,9 @@ function spell(name, n) {
 function readCard(k) {
   const card = game.card;
   if (!game || game.won || card.seen || busy || card.read.length >= MAX_CARDS || !hasCards(current())) return;
-  const j = card.read.filter(r => r[0] === k).length;
-  if (j >= POST[current()][k].length) return;
+  const n = card.read.filter(r => r[0] === k).length, of = POST[current()][k].length;
+  if (n >= of) return;
+  const j = game.warm ? of - 1 - n : n;   // hardest first, or on a warm-up the most telling first
   game.started = true;
   card.read.push([k, j]); card.view = card.read.length - 1;
   save(); show();
@@ -475,7 +490,7 @@ function advance() {
 // As in Catlas: 8 or more on the first try is a good trip; gold paw: all 10 on the first try, no hints, and no more
 // than 20 postcards read in all.
 function win() {
-  game.won = true; game.i = TRIP - 1;
+  game.won = true; game.i = TRIP - 1; settings.trips++;
   const first = game.res.filter(r => r.first).length, found = game.res.filter(r => r.found).length, cards = game.res.reduce((n, r) => n + r.cards, 0);
   const clean = !game.hinted && !game.restarted, gold = clean && first === TRIP && cards <= GOLD_CARDS;
   G.finishClock(Object.assign(game, {level: bestKey(game)}));
@@ -546,12 +561,12 @@ G.nav("pawstcards");
 /* ---------- share links ---------- */
 // A link to the same ten places in the same order, and, if wanted, how each answered one went.
 $("linkBtn").onclick = () => { if (game && !busy) G.shareCard({name: "Pawstcards", what: "trip", won: game.won,
-  puzzle: () => ({g: "pawstcards", N: 1, t: game.trip.map(t => t.c).join(" ")}),
+  puzzle: () => ({g: "pawstcards", N: 1, t: game.trip.map(t => t.c).join(" "), ...(game.warm ? {w: 1} : {})}),
   progress: () => game.res.map(r => [+r.first, +r.found, +r.hinted, r.cards])}); };
 function openShared(d) {
   const codes = String(d.t || "").split(" ");
   if (codes.length !== TRIP || new Set(codes).size !== TRIP || !codes.every(c => POST[c])) { G.note("That share link didn't work. It may have been cut off.", 6000); return; }
-  newTrip(codes.map(c => ({c, opts: shuffle([c, ...wrongNames(c)])})));
+  newTrip(tripOf(codes), !!d.w);
   if (!Array.isArray(d.p)) return;
   game.res = d.p.slice(0, TRIP).filter(Array.isArray).map((r, i) => ({c: game.trip[i].c, first: !!r[0], found: !!r[1], hinted: !!r[2], cards: Math.max(1, Math.min(MAX_CARDS, Math.floor(+r[3]) || 1))}));
   game.i = game.res.length; game.timed = false; game.started = true; game.hinted = game.res.some(r => r.hinted);
