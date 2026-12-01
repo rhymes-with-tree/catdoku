@@ -251,14 +251,6 @@ person; tune them from the owner's play and the Send feedback notes. The race we
 2026-11-20 (README, "Pounce Up"), so the goals' counts may want a look on their new levels: the tidy climb is now
 level 3, with nothing but things to knock off around, and catnip is the last level.
 
-Also to check from play (raised 2026-11-11, not decided):
-- a warning on the other don't-touch levels (candles, tape, cracked shelves), as the lemon level has: the first touch
-  drops her safely to a shelf below instead of ending the climb;
-- candles catch her flying past a flame on a shelf she's skipping, not only landing beside one (an autopilot got
-  "Too hot!" on 11 of 15 runs): perhaps only the shelf she lands on should count;
-- a tap on a shelf only a little above her (under 35 units) counts as a tap on her own shelf, so she walks instead of
-  pouncing, and can knock something off on the tidy level.
-
 ## Mew Hue: new pieces and chapters 2 to 9 (the owner, 2026-11-27)
 
 Worked out with the owner on a page of drawings, https://claude.ai/artifact/XMivySnEz7RtvtVcMhLxrx (private to the
@@ -329,9 +321,10 @@ answer and solver-graded levels.
 
 Pawstcards went up as an unlisted beta on 2026-11-11 (`pawstcards/`, in `BETA` in `games.js`) with 22 countries; it has 42 since the third batch. Before
 it joins `GAMES` (and the front page):
-- first, make it much easier (the owner, 2026-11-22): a friend with an MA in History needed "Pick from 4 countries" on
-  to have a chance. Look at an easier start (fewer, better-known countries first, more telling postcards early,
-  picking from four as the way in) before adding more places;
+- made easier on 2026-12-01 (the owner, 2026-11-22: a friend with an MA in History needed "Pick from 4 countries" to
+  have a chance): Pick is a new player's way in; a player's first 3 finished trips are untimed warm-ups of the 20 most
+  famous places (`FAMOUS`, the best known first), each kind's most telling postcard read first; and Pick's wrong names
+  are well-known places from three other continents. The owner plays it to see whether that's enough, or too much;
 - more places, in batches, until it has as many of Catlas's 245 as have good postcards (`tools/pawstcards/NOTES.md`
   says how a batch is made; the owner wants them picked on Fable). The Easy list first, then Medium and Hard;
   territories may have too little written about them;
@@ -344,7 +337,8 @@ it joins `GAMES` (and the front page):
   (Ukraine), Mecca and Arab (Saudi Arabia), de Gaulle (France), Java (Indonesia), Almaty (Kazakhstan), Prussia and
   Reichstag (Germany), Macedonia (Greece). Covering one is a line in `EXTRA` in `tools/pawstcards/build.py`, then
   `cands.py` and `make.py` (check the picks still resolve);
-- Pick's wrong names are any three from the same continent: use Catlas's nearer and look-alike names per level;
+- Pick's wrong names are now from other continents (easy): with levels, use Catlas's nearer and look-alike names on
+  Medium and Hard;
 - the owner's calls still open: 5 postcards a place, 20 a trip for the gold paw, and the first hint showing the
   region on the postmark;
 - the rest of the new-game skill's port: the README section, a front-page icon (`tools/make-icons.py`), its Answer
