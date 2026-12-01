@@ -49,6 +49,8 @@ the reason they don't apply.
 - ✅ **Color contrast (4.5:1 up to 17 pt, 3:1 for 18 pt or bold):** checked on every page in light and dark.
 - 🔧 **Increase Contrast:** with the system setting on, soft grey text goes to full ink and lines get stronger.
 - ✅ **Convey information with more than color alone** (see Designing for games).
+  Case Clawsed (2026-12-01): its cats are told apart by colour dots, so Initials is on by default (each cat's initials on
+  its dot), and its five colours were picked to stay apart under red-green and blue-yellow colour blindness.
 - 🔧 **Describe the interface for VoiceOver:** buttons, menus and settings are labelled, cards are dialogs and the
   message line is announced. Boards made of squares label each one (Catdoku, Hide & Seek, Sunbeams, Treat Time…);
   boards drawn as one picture are described in words that update after every move (`G.describe`): Knock It Off,

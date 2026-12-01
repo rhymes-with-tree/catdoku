@@ -2174,7 +2174,7 @@ const G = (() => {
     blanket: [["autoCheck", "Auto check", "Slots that don't fit your lumps turn red", true, {row: "check"}],
       ["autoNotes", "Auto Notes 🔢", "A dot on every square the feathers prove has no cat; costs the gold paw", false, {row: "notes", warn: true, paw: true}]],
     stash: [["faces", "Faces", "Each cat's face on its colour dot", true, {row: "decor"}],
-      ["initials", "Initials", "Each cat's first letter on its dot, for telling them apart without colour", false, {icon: "letters", words: ["Hide initials", "Show initials"]}],
+      ["initials", "Initials", "Each cat's initials on its dot, for telling them apart without colour", true, {icon: "letters", words: ["Hide initials", "Show initials"]}],
       ["autoNotes", "Auto Notes 🔢", "A cat or toy put in a room comes off the other rooms' notes", false, {row: "notes"}]],
     crossstitch: [CHECK],
     magnets: [["autoAudit", "Auto grade", "A wrong letter turns red and costs a life", false, {warn: true, paw: true, icon: "heart"}]],   // (named Auto-Audit until 2026-11)

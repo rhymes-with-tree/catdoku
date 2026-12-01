@@ -50,7 +50,7 @@ ones no game uses yet). A sound from another library gets a line here too: where
 
 **Naming a cat:** when the owner names a cat, give them an entry in the list below (what they look like, she or he, and
 their pictures), and if one of their pictures shows them sitting up from the front, add them to Case Clawsed's
-suspects (`CATS` in `stash/index.html`, with a look-alike group if they look like another suspect at a glance).
+suspects (`CATS` in `stash/index.html`, with a look-alike group if they look like another suspect at a glance); a case never puts two cats whose names start with the same letter together, so their initials differ, and that holds for any new cat by itself).
 
 **Who gets along:** Fred and Jan Brady are friends, and Gus, Peanut, Marmalade and Willow are all friends with each other. Fred, Dottie, Jan Brady and
 Higgins can appear together, but of those four only Fred and Jan get along: put Dottie or Higgins in a picture
