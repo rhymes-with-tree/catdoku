@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Case Clawsed</title>
-<script src="../move.js?v=2026-12-01.11"></script>
+<script src="../move.js?v=2026-12-01.12"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-01.11"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-01.12"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-01.11">
+<link rel="stylesheet" href="../games.css?v=2026-12-01.12">
 <style>
 /* Case Clawsed (Mewstermind until 2026-11-22, and Toy Stash before that), since 2026-11-22 a case file: something happened in one of the rooms, each cat says what
    they know, and you work out where every cat was (and from level 3 which toy each had) by putting them in the rooms of
@@ -47,7 +47,14 @@
 .saywrap{display:flex;flex-direction:column;gap:6px}
 .saytabs{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;padding:6px}
 .saytabs button{width:38px;height:38px;padding:0;border:2px solid rgba(42,37,48,.38);border-radius:50%;overflow:hidden;background:var(--cc);cursor:pointer;opacity:.45;transition:opacity .15s,transform .15s}
+.saytabs button .dot{position:relative;display:block;width:100%;height:100%}
 .saytabs button img{width:100%;height:150%;object-fit:cover;object-position:top}
+/* a cat's initials: a little badge on its face, or big on a plain dot (Faces off) */
+.face,.saytabs .dot{position:relative}
+.ini{position:absolute;left:0;right:0;bottom:0;height:34%;display:grid;place-items:center;background:var(--cc);font:800 11px/1 var(--font);letter-spacing:-.02em;pointer-events:none}
+.ini.big{top:0;height:auto;background:none;font-size:20px}
+.note .ini.big{font-size:10px}
+.saytabs .ini.big{font-size:16px}
 .saytabs button.on{opacity:1;transform:scale(1.12);outline:3px solid var(--ink);outline-offset:2px}
 .says{display:flex;align-items:flex-start;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 6%;padding:6px 0;scrollbar-width:none;overscroll-behavior-x:contain}
 .says::-webkit-scrollbar{display:none}
@@ -126,7 +133,7 @@
 .tray .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px}
 .card img.stashpic{display:block;width:auto;max-width:60%;height:auto;max-height:200px;margin:0 auto 14px}
 /* a narrow room (a small phone) has smaller cats, toys and notes, so a cat and a toy fit side by side */
-@container (max-width:100px){.room .tok.cat{--t:32px}.room .tok.toy{--t:32px}.room .tok .nm{font-size:10px;max-width:60px}.room .thing{font-size:26px}
+@container (max-width:100px){.room .ini.big{font-size:14px}.room .ini{font-size:9px}.room .tok.cat{--t:32px}.room .tok.toy{--t:32px}.room .tok .nm{font-size:10px;max-width:60px}.room .thing{font-size:26px}
   .note{width:18px;height:18px}.room .ground{font-size:10.5px;padding:1px 5px 1px 3px}.room .ground .e{font-size:15px}}
 @media (max-width:380px){.say .said{font-size:15px}.say{padding:8px}.say .face{width:46px;height:46px}}
 </style>
@@ -161,7 +168,7 @@
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-01.11"></script>
+<script src="../games.js?v=2026-12-01.12"></script>
 <script>
 /* ---------- levels ---------- */
 // [cats (and as many rooms, and toys), toys?, hard (no cat says outright where they were or what they had)]
@@ -350,7 +357,7 @@ function makeCase(level, seed) {
 const STORE = "catdoku.stash.v4";   // v1 the Mastermind of boxes, v2 a cat-to-toy match, v3 the Clue by paws (2026-11-19 to 21)
 const $ = G.$;
 let state = G.load(STORE);
-let settings = Object.assign({level: 1, autoNotes: false}, state.settings);
+let settings = Object.assign({level: 1, autoNotes: false, faces: true, initials: false}, state.settings);
 let game = state.game || null, cs = null;   // cs: the case, made from game.seed
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
 const hints = G.hinter({game: () => game, key: () => game ? JSON.stringify([game.at, game.no]) : "", draw: () => draw()});   // marks {cells: ["b,r,c"], yes, clue, bad}
@@ -484,8 +491,26 @@ function placesOK(at, no, n, T, scene) {
 }
 
 /* ---------- drawing ---------- */
-const CAT_COLOURS = ["#E16A4A", "#73A7AE", "#B94588", "#B3B94B", "#7885BA", "#ECA818", "#6AA673", "#8D78AD"];
+// A case's cats take these in order (at most five). Chosen 2026-12-01 to stay apart for colour-blind players too: of every
+// five from the palette, these keep the closest pair furthest apart, simulated for normal sight and red-green (protan,
+// deutan) and blue-yellow (tritan) colour blindness, about twice as far as the colours before (coral, teal, plum, lime and
+// periwinkle, where coral and lime, and teal and plum, all but merged for red-green). They differ in lightness as well as hue.
+const CAT_COLOURS = ["#E16A4A", "#73A7AE", "#ECA818", "#4E577D", "#F5D27A"];
 const ccOf = c => CAT_COLOURS[c % CAT_COLOURS.length];
+// the letters on a colour dark enough for white, or light enough for ink
+const inkOn = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  return .2126 * r + .7152 * g + .0722 * b > .3 ? "#2A2530" : "#fff"; };
+// Initials (a switch, off at first): each cat's first letter on its dot, two where two of the case's cats share one, so
+// cats can be told apart without their colours (the owner, 2026-12-01)
+function iniOf(c) {
+  const nm = catName(c), clash = cs.cats.some((id, k) => k !== c && catOf(id)[1][0] === nm[0]);
+  return clash ? nm.slice(0, 2) : nm[0];
+}
+// a cat's dot: its colour, its face on it (Faces, on at first, off with Reduce visual clutter), and its initials if they're on
+function catDot(c, cls = "face", extra = "") {
+  const cat = catOf(cs.cats[c]), ini = settings.initials ? `<span class="ini${settings.faces ? "" : " big"}" style="color:${inkOn(ccOf(c))}" aria-hidden="true">${iniOf(c)}</span>` : "";
+  return `<span class="${cls}${settings.faces ? "" : " plain"}" style="--cc:${ccOf(c)}"${extra}>${settings.faces ? `<img src="${catSrc(cat[2])}" alt="" draggable="false">` : ""}${ini}</span>`;
+}
 // each room's walls (and its floor along the bottom)
 // the picture's wall colours (the owner, 2026-12-01: red, yellow and green are fine when they're not in a row)
 const WALLS = {bathroom: "#6CA6A5", bedroom: "#AFBC7F", study: "#B289A7", kitchen: "#FDB945", "living room": "#83ABCD", laundry: "#F99069"};
@@ -548,7 +573,7 @@ function litOf(hm) {
 function catTok(c, L, done) {
   const cat = catOf(cs.cats[c]), id = "c" + c, placed = catAt(c) !== -1;
   return `<button class="tok cat${sel === id ? " sel" : ""}${L.ids.has(id) ? " hl" + (L.bad ? " bad" : "") : ""}" data-id="${id}" style="--cc:${ccOf(c)}" aria-label="${cat[1]}${placed ? `, ${inRoom(catAt(c)) ? "in the " + roomName(catAt(c)) : "in a spare room"}` : ""}"${done ? " disabled" : ""}>` +
-    `<span class="face"><img src="${catSrc(cat[2])}" alt="" draggable="false"></span><span class="nm">${cat[1]}</span></button>`;
+    `${catDot(c)}<span class="nm">${cat[1]}</span></button>`;
 }
 function toyTok(t, L, done) {
   const id = "t" + t, placed = toyAt(t) !== -1;
@@ -567,7 +592,7 @@ function roomHTML(r, L, done) {
     const lit = L.notes.has(key) ? " hl" + (L.bad ? " bad" : "") : "";
     const nm = b === 0 ? catName(i) : `the ${toyName(i)}`;
     // a cat's note is just its colour dot (the owner, 2026-12-01: less clutter); a toy's, its picture
-    const pic = b === 0 ? "" : `<img src="${toySrc(game.toys[i])}" alt="">`;
+    const pic = b === 0 ? (settings.initials ? `<span class="ini big" style="color:${inkOn(ccOf(i))}">${iniOf(i)}</span>` : "") : `<img src="${toySrc(game.toys[i])}" alt="">`;
     return `<button class="note ${b === 0 ? "cat" : "toy"}${crossed ? " no" : ""}${lit}" data-k="${key}" style="--cc:${b === 0 ? ccOf(i) : "transparent"}" aria-label="${nm} in the ${R[1]}: ${crossed ? "taken off the notes" : "maybe"}"${done ? " disabled" : ""}>${pic}</button>`;
   };
   // the cats' notes down one side of the room and the toys' down the other (the owner, 2026-12-01), around whoever's in it
@@ -600,8 +625,8 @@ function draw() {
     const mine = cs.said.map((s, i) => [s, i]).filter(([s]) => s.by === c);
     if (!mine.length) continue;
     const cat = catOf(cs.cats[c]);
-    tabs += `<button type="button" data-c="${c}" style="--cc:${ccOf(c)}" aria-label="What ${cat[1]} says"><img src="${catSrc(cat[2])}" alt=""></button>`;
-    h += `<div class="say" data-c="${c}"><span class="face" style="--cc:${ccOf(c)}"><img src="${catSrc(cat[2])}" alt=""></span><div class="bubble"><span class="who">${cat[1]} says</span>` +
+    tabs += `<button type="button" data-c="${c}" style="--cc:${ccOf(c)}" aria-label="What ${cat[1]} says">${catDot(c, "dot")}</button>`;
+    h += `<div class="say" data-c="${c}">${catDot(c)}<div class="bubble"><span class="who">${cat[1]} says</span>` +
       mine.map(([s, i]) => `<button class="said${game.used.includes(i) ? " used" : ""}${hm && hm.clues && hm.clues.includes(i) ? " hintclue" : ""}" data-i="${i}" aria-pressed="${game.used.includes(i)}">“${words(s)}”</button>`).join("") + `</div></div>`;
   }
   const keep = $("says").scrollLeft;
@@ -880,6 +905,8 @@ $("newBtn").onclick = newPuzzle;
 $("helpBtn").onclick = showHelp;
 
 G.nav("stash");
+G.switch({id: "faceTgl", label: "Faces", line: "Each cat's face on its colour dot", key: "faces", of: () => settings, save, change: () => draw()});
+G.switch({id: "iniTgl", label: "Initials", line: "Each cat's first letter on its dot, for telling them apart without colour", key: "initials", of: () => settings, save, change: () => draw()});
 G.switch({id: "autoTgl", label: "Auto\u00a0Notes\u00a0🔢", line: "A cat or toy put in a room comes off the other rooms' notes", key: "autoNotes", of: () => settings, save, change: () => draw()});
 G.checkClock(game);
 G.setupTimer({name: "stash4", game: () => game, playing: g => !g.won, save, label: levelName, noun: "level",

@@ -2173,7 +2173,9 @@ const G = (() => {
       ["autoNotes", "Dim used-up magnets", "Magnets no word left to find needs fade", false, {row: "decor", inv: true}]],
     blanket: [["autoCheck", "Auto check", "Slots that don't fit your lumps turn red", true, {row: "check"}],
       ["autoNotes", "Auto Notes 🔢", "A dot on every square the feathers prove has no cat; costs the gold paw", false, {row: "notes", warn: true, paw: true}]],
-    stash: [["autoNotes", "Auto Notes 🔢", "A cat or toy put in a room comes off the other rooms' notes", false, {row: "notes"}]],
+    stash: [["faces", "Faces", "Each cat's face on its colour dot", true, {row: "decor"}],
+      ["initials", "Initials", "Each cat's first letter on its dot, for telling them apart without colour", false, {icon: "letters", words: ["Hide initials", "Show initials"]}],
+      ["autoNotes", "Auto Notes 🔢", "A cat or toy put in a room comes off the other rooms' notes", false, {row: "notes"}]],
     crossstitch: [CHECK],
     magnets: [["autoAudit", "Auto grade", "A wrong letter turns red and costs a life", false, {warn: true, paw: true, icon: "heart"}]],   // (named Auto-Audit until 2026-11)
     shelflife: [["shelf", "Shelf", "The pots stand on a shelf", true, {row: "decor"}]],
@@ -2549,6 +2551,7 @@ const G = (() => {
     magnet: '<path d="M7 5h6v11a3 3 0 0 0 6 0V5h6v11a9 9 0 0 1-18 0z"/><path d="M7 10h6M19 10h6"/>',   // a horseshoe magnet (Fridge Magnets' Fill one)
     sliders: '<path d="M5 9h22M5 16h22M5 23h22"/><circle cx="11" cy="9" r="2.6"/><circle cx="21" cy="16" r="2.6"/><circle cx="14" cy="23" r="2.6"/>',
     games: '<rect x="6" y="6" width="8" height="8" rx="2"/><rect x="18" y="6" width="8" height="8" rx="2"/><rect x="6" y="18" width="8" height="8" rx="2"/><rect x="18" y="18" width="8" height="8" rx="2"/>',
+    letters: '<path d="M4 24l5-15 5 15M6 19h6M18 10v14h5a3.5 3.5 0 0 0 0-7h-5 4a3.5 3.5 0 0 0 0-7z"/>',
     digits: '<path d="M4 11l3-2v14M11 12a3 3 0 1 1 5 2.5L11 23h6M21 9h6l-3.5 5a4.2 4.2 0 1 1-3.5 7"/>',
     palette: '<path d="M16 5C9.5 5 5 9.5 5 15.5S9.5 27 15 27c2 0 2.5-1.2 2-2.6-.6-1.6.4-3.4 2.4-3.4H23c2.5 0 4-1.8 4-4.4C27 9.8 22.5 5 16 5z"/><circle cx="11" cy="14" r="1.3"/><circle cx="15" cy="10" r="1.3"/><circle cx="20.5" cy="11" r="1.3"/>',
   };

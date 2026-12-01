@@ -222,11 +222,8 @@ built with the owner as a playable preview (2026-11-24) and has been the beta ga
   see on a phone: whether dragging feels right (a drag starting on a cat or toy doesn't scroll the page), whether the
   notes (22 pixels) are big enough to tap, and whether the crime should open full screen first and shrink on a tap
   (the owner's note of 2026-11-24). The front-page icon is still a notebook grid: a little house would fit now.
-  Colour blindness (2026-12-01, not decided): a case's cats always get the same five colours (coral, teal, plum,
-  lime, periwinkle), and simulated for red-green colour blindness coral and lime, and teal and plum, come out nearly
-  alike. From the palette, coral, teal, gold, spring blue and pale gold stay furthest apart for everyone (the closest
-  pair under any kind about twice as far apart as today's worst); five colours can't be perfect, so a second cue is
-  also offered: an Initials switch putting each cat's first letter (two where two share one) on its dot.
+  Colour blindness (2026-12-01): new colours and an Initials switch are in; see whether the five colours read well
+  on a phone, and ask a colour-blind tester if one's handy.
   The dollhouse (2026-12-01, the owner's picture): see whether the unlit rooms read as nobody's, and how the stretched
   walls look on a small phone.
   Preview (2026-12-01, the dollhouse picture, the bedroom rule and Notes):
