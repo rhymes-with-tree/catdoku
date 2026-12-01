@@ -407,13 +407,6 @@ shortlist). These are the additions to games already on the site:
   and add (2026-12-01). Pawstcards' list is under "Pawstcards: finish the beta" below.
 - Not taken up: Fair Play stays as it is (no "no two lines the same" rule).
 
-## The shape of a visit: read it in a week or two
-
-The visit tally went in on 2026-11-17 (README, "Play counts"): "Visit opened on: …", "First game: …" and "… in a row: N"
-on the GoatCounter dashboard. Read them after a week or two: what visits open on, which game comes first (and whether
-it's the daily challenge), and which games are played again and again. GoatCounter's own export came back empty
-(2026-11-16: it keeps only totals), so this is the only way to see it.
-
 ## Pawprints: connect Cloudflare's numbers (the owner, 2026-12-01)
 
 The site is served by Cloudflare Workers (README), so Cloudflare counts every visit too, including ones GoatCounter
