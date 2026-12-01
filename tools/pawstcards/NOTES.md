@@ -16,8 +16,9 @@ Run these from `tools/pawstcards/`. `raw/`, `rawcats/` and `cand/` are working f
    `cand/catcards.txt` (Cats, for every place).
 4. Read them and choose, by hand: add the place to `picks.py` and `catpicks.py`. This is the step that makes the
    postcards good; see below.
-5. `python3 make.py` writes `pawstcards/postcards.js`. Bump the build. (The places a guess can name are the site's
-   `places.js`, shared with Catlas.)
+5. `python3 make.py` writes `pawstcards/postcards.js` (every place's credits, postmark and flag, 6 KB for 42) and
+   `pawstcards/cards/XXX.json` (each place's postcards, about 7 KB, which the page loads as a trip is dealt). Bump the
+   build. (The places a guess can name are the site's `places.js`, shared with Catlas.)
 
 To rebuild everything from nothing, fetch, then `python3 cands.py` and `python3 make.py`: the ids in `picks.py` are
 paragraph.sentence.count in the article as fetched, so an article that has changed since may need its picks redone
