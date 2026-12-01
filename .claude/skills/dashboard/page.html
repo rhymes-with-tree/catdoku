@@ -114,6 +114,9 @@
 .pp-tipbox b { font-variant-numeric:tabular-nums }
 .pp-legend { display:flex; gap:14px; flex-wrap:wrap; font-size:14px; color:var(--ink-soft); margin-top:6px }
 .pp-legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px }
+.pp-legend i.ln { height:3px; vertical-align:3px }
+.pp-cfnote { margin:10px 0 0; font-size:15px; color:var(--ink-soft); max-width:75ch }
+.pp-cfnote b { color:var(--ink); font-variant-numeric:tabular-nums }
 
 /* tables */
 .pp-scroll { overflow-x:auto; min-width:0 }
@@ -240,8 +243,9 @@
 <section class="pp-sec" id="days">
   <h2>Days <small><span data-draw="rangeCap">—</span>, New York time</small></h2>
   <div class="pp-panel">
-    <div class="pp-chart" data-draw="daysChart" data-source="days_r"></div>
-    <div class="pp-legend"><span><i style="background:var(--lines)"></i>Visits that opened a game or the front page</span></div>
+    <div class="pp-chart" data-draw="daysChart" data-source="days_r cf_r"></div>
+    <div class="pp-legend"><span><i style="background:var(--lines)"></i>Visits that opened a game or the front page (GoatCounter)</span><span><i class="ln" style="background:var(--words)"></i>Cloudflare: visits from a browser where the players are</span></div>
+    <p class="pp-cfnote" id="cloudflare" data-read lang="en">From <span data-draw="cfFrom" data-source="cf_period" data-field="from" data-row="0">—</span> to <span data-draw="cfTo" data-source="cf_period" data-field="to" data-row="0">—</span>, Cloudflare counted <b data-draw="cfVisits" data-source="cf_period" data-field="visits" data-row="0">—</b> visits to lapcatpuzzles.com: <b data-draw="cfBots" data-source="cf_period" data-field="bots" data-row="0">—</b> from bots and scripts, <b data-draw="cfAbroad" data-source="cf_period" data-field="abroad" data-row="0">—</b> from browsers abroad (nearly all scanners), and <b data-draw="cfPeople" data-source="cf_period" data-field="people" data-row="0">—</b> from browsers where the players are. GoatCounter's <b data-draw="cfGc" data-source="cf_period" data-field="goatcounter" data-row="0">—</b> visits that opened a page on those days are <b data-draw="cfShare" data-source="cf_period" data-field="share" data-row="0">—</b> of those.</p>
   </div>
 </section>
 
@@ -300,6 +304,7 @@
   <summary>How these are counted</summary>
   <dl>
     <dt>Visits</dt><dd>GoatCounter counts each page or moment once a visit, with no cookies and nothing about the player, so every number here is a count of visits. Someone who switched off Lend a paw in Settings, or whose browser blocks the counter, isn't counted.</dd>
+    <dt>Cloudflare</dt><dd>lapcatpuzzles.com is served by Cloudflare, which counts a visit each time a page is opened from another site or from nowhere, whether or not the counter runs, so it sees players GoatCounter misses. Bots are the ones Cloudflare knows and anything without a browser it recognises (scripts, link previews). Browsers abroad are outside the US, Canada, the UK, Ireland, Australia and New Zealand: nearly all are scanners posing as a browser, as GoatCounter's players are almost all in the US. GoatCounter counts a visit once for each page it opens, and still counts the old github.io address, so its share can pass 100%. Counted since 17 Nov, when the site moved.</dd>
     <dt>Started</dt><dd>A moment with "new puzzle", "new board", "started" and the like in its name. A saved puzzle picked up again isn't one.</dd>
     <dt>Solved, lost</dt><dd>Moments with solved, won, done, finished, cleared and the like, and with fell, out of moves, stuck, overflowed, gave up and the like.</dd>
     <dt>Dismissing a note</dt><dd>Dismiss moves a note into the folded group while you're looking. To dismiss one for good, ask Claude, and it's kept as Dismissed.</dd>
@@ -452,6 +457,27 @@ dash.calc("errors_r", {
   fn: (errors, daily) => {
     const span = ppSpan(ppLastDay(daily), ppFirstDay(daily)).now;
     return errors.filter((e) => ppIn(e.day, span)).sort((a, b) => a.day < b.day ? 1 : a.day > b.day ? -1 : (a.message < b.message ? -1 : 1));
+  }
+});
+dash.calc("cf_r", {
+  inputs: ["cloudflare", "daily"],
+  title: "Cloudflare's days in the period picked",
+  description: "Cloudflare's visits to lapcatpuzzles.com on the days of the timeline picked that it has (it counts since 17 Nov): every visit, and of them bots and scripts, browsers abroad and browsers where the players are.",
+  fn: (cloudflare, daily) => {
+    const span = ppSpan(ppLastDay(daily), ppFirstDay(daily)).now;
+    return cloudflare.filter((r) => ppIn(r.day, span)).map((r) => ({day: r.day, visits: +r.visits || 0, bots: +r.bots || 0, abroad: +r.abroad || 0, people: +r.people || 0}))
+      .sort((a, b) => a.day < b.day ? -1 : 1);
+  }
+});
+dash.calc("cf_period", {
+  inputs: ["cf_r", "daily"],
+  title: "Cloudflare beside GoatCounter, added up",
+  description: "Cloudflare's visits over the days it has in the timeline picked, by kind, and GoatCounter's visits that opened a page on the same days, as a share of Cloudflare's visits from browsers where the players are.",
+  fn: (cfDays, daily) => {
+    if (!cfDays.length) return [];
+    const days = new Set(cfDays.map((r) => r.day)), sum = (f) => cfDays.reduce((s, r) => s + r[f], 0);
+    const goatcounter = daily.filter((r) => days.has(r.day)).reduce((s, r) => s + (+r.pages || 0), 0), people = sum("people");
+    return [{from: cfDays[0].day, to: cfDays[cfDays.length - 1].day, visits: sum("visits"), bots: sum("bots"), abroad: sum("abroad"), people, goatcounter, share: people ? Math.round(goatcounter / people * 100) / 100 : null}];
   }
 });
 dash.calc("notes_open", {
@@ -659,8 +685,10 @@ dash.draw("daysChart", (el) => {
   const rows = d.data;
   if (!rows.length) { el.textContent = "No days in this period."; return; }
   const W = Math.max(300, el.clientWidth), H = 220, m = {t: 10, r: 6, b: 26, l: 34};
+  const cf = dash.data("cf_r"), cfBy = new Map(cf.status === "ok" ? cf.data.map((r) => [r.day, r]) : []);
+  const cfPeople = (day) => cfBy.has(day) ? cfBy.get(day).people : null;
   const x = d3.scaleBand(rows.map((r) => r.day), [m.l, W - m.r]).padding(0.18);
-  const y = d3.scaleLinear([0, d3.max(rows, (r) => +r.pages) || 1], [H - m.b, m.t]).nice();
+  const y = d3.scaleLinear([0, d3.max(rows, (r) => Math.max(+r.pages, cfPeople(r.day) || 0)) || 1], [H - m.b, m.t]).nice();
   const svg = d3.select(el).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("width", "100%").attr("role", "img")
     .attr("aria-label", `Visits that opened a page each day, ${ppDay(rows[0].day)} to ${ppDay(rows[rows.length - 1].day)}, between ${d3.min(rows, (r) => +r.pages)} and ${d3.max(rows, (r) => +r.pages)} a day`);
   svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(ppFmt)).call((g) => g.selectAll("text").attr("x", -6));
@@ -671,15 +699,38 @@ dash.draw("daysChart", (el) => {
     .attr("x", (r) => x(r.day)).attr("width", x.bandwidth()).attr("y", (r) => y(+r.pages)).attr("height", (r) => y(0) - y(+r.pages)).attr("rx", Math.min(4, x.bandwidth() / 3))
     .style("fill", "var(--lines)")
     .attr("data-source", "days_r").attr("data-field", "pages").attr("data-where", (r) => "day=" + r.day);
+  // Cloudflare's visits from browsers where the players are, a line over the days it has
+  const cfPts = rows.filter((r) => cfBy.has(r.day)), cx = (r) => x(r.day) + x.bandwidth() / 2;
+  if (cfPts.length) {
+    svg.append("path").attr("d", d3.line().x(cx).y((r) => y(cfPeople(r.day)))(cfPts)).style("fill", "none").style("stroke", "var(--words)").style("stroke-width", 2.5).style("stroke-linejoin", "round");
+    svg.append("g").selectAll("circle").data(cfPts).join("circle").attr("cx", cx).attr("cy", (r) => y(cfPeople(r.day))).attr("r", 3).style("fill", "var(--words)")
+      .attr("data-source", "cf_r").attr("data-field", "people").attr("data-where", (r) => "day=" + r.day);
+  }
   // a wide strip per day for pointing, so thin bars are easy to hit
   svg.append("g").selectAll("rect").data(rows).join("rect")
     .attr("x", (r) => x(r.day) - x.step() * x.paddingInner() / 2).attr("width", x.step()).attr("y", m.t).attr("height", H - m.t - m.b).style("fill", "transparent")
     .on("pointerenter pointermove", (ev, r) => {
-      tip.style("display", null).style("left", (x(r.day) + x.bandwidth() / 2) / W * 100 + "%").style("top", y(+r.pages) / H * el.clientHeight + "px");
+      const p = cfPeople(r.day);
+      tip.style("display", null).style("left", (x(r.day) + x.bandwidth() / 2) / W * 100 + "%").style("top", y(Math.max(+r.pages, p || 0)) / H * el.clientHeight + "px");
       tip.html(""); tip.append("span").text(`${ppDay(r.day)}: `); tip.append("b").text(ppFmt(+r.pages)); tip.append("span").text(` visits · ${ppFmt(+r.moments)} moments`);
+      if (p != null) { tip.append("span").text(" · Cloudflare "); tip.append("b").text(ppFmt(p)); }
     })
     .on("pointerleave", () => tip.style("display", "none"));
 });
+</script>
+
+<script>
+// Cloudflare beside GoatCounter, under the days chart
+const cfRow = () => ppOk("cf_period") && dash.data("cf_period").data[0];
+const cfDraw = (f, fmt) => (el) => { const r = cfRow(); el.textContent = r && r[f] != null ? fmt(r[f]) : "—"; };
+dash.draw("cfFrom", cfDraw("from", ppDay));
+dash.draw("cfTo", cfDraw("to", ppDay));
+dash.draw("cfVisits", cfDraw("visits", ppFmt));
+dash.draw("cfBots", cfDraw("bots", ppFmt));
+dash.draw("cfAbroad", cfDraw("abroad", ppFmt));
+dash.draw("cfPeople", cfDraw("people", ppFmt));
+dash.draw("cfGc", cfDraw("goatcounter", ppFmt));
+dash.draw("cfShare", cfDraw("share", ppPct));
 </script>
 
 <script>

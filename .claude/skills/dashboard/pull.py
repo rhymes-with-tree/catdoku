@@ -9,10 +9,17 @@ Writes, each as {"rows": [...], "meta": [...]}, every day GoatCounter has (the d
   visits.json     the shape of a visit (since 2026-11-17), a row a day: what visits open on, the first game, puzzles in a row
   errors.json     the errors the games sent ("Error: ..."), a row a day
   levels.json     one row a game a level a day: started, solved, lost
+  cloudflare.json Cloudflare's count of visits to lapcatpuzzles.com, a row a day since 2026-11-17: every visit, split
+                  into bots and scripts, browsers abroad (mostly scanners) and browsers where the players are
 
 GoatCounter counts each page or moment once a visit, so every number is a count of visits. The API key is added by
 the session's proxy (rhymes-with-tree.goatcounter.com is a connected service), so none is needed here. Days are the
 site's own (New York time), as on the GoatCounter dashboard.
+
+Cloudflare's token is added by the proxy too (api.cloudflare.com, a read-only analytics token). Cloudflare keeps a
+visit's browser and country for 31 days only, so the days before that are carried over from the last cloudflare.json:
+put it in OUT_DIR as cloudflare-before.json first. Without it the older days are left out. If Cloudflare can't be
+reached, the GoatCounter files are still written and cloudflare.json isn't.
 """
 import json, os, re, sys, time, urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -67,6 +74,81 @@ LEVEL_MOVES = {
     # two easy levels came in front of the first eight
     "pawlinko": lambda d, n: n + 2 if d < "2026-11-06" else n,
 }   # Case Clawsed (Toy Stash and Mewstermind, a Mastermind, before)
+
+# Cloudflare: every visit to lapcatpuzzles.com, served by Cloudflare Workers since 2026-11-17 (README). It counts a
+# visit when a page is opened from another site or from nowhere, bots and scanners too, so each one is sorted into
+# bots (a bot Cloudflare knows, or no browser it recognises: scripts, curl, link previews), browsers abroad (nearly
+# all scanners that pose as a browser: GoatCounter's players are 99% in the US) and browsers where the players are.
+CF_API = "https://api.cloudflare.com/client/v4"
+CF_ZONE = "lapcatpuzzles.com"
+CF_FIRST = date(2026, 11, 17)   # the day lapcatpuzzles.com went live
+CF_KEEPS = timedelta(days=31) - timedelta(hours=2)   # how far back Cloudflare keeps browser and country (a margin)
+CF_BROWSERS = {"Chrome", "ChromeMobile", "ChromeMobileWebview", "ChromeDerivative", "MobileSafari", "MobileSafariWebview",
+               "Safari", "Firefox", "FirefoxMobile", "Edge", "EdgeMobile", "Opera", "OperaMobile", "SamsungInternet",
+               "Brave", "Vivaldi", "Silk", "YandexBrowser", "UCBrowser", "DuckDuckGo"}
+CF_HOME = {"US", "CA", "GB", "IE", "AU", "NZ"}   # where the players are (GoatCounter's countries)
+
+
+def cf(path, body=None):
+    req = urllib.request.Request(CF_API + path, data=json.dumps(body).encode() if body else None,
+                                 headers={"Content-Type": "application/json"})
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                out = json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                time.sleep(2 + attempt)
+                continue
+            raise
+        if out.get("errors"):
+            raise RuntimeError(f"Cloudflare: {out['errors']}")
+        return out
+    raise RuntimeError(f"Cloudflare kept refusing {path}")
+
+
+def ny_midnight(d):
+    return datetime.combine(d, datetime.min.time(), TZ).astimezone(timezone.utc)
+
+
+def cloudflare_rows(today, before):
+    """A row a New York day: visits, bots, abroad, people (visits = the other three). `before` is the last file's rows."""
+    zones = cf("/zones?name=" + CF_ZONE)["result"]
+    if not zones:
+        raise RuntimeError(f"the Cloudflare token sees no zone {CF_ZONE}")
+    tag = zones[0]["id"]
+    start = max(datetime.now(timezone.utc) - CF_KEEPS, ny_midnight(CF_FIRST)).replace(minute=0, second=0, microsecond=0)
+    end = ny_midnight(today + timedelta(days=1))
+    days, t = {}, start
+    while t < end:   # a few days a query, to stay under its 10,000 rows
+        u = min(t + timedelta(days=3), end)
+        q = ('{viewer{zones(filter:{zoneTag:"%s"}){g:httpRequestsAdaptiveGroups(limit:10000,filter:{datetime_geq:"%s",'
+             'datetime_lt:"%s",requestSource:"eyeball"}){dimensions{datetimeHour userAgentBrowser clientCountryName '
+             'verifiedBotCategory} sum{visits}}}}}') % (tag, t.strftime("%Y-%m-%dT%H:%M:%SZ"), u.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        rows = cf("/graphql", {"query": q})["data"]["viewer"]["zones"][0]["g"]
+        if len(rows) >= 10000:
+            raise RuntimeError("Cloudflare gave 10,000 rows for a query: make the step smaller")
+        for r in rows:
+            n, dm = r["sum"]["visits"], r["dimensions"]
+            if not n:
+                continue
+            day = datetime.fromisoformat(dm["datetimeHour"].replace("Z", "+00:00")).astimezone(TZ).date().isoformat()
+            row = days.setdefault(day, {"day": day, "visits": 0, "people": 0, "abroad": 0, "bots": 0})
+            kind = ("bots" if dm["verifiedBotCategory"] or dm["userAgentBrowser"] not in CF_BROWSERS
+                    else "people" if dm["clientCountryName"] in CF_HOME else "abroad")
+            row[kind] += n
+            row["visits"] += n
+        t = u
+        time.sleep(0.5)
+    # every day the query covers whole, quiet ones as 0; a day it covers only part of comes from before, or not at all
+    first_whole = start.astimezone(TZ).date() if start == ny_midnight(start.astimezone(TZ).date()) else start.astimezone(TZ).date() + timedelta(days=1)
+    d = first_whole
+    while d <= today:
+        days.setdefault(d.isoformat(), {"day": d.isoformat(), "visits": 0, "people": 0, "abroad": 0, "bots": 0})
+        d += timedelta(days=1)
+    out = {r["day"]: r for r in before if r["day"] < first_whole.isoformat()}
+    out.update({k: v for k, v in days.items() if k >= first_whole.isoformat()})
+    return sorted(out.values(), key=lambda r: r["day"]), first_whole
 
 
 def get(path, **q):
@@ -238,6 +320,29 @@ def main():
             json.dump({"rows": rws, "meta": mt}, fh, ensure_ascii=False, separators=(",", ":"))
         print(f"{name}: {len(rws)} rows, {os.path.getsize(os.path.join(out_dir, name)) // 1024} KB")
     print(f"window {window}")
+
+    # Cloudflare, after GoatCounter, so a failure here leaves GoatCounter's files written
+    before_path = os.path.join(out_dir, "cloudflare-before.json")
+    before = json.load(open(before_path, encoding="utf-8"))["rows"] if os.path.exists(before_path) else []
+    try:
+        rows, first_whole = cloudflare_rows(today, before)
+    except Exception as e:   # noqa: BLE001: any failure is reported, not fatal
+        print(f"cloudflare.json not written: {e}")
+        return
+    kept = sum(1 for r in rows if r["day"] < first_whole.isoformat())
+    meta = [{"label": "pull.py", "value": code, "type": "code", "lang": "python"},
+            {"label": "Input", "value": f"Cloudflare GraphQL API, httpRequestsAdaptiveGroups for {CF_ZONE}, visits by hour, "
+                                         f"browser, country and verified bot, {first_whole.isoformat()} to {today.isoformat()} "
+                                         f"(New York days); {kept} earlier days kept from the last file"},
+            {"label": "Counts", "value": "Each day: Cloudflare's visits (a page opened from another site or from nowhere), and "
+                                         "of them bots (a verified bot, or no browser Cloudflare recognises), abroad (a browser "
+                                         "outside " + ", ".join(sorted(CF_HOME)) + ") and people (a browser in those)"},
+            {"label": "Pulled", "value": pulled}]
+    with open(os.path.join(out_dir, "cloudflare.json"), "w", encoding="utf-8") as fh:
+        json.dump({"rows": rows, "meta": meta}, fh, ensure_ascii=False, separators=(",", ":"))
+    if not before and first_whole > CF_FIRST:
+        print(f"cloudflare.json: no cloudflare-before.json, so the days before {first_whole} are left out")
+    print(f"cloudflare.json: {len(rows)} rows ({kept} kept from before), {rows[0]['day'] if rows else '-'} to {today}")
 
 
 if __name__ == "__main__":
