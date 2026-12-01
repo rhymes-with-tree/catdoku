@@ -17,6 +17,11 @@ README, Hosting and the move). It waits for the new site to answer, so it's on `
   destination address and a hello@ rule set up by the owner (2026-11-20)
 - [x] after the switch, the Pawprints numbers carry on in one line (the paths keep `/catdoku`); checked 2026-11-23:
   every page counted since 2026-11-17 is under `/catdoku/`, with no gap in the days
+- [ ] a preview link for each pull request, to try a change on a phone before it's merged: the Worker's Builds for
+  Preview branches (Settings, Builds, Previews Base; `npx wrangler preview`, the same build command as production)
+  failed on every branch from about 2026-11-23, so the owner turned it off on 2026-12-01. To bring it back, turn it on
+  and read the first failed build's log (Deployments, View build history); the session's Cloudflare token can't read
+  build logs. A guess: the "lapcatpuzzles build token" lacks a permission Worker Previews need
 
 ## Catlas: Safari still offers AutoFill Contact in the answer box
 
