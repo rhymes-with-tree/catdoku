@@ -349,8 +349,6 @@ it joins `GAMES` (and the front page):
   `cands.py` and `make.py` (check the picks still resolve);
 - the postcards' file is one script of every place (295 KB for 42): split it by place, loaded as a trip is dealt,
   before it grows past a few hundred KB;
-- `places.js` is a copy of Catlas's names (written by `tools/pawstcards/make.py`): move them to one shared file
-  that both pages load;
 - Pick's wrong names are any three from the same continent: use Catlas's nearer and look-alike names per level;
 - the owner's calls still open: 5 postcards a place, 20 a trip for the gold paw, and the first hint showing the
   region on the postmark;
