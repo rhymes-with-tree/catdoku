@@ -58,7 +58,8 @@ the reason they don't apply.
   Type modes work without it) and the action games (Bubbles, Tail Chase, Bird Watch, Wind Up, L-M-N-O-Pom), which
   ask for sight and quick reactions.
 - 🔧 **Sufficiently sized controls (44 × 44 default, 28 × 28 minimum):** 44 for all controls outside the board;
-  nothing under 28 (the launch calendar's chips were 21 tall and are 28 now).
+  nothing under 28 (the launch calendar's chips were 21 tall and are 28 now; the switches in every game's menu were 24
+  tall, 34 apart, and are 44 to a finger since 2026-12-01).
 - ✅ **Consider spacing between controls.**
 - ✅ **Offer alternatives to gestures:** every drag has a tap way, every swipe has buttons or keys.
 - ✅ **Let people use the keyboard alone.**
