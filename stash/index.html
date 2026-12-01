@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Case Clawsed</title>
-<script src="../move.js?v=2026-12-01.22"></script>
+<script src="../move.js?v=2026-12-01.23"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-01.22"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-01.23"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-01.22">
+<link rel="stylesheet" href="../games.css?v=2026-12-01.23">
 <style>
 /* Case Clawsed (Mewstermind until 2026-11-22, and Toy Stash before that), since 2026-11-22 a case file: something happened in one of the rooms, each cat says what
    they know, and you work out where every cat was (and from level 3 which toy each had) by putting them in the rooms of
@@ -174,7 +174,7 @@
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-01.22"></script>
+<script src="../games.js?v=2026-12-01.23"></script>
 <script>
 /* ---------- levels ---------- */
 // [cats (and as many rooms, and toys), toys?, hard (no cat says outright where they were or what they had)]
@@ -219,6 +219,31 @@ const KINDS_SAID = {
 };
 const holds = (a, s, up) => KINDS_SAID[s.k].test(a, s.a, up);
 
+// What each thing said tells about one cat's room ("R" and the cat), one cat's toy ("T") or one toy's room ("P"): a
+// test of each possible room or toy. Things that tie two cats together (on the same floor) tell nothing on their own.
+const ONE_THING = {
+  in:       ([c, r]) => [["R" + c, v => v === r]],
+  notin:    ([c, r]) => [["R" + c, v => v !== r]],
+  either:   ([c, r1, r2]) => [["R" + c, v => v === r1 || v === r2]],
+  floor:    ([c, u], up) => [["R" + c, v => up[v] === u]],
+  neither:  ([c1, c2, r]) => [["R" + c1, v => v !== r], ["R" + c2, v => v !== r]],
+  had:      ([c, t]) => [["T" + c, v => v === t]],
+  nothad:   ([c, t]) => [["T" + c, v => v !== t]],
+  roomtoy:  ([r, t, y]) => [["P" + t, v => (v === r) === y]],
+  floortoy: ([t, u], up) => [["P" + t, v => up[v] === u]],
+};
+// Do two or more things said about one cat's room (or toy, or a toy's room) together leave only one, when none of them
+// says so on its own? Laya's "I was in the laundry or the bedroom." and "I was in the living room or the laundry." are
+// only "I was in the laundry" the long way round (the owner, 2026-11-24: "too bad"), and on level 6 no cat is meant to
+// say that outright; with the crime's room, a pair like that would have the culprit owning up.
+function longWay(said, n, up) {
+  const by = {};
+  for (const s of said) for (const [key, ok] of ONE_THING[s.k] ? ONE_THING[s.k](s.a, up) : []) (by[key] = by[key] || []).push(ok);
+  const vals = [...Array(n).keys()];
+  return Object.values(by).some(oks => oks.length > 1 && oks.every(ok => vals.filter(ok).length > 1) &&
+    vals.filter(v => oks.every(ok => ok(v))).length === 1);
+}
+
 // Everything true about the answer that a cat could say, as {k, a (args), by (who says it)}; by is the cat the
 // words are about when they're about one cat (said as "I"), or another cat when about two or none.
 function truths(ans, n, toys, up, scene, hard, rng) {
@@ -251,8 +276,9 @@ function truths(ans, n, toys, up, scene, hard, rng) {
   return out;
 }
 
-// Pick what the cats say: weighted at random until only one answer fits, then leave out whatever isn't needed.
-function makeSaid(ans, n, toys, up, scene, hard, rng, all) {
+// Pick what the cats say: weighted at random until only one answer fits, then leave out whatever isn't needed. With
+// short (every case dealt since 2026-12-01), nothing is said that would make a pair saying it the long way round.
+function makeSaid(ans, n, toys, up, scene, hard, rng, all, short) {
   const pool = truths(ans, n, toys, up, scene, hard, rng), said = [];
   let fit = all;
   while (fit.length > 1 && pool.length) {
@@ -260,11 +286,12 @@ function makeSaid(ans, n, toys, up, scene, hard, rng, all) {
     let x = rng.next() * tot, i = 0;
     while ((x -= KINDS_SAID[pool[i].k].w) > 0) i++;
     const s = pool.splice(i, 1)[0], left = fit.filter(a => holds(a, s, up));
-    if (left.length < fit.length) { said.push(s); fit = left; }
+    if (left.length < fit.length && !(short && longWay([...said, s], n, up))) { said.push(s); fit = left; }
   }
   for (const s of rng.shuffle(said.slice())) {
     const rest = said.filter(x => x !== s);
-    if (all.filter(a => rest.every(x => holds(a, x, up))).length === 1) said.splice(said.indexOf(s), 1);
+    // (an outright "I was in the laundry" stays if leaving it out would leave a pair saying it the long way round)
+    if (all.filter(a => rest.every(x => holds(a, x, up))).length === 1 && !(short && longWay(rest, n, up))) said.splice(said.indexOf(s), 1);
   }
   return said;
 }
@@ -340,7 +367,7 @@ function pickToys(K) {
 // needs the fewest words is kept.
 const ALL = {};
 const answersFor = (n, toys) => ALL[n + "" + toys] || (ALL[n + "" + toys] = answers(n, toys));
-function makeCase(level, seed) {
+function makeCase(level, seed, short) {
   const [n, toys, hard] = LEVELS[level], rng = seeded(seed);
   const cats = pickCats(n, rng), rooms = rng.shuffle([...ROOMS.keys()]).slice(0, n);
   // one room upstairs on its own is the bedroom (the owner, 2026-12-01): swapped in for the bathroom or study, so the
@@ -356,14 +383,14 @@ function makeCase(level, seed) {
   const deed = rng.int(draws[scene]) % ROOMS[rooms[scene]][3].length, when = rng.int(WHEN.length);
   const all = toys ? answersFor(n, toys).filter(a => a.T[a.R.indexOf(scene)] === n - 1) : answersFor(n, toys);
   let said = null;
-  for (let k = 0; k < 4; k++) { const s = makeSaid(ans, n, toys, up, scene, hard, rng, all); if (!said || s.length < said.length) said = s; }
+  for (let k = 0; k < 4; k++) { const s = makeSaid(ans, n, toys, up, scene, hard, rng, all, short); if (!said || s.length < said.length) said = s; }
   // what each cat says, in order: grouped by who says it
   said.sort((a, b) => a.by - b.by);
   return {cats, rooms, up, ans, scene, deed, when, said, all};
 }
 
 /* ---------- game ---------- */
-// game: {v: 3, level, seed, toys (pictures), at (where each cat is, then each toy: -1 under the house, a room, or SPARE + k
+// game: {v: 3, level, seed, short (dealt since 2026-12-01: no clue pairs that say it the long way round), toys (pictures), at (where each cat is, then each toy: -1 under the house, a room, or SPARE + k
 //        the spare room's k-th place), no ({"0,c,r": 1} cat c crossed off room r's notes, "2,t,r" the same for a toy),
 //        used (indexes of the words greyed out), undo, hinted, restarted, won}; the case itself is made again from the seed
 const STORE = "catdoku.stash.v4";   // v1 the Mastermind of boxes, v2 a cat-to-toy match, v3 the Clue by paws (2026-11-19 to 21)
@@ -392,19 +419,19 @@ const fitSpares = (at, n) => at.map(p => Number.isInteger(p) && p >= SPARE + SPA
 // cat and a toy together (in a room or the spare room) one in the second, and a face crossed off a room's notes a ✗.
 const blocks = () => hasToys() ? [0, 1, 2] : [0];
 
-function deal(level, seed, toys) {
+function deal(level, seed, toys, short = true) {
   const [n, T] = LEVELS[level];
-  return {v: 3, level, seed: seed >>> 0, toys: toys || (T ? pickToys(n) : []), at: new Array(n + (T ? n - 1 : 0)).fill(-1), no: {}, sn: {}, used: [], undo: [],
+  return {v: 3, level, seed: seed >>> 0, short: !!short, toys: toys || (T ? pickToys(n) : []), at: new Array(n + (T ? n - 1 : 0)).fill(-1), no: {}, sn: {}, used: [], undo: [],
           hinted: false, restarted: false, won: false, ...G.freshClock()};
 }
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 // the crime last played is kept (settings.lastCrime, its words), so a new case never opens on the same one: it's dealt
 // again until the crime differs (the owner, 2026-11-24). A shared case keeps its own crime.
-function begin() { cs = makeCase(game.level, game.seed); sel = null; settings.lastCrime = crime()[0]; }
+function begin() { cs = makeCase(game.level, game.seed, game.short); sel = null; settings.lastCrime = crime()[0]; }
 function newPuzzle() {
   G.closeCard();
   const last = settings.lastCrime;
-  for (let k = 0; k < 20; k++) { game = deal(settings.level, newSeed()); cs = makeCase(game.level, game.seed); if (crime()[0] !== last) break; }
+  for (let k = 0; k < 20; k++) { game = deal(settings.level, newSeed()); cs = makeCase(game.level, game.seed, game.short); if (crime()[0] !== last) break; }
   begin(); draw(); save();
   G.track(`Case Clawsed new case level ${game.level}`);
 }
@@ -899,14 +926,14 @@ function finishCard() {
 
 /* ---------- sharing ---------- */
 $("linkBtn").onclick = () => { if (game) G.shareCard({name: "Case Clawsed", won: game.won,
-  puzzle: () => ({g: "stash5", N: game.level, s: game.seed, toys: game.toys}),
+  puzzle: () => ({g: "stash5", N: game.level, s: game.seed, toys: game.toys, ...(game.short ? {w: 1} : {})}),
   progress: () => ({at: game.at, no: Object.keys(game.no)})}); };
 function openShared(d) {
   const lv = LEVELS[d.N];
   const ok = lv && d.g === "stash5" && Number.isInteger(d.s) && d.s >= 0 && Array.isArray(d.toys) && d.toys.length === (lv[1] ? lv[0] : 0) &&
     d.toys.every(f => ALL_LOOKS.includes(f)) && new Set(d.toys).size === d.toys.length;
   if (!ok) { G.note("That share link didn't work.", 5000); return; }
-  game = deal(d.N, d.s, d.toys); begin();
+  game = deal(d.N, d.s, d.toys, d.w === 1); begin();   // w: a case dealt since 2026-12-01 (short); a link made before keeps its words
   // progress: where everyone is (since 2026-11-30), or the notebook's marks from a link made before then
   let p = null;
   if (d.p && Array.isArray(d.p.at) && Array.isArray(d.p.no)) p = {at: d.p.at, no: Object.fromEntries(d.p.no.filter(k => typeof k === "string").map(k => [k, 1]))};
@@ -971,7 +998,8 @@ $("bestBtn").onclick = () => G.showBests("Best times", game ? game.level : setti
 
 if (!(settings.level >= 1 && settings.level <= MAX_LEVEL)) settings.level = 1;
 $("levelSel").value = settings.level;
-const shared = G.readShare("stash");
+// a link names the game "stash5" (the case file's links); it was read as "stash" until 2026-12-01, so no link opened
+const shared = G.readShare("stash5");
 const hadSave = !!(game && (game.at || game.marks) && Number.isInteger(game.seed));
 if (hadSave) G.reopen(() => {
     const lv = LEVELS[game.level];
@@ -992,7 +1020,7 @@ if (hadSave) G.reopen(() => {
 else if (!shared) { newPuzzle(); helpOnFirstVisit(); }
 const shareOpts = () => ({name: "Case Clawsed", inProgress: !!(game && !game.won && game.at.some(p => p !== -1)), open: openShared, after: helpOnFirstVisit});
 if (shared) G.offerShare(shared, {...shareOpts(), fresh: hadSave ? null : why => Promise.resolve(newPuzzle()).then(() => { G.note(why, 6000); helpOnFirstVisit(); })});
-window.addEventListener("hashchange", () => { const d = G.readShare("stash"); if (d) G.offerShare(d, shareOpts()); });
+window.addEventListener("hashchange", () => { const d = G.readShare("stash5"); if (d) G.offerShare(d, shareOpts()); });
 G.needToys({...toyChest(), off: () => offToys});
 </script>
 <!-- Visit counts (GoatCounter: no cookies, nothing personal) -->

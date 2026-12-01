@@ -17,6 +17,11 @@ README, Hosting and the move). It waits for the new site to answer, so it's on `
   destination address and a hello@ rule set up by the owner (2026-11-20)
 - [x] after the switch, the Pawprints numbers carry on in one line (the paths keep `/catdoku`); checked 2026-11-23:
   every page counted since 2026-11-17 is under `/catdoku/`, with no gap in the days
+- [ ] a preview link for each pull request, to try a change on a phone before it's merged: the Worker's Builds for
+  Preview branches (Settings, Builds, Previews Base; `npx wrangler preview`, the same build command as production)
+  failed on every branch from about 2026-11-23, so the owner turned it off on 2026-12-01. To bring it back, turn it on
+  and read the first failed build's log (Deployments, View build history); the session's Cloudflare token can't read
+  build logs. A guess: the "lapcatpuzzles build token" lacks a permission Worker Previews need
 
 ## Catlas: Safari still offers AutoFill Contact in the answer box
 
@@ -214,14 +219,6 @@ built with the owner as a playable preview (2026-11-24) and has been the beta ga
   walls look on a small phone.
   Preview (2026-12-01, the dollhouse picture, the bedroom rule and Notes):
   https://claude.ai/artifact/GF9XSnSjJgp5reLhgQPuqs (private to the owner).
-- [ ] **No clue sets that just say it the long way round** (the owner, 2026-11-24: "too bad"). Laya said "I was in the
-  🧺 laundry or the 🛏️ bedroom." and "I was in the 📺 living room or the 🧺 laundry.": together that's only "I was in
-  the laundry", in two lines. `makeSaid` in `stash/index.html` picks statements at random until one answer fits, and
-  nothing stops two of one cat's `either`s sharing a room. Keep a case from having two things about the same cat's room
-  (or toy) that together leave only one: two `either`s with a room in common, an `either` and a `notin` of one of its
-  two rooms, a `floor` that leaves one of an `either`'s rooms. It matters more than looks: on level 6 (cagey cats)
-  no cat is meant to say outright where she was, and a pair like this does; and an `either` can name the room the
-  crime was done in, which `in` never does, so a pair could have the culprit owning up.
 
 ## Hints: are they explanatory? (the owner, 2026-11-24; not started)
 
