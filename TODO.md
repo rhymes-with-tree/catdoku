@@ -349,8 +349,6 @@ it joins `GAMES` (and the front page):
   `cands.py` and `make.py` (check the picks still resolve);
 - the postcards' file is one script of every place (295 KB for 42): split it by place, loaded as a trip is dealt,
   before it grows past a few hundred KB;
-- `places.js` is a copy of Catlas's names (written by `tools/pawstcards/make.py`): move them to one shared file
-  that both pages load;
 - Pick's wrong names are any three from the same continent: use Catlas's nearer and look-alike names per level;
 - the owner's calls still open: 5 postcards a place, 20 a trip for the gold paw, and the first hint showing the
   region on the postmark;
@@ -425,6 +423,9 @@ misses (blocked by a content blocker, or no script run). Add them to Pawprints a
 
 - [ ] find what the account has: Web Analytics for lapcatpuzzles.com, or the zone's own analytics (GraphQL at
   api.cloudflare.com, which the dashboard skill's environment can reach); how many days back it keeps
+  Tried 2026-12-01: the token this environment sends to api.cloudflare.com is valid but sees no account and no zone
+  (`/accounts` and `/zones` come back empty, `/user` refused). The owner first needs a token with Account Analytics
+  Read (and Zone Analytics Read for lapcatpuzzles.com) saved for that host in the environment's settings
 - [ ] pull it in `pull.py` (or a script beside it) into a dataset of its own, a row a day: visits, page views, countries,
   referrers
 - [ ] show it on the page: probably beside the Days chart, and a note of how far GoatCounter's count falls short
