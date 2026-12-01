@@ -415,6 +415,18 @@ on the GoatCounter dashboard. Read them after a week or two: what visits open on
 it's the daily challenge), and which games are played again and again. GoatCounter's own export came back empty
 (2026-11-16: it keeps only totals), so this is the only way to see it.
 
+## Pawprints: connect Cloudflare's numbers (the owner, 2026-12-01)
+
+The site is served by Cloudflare Workers (README), so Cloudflare counts every visit too, including ones GoatCounter
+misses (blocked by a content blocker, or no script run). Add them to Pawprints alongside GoatCounter's:
+
+- [ ] find what the account has: Web Analytics for lapcatpuzzles.com, or the zone's own analytics (GraphQL at
+  api.cloudflare.com, which the dashboard skill's environment can reach); how many days back it keeps
+- [ ] pull it in `pull.py` (or a script beside it) into a dataset of its own, a row a day: visits, page views, countries,
+  referrers
+- [ ] show it on the page: probably beside the Days chart, and a note of how far GoatCounter's count falls short
+- [ ] update the dashboard skill (`.claude/skills/dashboard/SKILL.md`) to say what's pulled and from where
+
 ## Feedback: what's left
 
 Send feedback went into every game's menu on 2026-11-11 (the card in `games.js`, to the owner's Google Form; README,
