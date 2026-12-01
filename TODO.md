@@ -347,8 +347,6 @@ it joins `GAMES` (and the front page):
   (Ukraine), Mecca and Arab (Saudi Arabia), de Gaulle (France), Java (Indonesia), Almaty (Kazakhstan), Prussia and
   Reichstag (Germany), Macedonia (Greece). Covering one is a line in `EXTRA` in `tools/pawstcards/build.py`, then
   `cands.py` and `make.py` (check the picks still resolve);
-- the postcards' file is one script of every place (295 KB for 42): split it by place, loaded as a trip is dealt,
-  before it grows past a few hundred KB;
 - Pick's wrong names are any three from the same continent: use Catlas's nearer and look-alike names per level;
 - the owner's calls still open: 5 postcards a place, 20 a trip for the gold paw, and the first hint showing the
   region on the postmark;

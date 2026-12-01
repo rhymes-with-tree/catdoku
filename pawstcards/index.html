@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pawstcards</title>
-<script src="../move.js?v=2026-12-01.20"></script>
+<script src="../move.js?v=2026-12-01.21"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-01.20"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-01.21"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-01.20">
+<link rel="stylesheet" href="../games.css?v=2026-12-01.21">
 <style>
 /* The board is the postcard on top of the pile: a travelling cat's message, with every word that names the place
    covered by her inky paw prints. Under it, a stamp for each kind of postcard (the next one comes from the kind
@@ -187,15 +187,16 @@
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-01.20"></script>
-<script src="../places.js?v=2026-12-01.20"></script>
-<script src="postcards.js?v=2026-12-01.20"></script>
+<script src="../games.js?v=2026-12-01.21"></script>
+<script src="../places.js?v=2026-12-01.21"></script>
+<script src="postcards.js?v=2026-12-01.21"></script>
 <script>
 
 /* ---------- the places and their postcards ---------- */
 // NAMES, DEPS and AKA (../places.js, shared with Catlas): every place a guess can name, so a wrong guess can be any of them.
-// POST (postcards.js): the places Pinecone has been, each with its postcards by kind, hardest first, picked by hand
-// from Wikipedia (tools/pawstcards/NOTES.md); the words that name the place are in [[double brackets]].
+// POST (postcards.js): the places Pinecone has been, with each one's credits, postmark and flag. Its postcards by kind,
+// hardest first, picked by hand from Wikipedia (tools/pawstcards/NOTES.md), are in cards/XXX.json, loaded into POST as
+// a trip is dealt (loadCards); the words that name the place are in [[double brackets]].
 const CAT_PIC = "../cats/c18-27.webp", GOLD_PIC = "../cats/c19-15.webp";
 
 const nameOf = c => NAMES[c] || (DEPS[c] && DEPS[c][0]) || c;
@@ -224,6 +225,25 @@ function matching(q) {
     else if (ns.some(n => (" " + n).includes(" " + q))) words.push(c);
   }
   return [...starts, ...words];
+}
+// Each place's postcards come in as a trip is dealt, so the page loads 6 KB of places rather than every postcard.
+const loads = new Map();
+function loadCards(c) {
+  if (!loads.has(c)) loads.set(c, fetch(`cards/${c}.json?v=${window.SITE_BUILD}`)
+    .then(r => { if (!r.ok) throw new Error(`postcards for ${c}: ${r.status}`); return r.json(); })
+    .then(j => { Object.assign(POST[c], j); })
+    .catch(e => { loads.delete(c); throw e; }));   // to be tried again
+  return loads.get(c);
+}
+const hasCards = c => !!POST[c].history;
+const loadTrip = () => { for (const t of game.trip) loadCards(t.c).catch(() => {}); };
+// The place being drawn hasn't come in yet: wait for it, and offer Try again if it doesn't come.
+let waiting = null, missing = null;
+function waitFor(c) {
+  if (waiting === c || missing === c) return;
+  waiting = c;
+  loadCards(c).then(() => { waiting = null; if (game && current() === c) show(); },
+    e => { waiting = null; missing = c; G.track(`Error: Pawstcards ${e.message}`); if (game && current() === c) show(); });
 }
 const flag = c => POST[c].iso ? [...POST[c].iso].map(ch => String.fromCodePoint(0x1F1E6 + ch.charCodeAt(0) - 65)).join("") : "";
 const theName = n => /^(United|Netherlands|Philippines|Bahamas|Gambia|Maldives|Marshall|Solomon|Comoros|Seychelles|Czech|Dominican|Central African|Democratic|Republic|Falkland|Faroe|Cayman|British|U\.S\.|Northern|Cook|Turks|Virgin)/.test(n) ? "the " + n : n;
@@ -258,7 +278,7 @@ function newTrip(trip) {
   game = {style: style(), trip: trip || makeTrip(), i: 0, res: [], card: freshCard(), hinted: false, restarted: false, won: false, ...G.freshClock()};
   if (!trip) recent = [...recent, ...game.trip.map(t => t.c)].slice(-12);
   G.track("Pawstcards new trip");
-  save(); show();
+  loadTrip(); save(); show();
 }
 function setStyle(s) {
   settings.style = s; $("styleSel").value = s;
@@ -281,7 +301,8 @@ function cardHtml(text, open) {
 }
 function show() {
   hints.current();   // a hint's words go once the place or the answer moves on
-  const code = current(), card = game.card, done = game.won, seen = !done && card.seen;
+  const code = current(), card = game.card, done = game.won, seen = !done && card.seen, ready = done || hasCards(code);
+  if (!ready) waitFor(code);
   $("count").innerHTML = game.trip.map((t, i) => `<i class="${i < game.res.length ? (game.res[i].first ? "ok" : "miss") : i === game.i && !done ? "now" : ""}"></i>`).join("");
   $("count").setAttribute("aria-label", `Place ${Math.min(game.i + 1, TRIP)} of ${TRIP}`);
   $("hearts").hidden = done || seen || !card.read.length;
@@ -290,12 +311,17 @@ function show() {
   // the stamps: one for each kind, with how many are left of it
   const can = !done && !seen && !busy && card.read.length < MAX_CARDS;
   const q = `<span class="q">“What have you learned about the <span class="blank" id="blank">&nbsp;</span> of where you're visiting?”</span>`;
-  $("ask").innerHTML = done ? "Trip done!" : seen ? "" : !card.read.length ? `Send Pinecone a message:${q}`
+  $("ask").innerHTML = done ? "Trip done!" : !ready ? (missing === code ? "Pinecone's postcards didn't arrive. Are you online?" : "Pinecone's postcards are on their way…")
+    : seen ? "" : !card.read.length ? `Send Pinecone a message:${q}`
     : card.read.length < MAX_CARDS ? `Send another? <small>(she'll answer ${MAX_CARDS - card.read.length} more)</small>${q}` : "Pinecone won't answer any more. Where is she?";
-  $("ask").hidden = seen;
-  $("stamps").hidden = done || seen || card.read.length >= MAX_CARDS;
+  $("ask").hidden = seen && ready;
+  if (!ready && missing === code) {
+    const b = document.createElement("button"); b.textContent = "Try again";
+    b.onclick = () => { missing = null; show(); }; $("ask").append(" ", b);
+  }
+  $("stamps").hidden = !ready || done || seen || card.read.length >= MAX_CARDS;
   $("stamps").innerHTML = "";
-  if (!done) for (const [k, word, ic] of KINDS) {
+  if (ready && !done) for (const [k, word, ic] of KINDS) {
     const left = POST[code][k].length - card.read.filter(r => r[0] === k).length;
     const b = document.createElement("button"); b.className = "k-" + k; b.dataset.k = k;
     b.innerHTML = `<span class="ic" aria-hidden="true">${ic}</span><b>${word}</b><small>${left ? left + " left" : "none left"}</small>`;
@@ -306,7 +332,7 @@ function show() {
     b.onpointerenter = b.onfocus = () => fill(true); b.onpointerleave = b.onblur = () => fill(false);
     $("stamps").append(b);
   }
-  const asking = !done && !seen && card.read.length > 0;
+  const asking = ready && !done && !seen && card.read.length > 0;
   const letters = Math.max(0, card.hints - 1);
   $("reveal").textContent = asking && style() !== "pick" && letters ? spell(nameOf(code), letters) : "";
   $("choices").hidden = !asking || style() !== "pick";
@@ -326,15 +352,15 @@ function show() {
   if (asking && style() === "list") fillList();
   $("tried").innerHTML = asking && style() !== "pick" ? card.wrong.map(c => `<span>${esc(nameOf(c))}</span>`).join("") : "";
   // once answered: the place, and where the postcards came from
-  $("answered").hidden = !seen;
-  if (seen) {
+  $("answered").hidden = !seen || !ready;
+  if (seen && ready) {
     const r = game.res[game.i], last = game.i >= TRIP - 1, t = POST[code].title || nameOf(code);
     $("answered").innerHTML = `<h3>${r.found ? "Found her!" : "Sorry!"} Pinecone's in ${r.found ? "" : "<b>"}${esc(theName(nameOf(code)))}${r.found ? "" : "</b>"} <span class="flag">${flag(code)}</span></h3>`
       + `<p>Her postcards are from ${[t, ...(POST[code].more || [])].map(a => `<a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/${encodeURIComponent(a.replace(/ /g, "_"))}">${esc(a)}</a>`).join(", ")} on Wikipedia (CC BY-SA). Tap the numbers above to read them again.</p>`;
     const b = document.createElement("button"); b.className = "primary"; b.id = "nextBtn"; b.textContent = last ? "See how I did" : "Next place";
     b.onclick = advance; $("answered").append(b);
   }
-  $("hintBtn").disabled = done || seen || !card.read.length;
+  $("hintBtn").disabled = !ready || done || seen || !card.read.length;
 }
 // The postcard being read (the newest, unless an earlier one's tab is pressed), and the tabs to go back to the others.
 function drawCard() {
@@ -347,6 +373,7 @@ function drawCard() {
     b.onclick = () => { card.view = i; save(); drawCard(); };
     $("tabs").append(b);
   });
+  if (!game.won && !hasCards(code)) { pc.className = "postcard empty"; pc.innerHTML = `<p><span class="big" aria-hidden="true">📬</span>${missing === code ? "Pinecone's postcards didn't arrive." : "Pinecone's postcards are on their way…"}</p>`; return; }
   if (!card.read.length || game.won) {
     pc.className = "postcard empty";
     pc.innerHTML = game.won ? `<p><span class="big" aria-hidden="true">🧳</span>Pinecone's home! Thanks for all the messages.</p>`
@@ -370,7 +397,7 @@ function spell(name, n) {
 /* ---------- reading and answering ---------- */
 function readCard(k) {
   const card = game.card;
-  if (!game || game.won || card.seen || busy || card.read.length >= MAX_CARDS) return;
+  if (!game || game.won || card.seen || busy || card.read.length >= MAX_CARDS || !hasCards(current())) return;
   const j = card.read.filter(r => r[0] === k).length;
   if (j >= POST[current()][k].length) return;
   game.started = true;
@@ -413,7 +440,7 @@ const focusTyping = () => { if (style() !== "pick" && matchMedia("(hover: hover)
 
 function answer(c, btn) {
   const card = game.card;
-  if (busy || !game || game.won || card.seen || !card.read.length) return;
+  if (busy || !game || game.won || card.seen || !card.read.length || !hasCards(current())) return;
   game.started = true;
   const code = current();
   if (c !== code) {
@@ -466,7 +493,7 @@ function win() {
 // (then rings the right one in gold), and List and Type spell out one more letter of the name.
 const hints = G.hinter({game: () => game, key: () => game ? `${game.i}|${game.card.hints}|${game.card.wrong.length}` : "", draw: () => {}});
 $("hintBtn").onclick = () => {
-  if (!game || game.won || busy || game.card.seen || !game.card.read.length) return;
+  if (!game || game.won || busy || game.card.seen || !game.card.read.length || !hasCards(current())) return;
   const code = current(), card = game.card;
   card.hints++; game.hinted = true; game.started = true;
   let say;
@@ -534,12 +561,13 @@ const shareOpts = () => ({name: "Pawstcards", inProgress: !!(game && !game.won &
 const shared = G.readShare("pawstcards");
 if (saved.game && saved.game.trip) G.reopen(() => {
   if (!saved.game.trip.every(t => POST[t.c])) throw new Error("a place on the trip has no postcards");
-  game = saved.game; G.checkClock(game); show();
+  game = saved.game; G.checkClock(game); loadTrip(); show();
 }, msg => { newTrip(); G.note(msg, 5000); });
 else newTrip();
 if (shared) G.offerShare(shared, shareOpts());
 window.addEventListener("hashchange", () => { const d = G.readShare("pawstcards"); if (d) G.offerShare(d, shareOpts()); });
-if (!settings.seenHelp && !shared) setTimeout(walkthrough, 400);
+// (once the first place's postcards are in, so the stamps are showing)
+if (!settings.seenHelp && !shared) loadCards(current()).then(() => setTimeout(walkthrough, 400), () => {});
 setStyle(settings.style);
 </script>
 <!-- Visit counts (GoatCounter: no cookies, nothing personal) -->
