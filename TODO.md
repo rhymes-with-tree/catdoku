@@ -427,9 +427,8 @@ shortlist). These are the additions to games already on the site:
   not Boing!
 - **Tail Chase:** few play it (12 starts in November, 45th of 63 games). Number Snake (`IDEAS.md`) might be better:
   replace it, or make it a mode.
-- **Cat Burglar: more work.** The owner says it still needs work (2026-12-01). The list is in another chat of the
-  owner's, not written here yet; ask for it, or copy it in when that chat is picked up. Pawstcards' list is under
-  "Pawstcards: finish the beta" below.
+- **Cat Burglar: more paintings.** Another chat of the owner's has 100+ more paintings for the owner to look over
+  and add (2026-12-01). Pawstcards' list is under "Pawstcards: finish the beta" below.
 - Not taken up: Fair Play stays as it is (no "no two lines the same" rule).
 
 ## The shape of a visit: read it in a week or two
