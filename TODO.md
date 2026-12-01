@@ -210,7 +210,7 @@ built with the owner as a playable preview (2026-11-24) and has been the beta ga
   carousel and dragging ✗s (no grids now), and the story now leads large and says it's every cat to work out. Still to
   see on a phone: whether dragging feels right (a drag starting on a cat or toy doesn't scroll the page), whether the
   notes (22 pixels) are big enough to tap, and whether the crime should open full screen first and shrink on a tap
-  (the owner's note of 2026-11-24). The front-page icon is still a notebook grid: a little house would fit now.
+  (the owner's note of 2026-11-24). The front-page icon is the dollhouse since 2026-12-01.
   A click in the house sent the page back to the top on the owner's computer (2026-12-01; not seen in Chrome here):
   a redraw now holds the page's height, gives focus back without scrolling and puts the scroll back; check it's gone.
   Colour blindness (2026-12-01): new colours and Initials (on by default) are in; see whether the five colours read well
@@ -404,12 +404,17 @@ shortlist). These are the additions to games already on the site:
   and add (2026-12-01). Pawstcards' list is under "Pawstcards: finish the beta" below.
 - Not taken up: Fair Play stays as it is (no "no two lines the same" rule).
 
-## The shape of a visit: read it in a week or two
+## From the shape of a visit (2026-12-01)
 
-The visit tally went in on 2026-11-17 (README, "Play counts"): "Visit opened on: …", "First game: …" and "… in a row: N"
-on the GoatCounter dashboard. Read them after a week or two: what visits open on, which game comes first (and whether
-it's the daily challenge), and which games are played again and again. GoatCounter's own export came back empty
-(2026-11-16: it keeps only totals), so this is the only way to see it.
+Read from the visit tally, 2026-11-16 to 2026-12-01: 105 of 248 visits open on the front page, a third last under a
+minute, and 95 of 117 play one game. Two ideas from it, not started:
+- [ ] **Make more of today's challenge.** It's the first game in about 8 of 188 visits, though it's the wide tile at
+  the top of the front page (`index.html`). Perhaps a line in a game's menu or on its win card when it isn't
+  today's challenge ("Today's challenge: Twirl"), or the streak on the front page tile.
+- [ ] **Something to play next on the win card.** The win card offers another puzzle in the same game (`G.ANOTHER`)
+  and today's challenge line only on the win that did it (`dailyLine` in `games.js`). Add a second game to try: today's
+  challenge if it isn't done yet, else one the visit tally shows is often played next (Catdoku, Cross Stitch,
+  Toydoku) or one on the same shelf. Count its taps, so it shows up in Played next.
 
 ## Pawprints: connect Cloudflare's numbers (the owner, 2026-12-01)
 
