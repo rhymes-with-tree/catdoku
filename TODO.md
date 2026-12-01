@@ -410,21 +410,6 @@ minute, and 95 of 117 play one game. Two ideas from it, not started:
   challenge if it isn't done yet, else one the visit tally shows is often played next (Catdoku, Cross Stitch,
   Toydoku) or one on the same shelf. Count its taps, so it shows up in Played next.
 
-## Pawprints: connect Cloudflare's numbers (the owner, 2026-12-01)
-
-The site is served by Cloudflare Workers (README), so Cloudflare counts every visit too, including ones GoatCounter
-misses (blocked by a content blocker, or no script run). Add them to Pawprints alongside GoatCounter's:
-
-- [ ] find what the account has: Web Analytics for lapcatpuzzles.com, or the zone's own analytics (GraphQL at
-  api.cloudflare.com, which the dashboard skill's environment can reach); how many days back it keeps
-  Tried 2026-12-01: the token this environment sends to api.cloudflare.com is valid but sees no account and no zone
-  (`/accounts` and `/zones` come back empty, `/user` refused). The owner first needs a token with Account Analytics
-  Read (and Zone Analytics Read for lapcatpuzzles.com) saved for that host in the environment's settings
-- [ ] pull it in `pull.py` (or a script beside it) into a dataset of its own, a row a day: visits, page views, countries,
-  referrers
-- [ ] show it on the page: probably beside the Days chart, and a note of how far GoatCounter's count falls short
-- [ ] update the dashboard skill (`.claude/skills/dashboard/SKILL.md`) to say what's pulled and from where
-
 ## Feedback: what's left
 
 Send feedback went into every game's menu on 2026-11-11 (the card in `games.js`, to the owner's Google Form; README,

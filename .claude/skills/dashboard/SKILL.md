@@ -17,7 +17,9 @@ the days every section below covers, each figure against as many days just befor
 - **The tiles**: visits that opened a page (against the period before), puzzles started and solved, each with a small
   line of every day in the period and the period before dashed behind it (the calc `tile_days`), and notes waiting,
   with a bar of how many are Open and To check.
-- **Days**: visits each day.
+- **Days**: visits each day, with Cloudflare's count of visits from browsers where the players are as a line over it,
+  and a note under it of Cloudflare's visits in the period (bots and scripts, browsers abroad, browsers where the
+  players are) and GoatCounter's as a share of the last (since 2026-11-17, when the site moved to Cloudflare).
 - **Games**: each game's visits, puzzles started, solved, solved as a share of started, and lost.
 - **Visits**: what visits open on, the first game played, puzzles in a row (the visit tally, since 2026-11-17), and
   the game played next, visit length and games in a visit (since 2026-11-18).
@@ -26,16 +28,25 @@ the days every section below covers, each figure against as many days just befor
   gone past it), then every level of a game picked from a list.
 - **Errors**: the "Error: …" moments the games send.
 
-Its numbers are attached files, not live queries: GoatCounter is a service connected to this environment's proxy, not
-a claude.ai connector, so a reader's browser can't ask it. So the dashboard is only as fresh as its last update, and
+Its numbers are attached files, not live queries: GoatCounter and Cloudflare are services connected to this
+environment's proxy (Cloudflare with a read-only analytics token for lapcatpuzzles.com), not claude.ai connectors, so a
+reader's browser can't ask them. So the dashboard is only as fresh as its last update, and
 each update is this skill: a scheduled task runs it every morning (Update Pawprints, 6:44 New York time), and the
 owner can ask for one any time.
 
 ## Updating it
 
-1. **Pull the numbers.** `python3 -I .claude/skills/dashboard/pull.py <scratchpad>/pawprints` writes `daily.json`,
-   `game_days.json`, `visits.json`, `levels.json` and `errors.json` (each `{rows, meta}`, a row a day, every day GoatCounter has, the
-   script's own text in `meta`); the page adds up the days the timeline picks. It takes a
+1. **Pull the numbers.** First keep Cloudflare's older days: Cloudflare keeps a visit's browser and country for 31 days
+   only, so save the dashboard's current `cloudflare.json` as `<scratchpad>/pawprints/cloudflare-before.json` (the blob
+   id is the end of `datasets/cloudflare`'s `source.url`; read it with the artifacts tools' `read_asset`, or `Artifact`
+   `read` with its `path`, and write its text unchanged). Then `python3 -I .claude/skills/dashboard/pull.py
+   <scratchpad>/pawprints` writes `daily.json`, `game_days.json`, `visits.json`, `levels.json` and `errors.json` (each
+   `{rows, meta}`, a row a day, every day GoatCounter has, the script's own text in `meta`), and `cloudflare.json`
+   (a row a New York day since 2026-11-17: `visits`, and of them `bots`, `abroad` and `people`; the days Cloudflare no
+   longer has come from `cloudflare-before.json`). The page adds up the days the timeline picks. If the script says
+   `cloudflare.json not written`, Cloudflare failed (the token, most likely): leave that dataset as it is and say so.
+   Without `cloudflare-before.json` it says which days it left out: don't upload a file that has lost days the
+   dashboard had. It takes a
    minute or two: GoatCounter allows a few requests a second and the script waits when it's refused. The game names
    and shelves come from `games.js`, so a new game shows up by itself; a game whose win or loss moment uses a new verb
    needs it added to `SOLVED_RE` or `LOST_RE` (Cat Burglar's "caught" is a win and "got away" a loss), and a game whose moments
@@ -70,7 +81,7 @@ owner can ask for one any time.
    The site's own house style applies to the words (plain, the owner's terms: Dark Mode, level, the game's own name).
 4. **Upload and point the datasets at the new files.** Upload each file (`Artifact`, `url` the dashboard's, `asset:
    true`, one `file_path` per call). Then one `ArtifactData` `batch` that `update`s each `datasets/<id>` (ids `daily`,
-   `game_days`, `visits`, `levels`, `errors`, `notes`) with the new `source.url` and `updated: {at, by}`, each pinned with the
+   `game_days`, `visits`, `levels`, `errors`, `cloudflare`, `notes`) with the new `source.url` and `updated: {at, by}`, each pinned with the
    `if_version` you read. Then delete the old blobs (`Artifact` `delete`, `url` and `path` the old blob id), which are
    nothing's now.
 5. **Look at how it ran.** `ArtifactData` `get` `data/users/me` `check` (and `runs` if it exists) until `check` says
