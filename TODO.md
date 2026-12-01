@@ -222,6 +222,8 @@ built with the owner as a playable preview (2026-11-24) and has been the beta ga
   see on a phone: whether dragging feels right (a drag starting on a cat or toy doesn't scroll the page), whether the
   notes (22 pixels) are big enough to tap, and whether the crime should open full screen first and shrink on a tap
   (the owner's note of 2026-11-24). The front-page icon is still a notebook grid: a little house would fit now.
+  Preview (2026-12-01, with the stairs, the bedroom rule and walls without red, yellow or green):
+  https://claude.ai/artifact/GF9XSnSjJgp5reLhgQPuqs (private to the owner).
 - [ ] **The gold-paw card shows the culprit** (the owner, 2026-11-24). `finishCard` in `stash/index.html` gives the
   plain win card the culprit (`culpritPic`) but the gold-paw card always the same picture (`goldPic`, `c17-18`, a black
   and white cat pouncing on a ball). Use the culprit there too; the gold paw itself marks it out. (Each cat has one
