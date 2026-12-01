@@ -213,9 +213,6 @@ built with the owner as a playable preview (2026-11-24) and has been the beta ga
 
 ## Case Clawsed: the owner's notes (2026-11-24)
 
-- [ ] **Never the same crime twice in a row.** The crime is a room's deed (`crime()` in `stash/index.html`:
-  `ROOMS[cs.rooms[cs.scene]][3][cs.deed]`), picked from the case's seed; keep the last one played and deal again (or
-  step to the next deed) when it comes up the same. A shared case keeps its own crime.
 - [ ] **Try the house** (2026-11-30, from the owner's mock-up): the notebook's grids gave way to a house, cats and toys
   dropped into rooms, notes in each room, a spare room for a cat and toy together. That also settled the grids as a
   carousel and dragging ✗s (no grids now), and the story now leads large and says it's every cat to work out. Still to
@@ -230,10 +227,6 @@ built with the owner as a playable preview (2026-11-24) and has been the beta ga
   walls look on a small phone.
   Preview (2026-12-01, the dollhouse picture, the bedroom rule and Notes):
   https://claude.ai/artifact/GF9XSnSjJgp5reLhgQPuqs (private to the owner).
-- [ ] **The gold-paw card shows the culprit** (the owner, 2026-11-24). `finishCard` in `stash/index.html` gives the
-  plain win card the culprit (`culpritPic`) but the gold-paw card always the same picture (`goldPic`, `c17-18`, a black
-  and white cat pouncing on a ball). Use the culprit there too; the gold paw itself marks it out. (Each cat has one
-  sitting-up picture in `CATS`; a pleased-with-themselves pose per cat could come later, from `ARTWORK.md`.)
 - [ ] **No clue sets that just say it the long way round** (the owner, 2026-11-24: "too bad"). Laya said "I was in the
   🧺 laundry or the 🛏️ bedroom." and "I was in the 📺 living room or the 🧺 laundry.": together that's only "I was in
   the laundry", in two lines. `makeSaid` in `stash/index.html` picks statements at random until one answer fits, and
