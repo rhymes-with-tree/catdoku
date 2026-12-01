@@ -411,7 +411,7 @@ Before it joins `GAMES` (and the front page):
 ## From the owner's puzzle-app screenshots (2026-12-01)
 
 The owner shared screenshots of 27 games from another puzzle app and went through them. New games went into
-`IDEAS.md` (Kaleidocat, Claw Marks, Pile of Cat Toys, Cushion Stack, Number Crossword and the wild-cat map are on the
+`IDEAS.md` (Kaleidocat, Claw Marks, Pile of Cat Toys, Cushion Stack, Number Crossword, Find the Twins and the wild-cat map are on the
 shortlist). These are the additions to games already on the site:
 - **Meowbile: long arms.** Later levels with rods whose two arms are different lengths, marked on the rod, so a toy
   counts for its weight × its distance; the solver multiplies by the arm lengths.
@@ -427,8 +427,9 @@ shortlist). These are the additions to games already on the site:
   not Boing!
 - **Tail Chase:** few play it (12 starts in November, 45th of 63 games). Number Snake (`IDEAS.md`) might be better:
   replace it, or make it a mode.
-- **Cat Burglar: more work.** The owner says it still needs work (2026-12-01); what it needs isn't written down yet,
-  so ask. Pawstcards' list is under "Pawstcards: finish the beta" below.
+- **Cat Burglar: more work.** The owner says it still needs work (2026-12-01). The list is in another chat of the
+  owner's, not written here yet; ask for it, or copy it in when that chat is picked up. Pawstcards' list is under
+  "Pawstcards: finish the beta" below.
 - Not taken up: Fair Play stays as it is (no "no two lines the same" rule).
 
 ## The shape of a visit: read it in a week or two
