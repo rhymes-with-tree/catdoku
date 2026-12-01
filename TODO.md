@@ -208,7 +208,7 @@ built with the owner as a playable preview (2026-11-24) and has been the beta ga
   (the owner's note of 2026-11-24). The front-page icon is still a notebook grid: a little house would fit now.
   A click in the house sent the page back to the top on the owner's computer (2026-12-01; not seen in Chrome here):
   a redraw now holds the page's height, gives focus back without scrolling and puts the scroll back; check it's gone.
-  Colour blindness (2026-12-01): new colours and an Initials switch are in; see whether the five colours read well
+  Colour blindness (2026-12-01): new colours and Initials (on by default) are in; see whether the five colours read well
   on a phone, and ask a colour-blind tester if one's handy.
   The dollhouse (2026-12-01, the owner's picture): see whether the unlit rooms read as nobody's, and how the stretched
   walls look on a small phone.
