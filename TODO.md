@@ -222,9 +222,9 @@ built with the owner as a playable preview (2026-11-24) and has been the beta ga
   see on a phone: whether dragging feels right (a drag starting on a cat or toy doesn't scroll the page), whether the
   notes (22 pixels) are big enough to tap, and whether the crime should open full screen first and shrink on a tap
   (the owner's note of 2026-11-24). The front-page icon is still a notebook grid: a little house would fit now.
-  The dollhouse (2026-12-01, from the owner's picture): see whether the unlit rooms read as nobody's, and whether the
-  rooms want more inside them (furniture) once the owner has looked.
-  Preview (2026-12-01, with the bedroom rule, walls without red, yellow or green, and Notes):
+  The dollhouse (2026-12-01, the owner's picture): see whether the unlit rooms read as nobody's, and how the stretched
+  walls look on a small phone.
+  Preview (2026-12-01, the dollhouse picture, the bedroom rule and Notes):
   https://claude.ai/artifact/GF9XSnSjJgp5reLhgQPuqs (private to the owner).
 - [ ] **The gold-paw card shows the culprit** (the owner, 2026-11-24). `finishCard` in `stash/index.html` gives the
   plain win card the culprit (`culpritPic`) but the gold-paw card always the same picture (`goldPic`, `c17-18`, a black
