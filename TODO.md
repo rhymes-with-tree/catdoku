@@ -18,19 +18,6 @@ README, Hosting and the move). It waits for the new site to answer, so it's on `
 - [x] after the switch, the Pawprints numbers carry on in one line (the paths keep `/catdoku`); checked 2026-11-23:
   every page counted since 2026-11-17 is under `/catdoku/`, with no gap in the days
 
-## Junk Drawer: checks not yet run
-
-The new-game skill's tests that weren't run when Junk Drawer was built (rhymes-with-tree/catdoku#234):
-- [ ] open a share link, fresh and with progress
-- [ ] play Fridge Magnets through on the shared magnet style (`.fmag`, `G.MAGNET`)
-- [ ] hint marks with reduce motion on
-- [ ] the 44-point touch-target probe on every control outside the board
-- [ ] VoiceOver: every button's label, the board's description
-- [ ] sideways: the walkthrough lines up, cards cover the column, turning the phone mid-puzzle lays out as a fresh load,
-  and the check at 932 × 430
-- [ ] the 6 × 6 drawer at 320 wide (magnets big enough to tap)
-- [ ] the colours the page and its icon use, against the palette
-
 ## Catlas: Safari still offers AutoFill Contact in the answer box
 
 On an iPhone, typing an answer in Catlas (Type answers) brings up Safari's AutoFill Contact bar above the keyboard,
@@ -213,9 +200,6 @@ built with the owner as a playable preview (2026-11-24) and has been the beta ga
 
 ## Case Clawsed: the owner's notes (2026-11-24)
 
-- [ ] **Never the same crime twice in a row.** The crime is a room's deed (`crime()` in `stash/index.html`:
-  `ROOMS[cs.rooms[cs.scene]][3][cs.deed]`), picked from the case's seed; keep the last one played and deal again (or
-  step to the next deed) when it comes up the same. A shared case keeps its own crime.
 - [ ] **Try the house** (2026-11-30, from the owner's mock-up): the notebook's grids gave way to a house, cats and toys
   dropped into rooms, notes in each room, a spare room for a cat and toy together. That also settled the grids as a
   carousel and dragging ✗s (no grids now), and the story now leads large and says it's every cat to work out. Still to
@@ -230,10 +214,6 @@ built with the owner as a playable preview (2026-11-24) and has been the beta ga
   walls look on a small phone.
   Preview (2026-12-01, the dollhouse picture, the bedroom rule and Notes):
   https://claude.ai/artifact/GF9XSnSjJgp5reLhgQPuqs (private to the owner).
-- [ ] **The gold-paw card shows the culprit** (the owner, 2026-11-24). `finishCard` in `stash/index.html` gives the
-  plain win card the culprit (`culpritPic`) but the gold-paw card always the same picture (`goldPic`, `c17-18`, a black
-  and white cat pouncing on a ball). Use the culprit there too; the gold paw itself marks it out. (Each cat has one
-  sitting-up picture in `CATS`; a pleased-with-themselves pose per cat could come later, from `ARTWORK.md`.)
 - [ ] **No clue sets that just say it the long way round** (the owner, 2026-11-24: "too bad"). Laya said "I was in the
   🧺 laundry or the 🛏️ bedroom." and "I was in the 📺 living room or the 🧺 laundry.": together that's only "I was in
   the laundry", in two lines. `makeSaid` in `stash/index.html` picks statements at random until one answer fits, and
@@ -408,12 +388,47 @@ Before it joins `GAMES` (and the front page):
   Mode; clean on the room's pale walls. If it shows, cut them again from `springs-grey.webp` and tint them;
 - then move its row from `BETA` to `GAMES` (with the date it joins) and take out its `noindex` line.
 
+## From the owner's puzzle-app screenshots (2026-12-01)
+
+The owner shared screenshots of 27 games from another puzzle app and went through them. New games went into
+`IDEAS.md` (Kaleidocat, Claw Marks, Pile of Cat Toys, Cushion Stack, Number Crossword, Find the Twins and the wild-cat map are on the
+shortlist). These are the additions to games already on the site:
+- **Meowbile: long arms.** Later levels with rods whose two arms are different lengths, marked on the rod, so a toy
+  counts for its weight × its distance; the solver multiplies by the arm lengths.
+- **Meowbile: hang them up.** A second mode the other way round: a handful of toys of known weight (3, 4, 8…), and you
+  hang each on a hook until every rod is level.
+- **Catdoku: two cats.** Two cats in every row, column and region, still never touching (Star Battle's two-star
+  puzzles); bigger grids than one-cat Catdoku.
+- **Yarn on a cube.** One strand through every square of a cube's faces (the PDF's was 4 × 4 a face), balls of yarn in
+  order, crossing from face to face over the edges.
+- **Twirl on a 3D object.** Ribbons wrapped round a solid shape (a cube, or a cat's toy), sliding off over its edges.
+- **Pawlinko: build as you go.** The PDF's Marble Drop: move the pegs and perches about before each drop and steer the
+  toy where you want it. The owner liked it because it feels like a game, not a lottery (2026-12-01). For Pawlinko,
+  not Boing!
+- **Tail Chase:** few play it (12 starts in November, 45th of 63 games). Number Snake (`IDEAS.md`) might be better:
+  replace it, or make it a mode.
+- **Cat Burglar: more paintings.** Another chat of the owner's has 100+ more paintings for the owner to look over
+  and add (2026-12-01). Pawstcards' list is under "Pawstcards: finish the beta" below.
+- Not taken up: Fair Play stays as it is (no "no two lines the same" rule).
+
 ## The shape of a visit: read it in a week or two
 
 The visit tally went in on 2026-11-17 (README, "Play counts"): "Visit opened on: …", "First game: …" and "… in a row: N"
 on the GoatCounter dashboard. Read them after a week or two: what visits open on, which game comes first (and whether
 it's the daily challenge), and which games are played again and again. GoatCounter's own export came back empty
 (2026-11-16: it keeps only totals), so this is the only way to see it.
+
+## Pawprints: connect Cloudflare's numbers (the owner, 2026-12-01)
+
+The site is served by Cloudflare Workers (README), so Cloudflare counts every visit too, including ones GoatCounter
+misses (blocked by a content blocker, or no script run). Add them to Pawprints alongside GoatCounter's:
+
+- [ ] find what the account has: Web Analytics for lapcatpuzzles.com, or the zone's own analytics (GraphQL at
+  api.cloudflare.com, which the dashboard skill's environment can reach); how many days back it keeps
+- [ ] pull it in `pull.py` (or a script beside it) into a dataset of its own, a row a day: visits, page views, countries,
+  referrers
+- [ ] show it on the page: probably beside the Days chart, and a note of how far GoatCounter's count falls short
+- [ ] update the dashboard skill (`.claude/skills/dashboard/SKILL.md`) to say what's pulled and from where
 
 ## Feedback: what's left
 
