@@ -14,7 +14,9 @@ the days every section below covers, each figure against as many days just befor
   Dismissed) and a suggested fix, or what happened for one that's done. The ones to look at come first; the rest are
   folded away. The owner can minimize a note or the whole section, and dismiss a note, which lasts while they look
   (the page's `dismissed` setting, a list of note ids); one they ask to dismiss for good gets the status Dismissed.
-- **The tiles**: visits that opened a page (against the period before), puzzles started and solved, notes waiting.
+- **The tiles**: visits that opened a page (against the period before), puzzles started and solved, each with a small
+  line of every day in the period and the period before dashed behind it (the calc `tile_days`), and notes waiting,
+  with a bar of how many are Open and To check.
 - **Days**: visits each day.
 - **Games**: each game's visits, puzzles started, solved, solved as a share of started, and lost.
 - **Visits**: what visits open on, the first game played, puzzles in a row (the visit tally, since 2026-11-17), and
