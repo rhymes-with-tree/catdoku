@@ -205,7 +205,7 @@ built with the owner as a playable preview (2026-11-24) and has been the beta ga
   carousel and dragging ✗s (no grids now), and the story now leads large and says it's every cat to work out. Still to
   see on a phone: whether dragging feels right (a drag starting on a cat or toy doesn't scroll the page), whether the
   notes (22 pixels) are big enough to tap, and whether the crime should open full screen first and shrink on a tap
-  (the owner's note of 2026-11-24). The front-page icon is still a notebook grid: a little house would fit now.
+  (the owner's note of 2026-11-24). The front-page icon is the dollhouse since 2026-12-01.
   A click in the house sent the page back to the top on the owner's computer (2026-12-01; not seen in Chrome here):
   a redraw now holds the page's height, gives focus back without scrolling and puts the scroll back; check it's gone.
   Colour blindness (2026-12-01): new colours and Initials (on by default) are in; see whether the five colours read well

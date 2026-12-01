@@ -781,7 +781,8 @@ def fishbones():
     return frame(PAPER, out)
 
 
-# (Case Clawsed: its icon is drawn by stash(), below. Before it, the Clue by paws drew its case along the top, shut, and guesses
+# (Case Clawsed: its icon is drawn by stash(), below: the dollhouse since 2026-12-01, a notebook grid of ✓s and ✗s before
+# that. Before it, the Clue by paws drew its case along the top, shut, and guesses
 # under it with paw prints; pawprint and house are kept for other icons.)
 def pawprint(x, y, s, fill):
     toes = "".join(f'<ellipse cx="{x+dx*s}" cy="{y+dy*s}" rx="{s*.2}" ry="{s*.24}" fill="{fill}" stroke="{INK}" stroke-width="1"/>'
@@ -795,23 +796,27 @@ def house(x, y, s, fill):
 
 
 def stash():
-    """Case Clawsed: a cat with something to say (a speech bubble), over the notebook: a grid of cats against rooms
-    with a ✓ in each row and ✗s round them."""
-    out = catface(20, 22, 9, "#9A8A78")
-    out += (f'<path d="M36 10H86Q90 10 90 14V30Q90 34 86 34H44L36 40L38 34Q34 34 34 30V14Q34 10 36 10Z" fill="{PAPER}" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/>'
-            f'<path d="M41 18H83M41 26H70" stroke="{INK}" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>')
-    ticks = (1, 2, 0)
-    for r in range(3):
-        y = 47 + r * 15
-        out += circle(20, y + 6.5, 5.5, ("#221E26", "#E8A15A", "#C9C3CF")[r], 1.6)
-        for c in range(3):
-            x = 33 + c * 18
-            out += f'<rect x="{x}" y="{y}" width="16" height="13" rx="2.5" fill="{tint(GREEN, .45) if c == ticks[r] else PAPER}" stroke="{INK}" stroke-width="1.5"/>'
-            cx, cy = x + 8, y + 6.5
-            if c == ticks[r]:
-                out += f'<path d="M{cx-4} {cy}L{cx-1} {cy+3.2}L{cx+4.5} {cy-3.5}" fill="none" stroke="{INK}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
-            else:
-                out += f'<path d="M{cx-3} {cy-3}L{cx+3} {cy+3}M{cx+3} {cy-3}L{cx-3} {cy+3}" stroke="{RED}" stroke-width="2" stroke-linecap="round"/>'
+    """Case Clawsed: the dollhouse, as in the game: a roof and chimney over four rooms in the game's wall colours (bedroom,
+    a grey spare room nobody was in, kitchen with a note's three cats down its wall, living room), the crime's room ringed
+    with a dashed line and a cat in it."""
+    beige, wood = "#F3E1BE", "#E9CFA0"
+    # the roof and chimney
+    out = (f'<rect x="66" y="13" width="9" height="15" fill="{ORANGE}" stroke="{INK}" stroke-width="2"/>'
+           f'<path d="M8 40L50 11L92 40Z" fill="#5E6680" stroke="{INK}" stroke-width="2.5" stroke-linejoin="round"/>'
+           f'<path d="M20 38L50 18L80 38Z" fill="{beige}"/>')
+    # the walls and the four rooms
+    out += f'<rect x="14" y="36" width="72" height="54" rx="2" fill="{wood}" stroke="{INK}" stroke-width="2.5"/>'
+    rooms = ((18, 40, "#AFBC7F"), (52, 40, "#C9C6CC"), (18, 66, "#FDB945"), (52, 66, "#83ABCD"))
+    for x, y, c in rooms:
+        out += f'<rect x="{x}" y="{y}" width="30" height="21" fill="{tint(c, .75)}" stroke="{INK}" stroke-width="1.4"/>'
+    out += f'<rect x="53.5" y="67.5" width="27" height="18" rx="1.5" fill="none" stroke="{INK}" stroke-width="1.8" stroke-dasharray="3 2.2"/>'
+    # a note in the kitchen: three cats' dots down its wall
+    for k, c in enumerate((RED, TEAL, YELLOW)):
+        out += circle(25, 71 + k * 6.2, 2.6, c, 1.2)
+    # the cat in the crime's room, and a bed in the bedroom
+    out += catface(67, 76, 7, "#9A8A78")
+    out += (f'<rect x="25" y="51" width="16" height="6" rx="1.5" fill="{PAPER}" stroke="{INK}" stroke-width="1.3"/>'
+            f'<rect x="25" y="48" width="5" height="4" rx="1" fill="#fff" stroke="{INK}" stroke-width="1.1"/>')
     return frame(tint(PERI, .3), out)
 
 
