@@ -408,6 +408,29 @@ Before it joins `GAMES` (and the front page):
   Mode; clean on the room's pale walls. If it shows, cut them again from `springs-grey.webp` and tint them;
 - then move its row from `BETA` to `GAMES` (with the date it joins) and take out its `noindex` line.
 
+## From the owner's puzzle-app screenshots (2026-12-01)
+
+The owner shared screenshots of 27 games from another puzzle app and went through them. New games went into
+`IDEAS.md` (Kaleidocat, Claw Marks, Pile of Cat Toys, Cushion Stack, Number Crossword, Find the Twins and the wild-cat map are on the
+shortlist). These are the additions to games already on the site:
+- **Meowbile: long arms.** Later levels with rods whose two arms are different lengths, marked on the rod, so a toy
+  counts for its weight × its distance; the solver multiplies by the arm lengths.
+- **Meowbile: hang them up.** A second mode the other way round: a handful of toys of known weight (3, 4, 8…), and you
+  hang each on a hook until every rod is level.
+- **Catdoku: two cats.** Two cats in every row, column and region, still never touching (Star Battle's two-star
+  puzzles); bigger grids than one-cat Catdoku.
+- **Yarn on a cube.** One strand through every square of a cube's faces (the PDF's was 4 × 4 a face), balls of yarn in
+  order, crossing from face to face over the edges.
+- **Twirl on a 3D object.** Ribbons wrapped round a solid shape (a cube, or a cat's toy), sliding off over its edges.
+- **Pawlinko: build as you go.** The PDF's Marble Drop: move the pegs and perches about before each drop and steer the
+  toy where you want it. The owner liked it because it feels like a game, not a lottery (2026-12-01). For Pawlinko,
+  not Boing!
+- **Tail Chase:** few play it (12 starts in November, 45th of 63 games). Number Snake (`IDEAS.md`) might be better:
+  replace it, or make it a mode.
+- **Cat Burglar: more paintings.** Another chat of the owner's has 100+ more paintings for the owner to look over
+  and add (2026-12-01). Pawstcards' list is under "Pawstcards: finish the beta" below.
+- Not taken up: Fair Play stays as it is (no "no two lines the same" rule).
+
 ## The shape of a visit: read it in a week or two
 
 The visit tally went in on 2026-11-17 (README, "Play counts"): "Visit opened on: …", "First game: …" and "… in a row: N"
