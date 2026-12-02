@@ -424,6 +424,22 @@ Endless"). Pawprints already leaves out level 99 and any moment named Endless (`
   (Pounce Up's Mastered is a gold paw at 11, as Endless is never won), and the gold paws saved at 12 and 100 need
   moving to 99, or leaving where they are on purpose
 
+## Count levels through the site itself, for the players GoatCounter misses (the owner, 2026-12-02; for later)
+
+Cloudflare sees every visit (the Likely players tile in Pawprints), but only page loads: levels are played inside the
+page, so it can't say which levels the players GoatCounter misses (content blockers) played. Claude's advice was to
+wait: GoatCounter sees about 55 to 72% of Cloudflare's likely players, and most never-played levels are top levels
+nobody has reached. Worth doing if GoatCounter's share drops, or to stop depending on a counter blockers block.
+
+- [ ] the games also send their moments to the site's own address (a small Worker route such as `/count`, the site's
+  first Worker code), kept in Workers Analytics Engine or D1; check what the free plan allows. A first-party address
+  is rarely blocked. (A cruder way, no Worker: each level start fetches a made-up address like `/l/twirl/5`, read from
+  Cloudflare's numbers by path, but each is a 404 there and the path detail is kept 31 days only.)
+- [ ] it obeys Lend a paw exactly as GoatCounter does: a device that switched it off sends nothing (Cloudflare's own
+  page counts can't be switched off and stay as they are; the owner chose, 2026-12-02, not to add a line about them
+  under the switch in Settings)
+- [ ] `pull.py` reads it into Pawprints beside GoatCounter's levels
+
 ## Feedback: what's left
 
 Send feedback went into every game's menu on 2026-11-11 (the card in `games.js`, to the owner's Google Form; README,
