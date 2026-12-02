@@ -74,6 +74,10 @@ LEVEL_MOVES = {
     # two easy levels came in front of the first eight
     "pawlinko": lambda d, n: n + 2 if d < "2026-11-06" else n,
 }   # Case Clawsed (Toy Stash and Mewstermind, a Mastermind, before)
+# a game with two ladders of levels, each numbered from 1: the word in the second one's moments → its name in Levels
+# (Tunnel Run's "Tunnel Run tracks solved level 3" is level 3 of the tracks, not of the plain rugs)
+LADDERS = {"tunnelrun": ("run tracks ", "tracks")}
+ENDLESS_LEVEL = 99   # a game's Endless sent as a level (Wind Up's "started level 99"): not a level of its own
 
 # Cloudflare: every visit to lapcatpuzzles.com, served by Cloudflare Workers since 2026-11-17 (README). It counts a
 # visit when a page is opened from another site or from nowhere, bots and scanners too, so each one is sorted into
@@ -283,15 +287,19 @@ def main():
             for d, n in days.items():
                 gd(g, d)[f] += n
             lv = LEVEL_RE.search(p)
-            if lv and "endless" not in p.lower():   # each numbered level, for where people stop
+            # each numbered level, for where people stop (Endless left out: by name, or as level 99, Wind Up's)
+            if lv and "endless" not in p.lower() and int(lv.group(1)) != ENDLESS_LEVEL:
+                slug, name = g[1], g[0]
+                if slug in LADDERS and LADDERS[slug][0] in p.lower():   # a second ladder, numbered from 1 too
+                    slug, name = slug + "-" + LADDERS[slug][1], name + " " + LADDERS[slug][1]
                 for d, n in days.items():
                     num = int(lv.group(1))
                     if g[1] in LEVEL_MOVES:
                         num = LEVEL_MOVES[g[1]](d, num)
                         if num is None:
                             continue
-                    key = (d, g[1], num)
-                    row = levels.setdefault(key, {"day": d, "slug": g[1], "game": g[0], "shelf": g[3], "level": num, "started": 0, "solved": 0, "lost": 0})
+                    key = (d, slug, num)
+                    row = levels.setdefault(key, {"day": d, "slug": slug, "game": name, "shelf": g[3], "level": num, "started": 0, "solved": 0, "lost": 0})
                     row[f] += n
 
     code = open(__file__, encoding="utf-8").read()
