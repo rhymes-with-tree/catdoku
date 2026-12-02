@@ -23,7 +23,7 @@ the days every section below covers, each figure against as many days just befor
 - **Games**: each game's visits, puzzles started, solved, solved as a share of started, and lost.
 - **Visits**: what visits open on, the first game played, puzzles in a row (the visit tally, since 2026-11-17), and
   the game played next, visit length and games in a visit (since 2026-11-18).
-- **Levels**: where people stop: levels that 5 or more visits started and fewer than 45% won ("Hard to win"), or that
+- **Levels** (each size or round of a game that goes up by size or round, too): where people stop: levels that 5 or more visits started and fewer than 45% won ("Hard to win"), or that
   4 or more won and fewer than half of those went on ("Won, then left", or "The last level so far" when nobody has
   gone past it), then every level of a game picked from a list.
 - **Errors**: the "Error: …" moments the games send.
@@ -57,7 +57,10 @@ owner can ask for one any time.
    day and old number → its number now, or None for a puzzle that's gone), or the Levels section counts old and new puzzles as one. A
    game with a second ladder of levels numbered from 1 needs an entry in `LADDERS` (Tunnel Run's tracks, shown in
    Levels as "Tunnel Run tracks"), or the two ladders' levels are added together. An Endless sent as "level 99"
-   (`ENDLESS_LEVEL`, Wind Up's) is left out of Levels, like one sent by name. A game whose start moment says something new
+   (`ENDLESS_LEVEL`, Wind Up's) is left out of Levels, like one sent by name. A game that goes up by size or round
+   (Catdoku, Yarn, Patches, Sunbeams, Catwalk, Hide & Seek, Purrmutation, Catlas) has its ladder in `STEPS`, in the
+   game's own order (its `G.ladder`): Levels shows each size or round as a step, with its name as the row's `label`. A
+   new size or round, or a new game of that kind, needs adding there. A game whose start moment says something new
    ("new case") needs it added to `START_RE` here and in `games.js` alike.
 2. **Read the feedback.** The Google Drive connector's `read_file_content` on the sheet "Website Feedback Form
    (Responses)" (`1uOKFrs2O5aLL4sAZhFbTwMQ6yWZjVyqGH55RUpl4PiE`, tab Form Responses 1). Columns: Timestamp, Kind,

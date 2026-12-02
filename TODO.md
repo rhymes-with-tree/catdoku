@@ -410,6 +410,20 @@ minute, and 95 of 117 play one game. Two ideas from it, not started:
   challenge if it isn't done yet, else one the visit tally shows is often played next (Catdoku, Cross Stitch,
   Toydoku) or one on the same shelf. Count its taps, so it shows up in Played next.
 
+## Endless as level 99 everywhere (the owner, 2026-12-02)
+
+Wind Up's Endless is level 99 (`ENDLESS = 99`), and the owner likes 99 as the code for an Endless mode. The others
+don't match yet: Pounce Up's is 12 (`ENDLESS = 12`, the picker's last) and Twirl's is 100 (`ROLL`, "a band of
+Endless"). Pawprints already leaves out level 99 and any moment named Endless (`pull.py`, `ENDLESS_LEVEL`).
+
+- [ ] make Pounce Up's and Twirl's Endless level 99, in the game and in what it sends GoatCounter, and move a
+  player's saved place with it (each saves the Endless number as `settings.level`; Twirl keeps `lastLevel` while
+  you play Endless)
+- [ ] 'Mastered' levels need addressing as well: Mastered is a gold paw on a game's top level (`G.mastered`, the `top`
+  in `games.js`), and gold paws are kept per level number (`goldAt`). Endless must never count as the top level
+  (Pounce Up's Mastered is a gold paw at 11, as Endless is never won), and the gold paws saved at 12 and 100 need
+  moving to 99, or leaving where they are on purpose
+
 ## Feedback: what's left
 
 Send feedback went into every game's menu on 2026-11-11 (the card in `games.js`, to the owner's Google Form; README,
