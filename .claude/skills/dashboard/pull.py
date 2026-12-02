@@ -78,6 +78,40 @@ LEVEL_MOVES = {
 # (Tunnel Run's "Tunnel Run tracks solved level 3" is level 3 of the tracks, not of the plain rugs)
 LADDERS = {"tunnelrun": ("run tracks ", "tracks")}
 ENDLESS_LEVEL = 99   # a game's Endless sent as a level (Wind Up's "started level 99"): not a level of its own
+# games that go up by size or round, not by numbered level: each step of the ladder in the game's own order (its
+# G.ladder), so Levels shows them as steps 1, 2, 3… with the size or round as the label. A moment names its step by
+# a size ("Catdoku solved 6x6", "Hide & Seek cleared 16 × 20"), Purrmutation's by its number ("solved 4 · Slide 4 × 4")
+# and Catlas's by its round ("finished Hard · Earth"; the rounds of an older Catlas, plain "Easy", are left out).
+SQUARES = lambda lo, hi: [f"{n} × {n}" for n in range(lo, hi + 1)]
+STEPS = {
+    "catdoku": SQUARES(5, 14), "yarn": SQUARES(5, 9), "patches": SQUARES(6, 12), "sunbeams": SQUARES(5, 12),
+    "catwalk": ["7 × 7", "8 × 8", "9 × 9", "10 × 10", "12 × 12", "13 × 13"],
+    "hideseek": ["9 × 9", "10 × 10", "12 × 12", "14 × 14", "16 × 16", "16 × 20", "16 × 25", "16 × 30"],
+    "catshuffle": ["Slide 3 × 3", "Turn 3 × 3", "Shift 3 × 3", "Slide 4 × 4", "Turn 4 × 4", "Shift 4 × 4", "Slide 5 × 5",
+                   "Turn 5 × 5", "Shift 5 × 5"],
+    "atlas": ["Easy · Americas", "Easy · Asia & Oceania", "Easy · Europe & Africa", "Easy · Earth", "Medium · Africa",
+              "Medium · Americas", "Medium · Asia & Oceania", "Medium · Europe", "Medium · Earth", "Hard · Africa",
+              "Hard · Americas", "Hard · Asia", "Hard · Australia and Oceania", "Hard · Europe", "Hard · Earth",
+              "Disputed land"],
+}
+SIZE_RE = re.compile(r"\b(\d+) ?[x×] ?(\d+)\b")
+
+
+def step_of(slug, moment):
+    """(step, label) of a size or round game's moment, or None."""
+    ladder = STEPS.get(slug)
+    if not ladder:
+        return None
+    if slug == "catshuffle":
+        m = re.search(r"\b(\d+) · ", moment)
+        n = int(m.group(1)) if m else 0
+        return (n, ladder[n - 1]) if 1 <= n <= len(ladder) else None
+    if slug == "atlas":
+        label = re.sub(r"^Catlas (new trip|finished) ", "", moment)
+    else:
+        m = SIZE_RE.search(moment)
+        label = f"{m.group(1)} × {m.group(2)}" if m else ""
+    return (ladder.index(label) + 1, label) if label in ladder else None
 
 # Cloudflare: every visit to lapcatpuzzles.com, served by Cloudflare Workers since 2026-11-17 (README). It counts a
 # visit when a page is opened from another site or from nowhere, bots and scanners too, so each one is sorted into
@@ -286,20 +320,23 @@ def main():
         if f:
             for d, n in days.items():
                 gd(g, d)[f] += n
-            lv = LEVEL_RE.search(p)
-            # each numbered level, for where people stop (Endless left out: by name, or as level 99, Wind Up's)
-            if lv and "endless" not in p.lower() and int(lv.group(1)) != ENDLESS_LEVEL:
+            lv, step = LEVEL_RE.search(p), step_of(g[1], p)
+            # each numbered level, for where people stop (Endless left out: by name, or as level 99, Wind Up's), or
+            # each step of a size or round game, with its size or round as the label
+            if step or (lv and "endless" not in p.lower() and int(lv.group(1)) != ENDLESS_LEVEL):
                 slug, name = g[1], g[0]
                 if slug in LADDERS and LADDERS[slug][0] in p.lower():   # a second ladder, numbered from 1 too
                     slug, name = slug + "-" + LADDERS[slug][1], name + " " + LADDERS[slug][1]
                 for d, n in days.items():
-                    num = int(lv.group(1))
-                    if g[1] in LEVEL_MOVES:
+                    num = step[0] if step else int(lv.group(1))
+                    if not step and g[1] in LEVEL_MOVES:
                         num = LEVEL_MOVES[g[1]](d, num)
                         if num is None:
                             continue
                     key = (d, slug, num)
                     row = levels.setdefault(key, {"day": d, "slug": slug, "game": name, "shelf": g[3], "level": num, "started": 0, "solved": 0, "lost": 0})
+                    if step:
+                        row["label"] = step[1]
                     row[f] += n
 
     code = open(__file__, encoding="utf-8").read()
@@ -319,7 +356,7 @@ def main():
         "visits.json": (sorted(visits.values(), key=lambda r: (r["day"], r["kind"], r["label"], r["run"])),
                         meta("Each day: the visit tally's moments, which began on 2026-11-17 (Played next, Visit length and Games in a visit on 2026-11-18)")),
         "levels.json": (sorted(levels.values(), key=lambda r: (r["day"], r["slug"], r["level"])),
-                        meta("Each game's numbered levels, each day: visits that started, solved and lost each level (Endless left out)")),
+                        meta("Each game's numbered levels, and each size or round of a game that goes up by size or round (its label), each day: visits that started, solved and lost each (Endless left out)")),
         "errors.json": (sorted(errors, key=lambda e: (e["day"], e["message"]), reverse=True),
                         meta("Each day: moments named 'Error: ...', which the games send when something throws")),
     }
