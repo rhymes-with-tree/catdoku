@@ -85,16 +85,33 @@ owner can ask for one any time.
    `suggestion`, `ref`. **Never put a name, email or other contact detail in a note**: the dashboard can be shared,
    and the file is readable by everyone who can open it. Write `{rows, meta}` as `notes.json` beside the other files.
    The site's own house style applies to the words (plain, the owner's terms: Dark Mode, level, the game's own name).
+   **Then the to-do list.** Find open items in `TODO.md` that a commit has finished without taking them out (the
+   rule is to take an item out in the PR that finishes it, and that gets missed). `ArtifactData` `get` `state/todo`
+   and write its `data` to `<scratchpad>/pawprints/todo-state.json` (none yet: skip the file), then `python3 -I
+   .claude/skills/dashboard/todo.py <scratchpad>/pawprints/todo-state.json <scratchpad>/pawprints/todo-state-new.json`.
+   It dates each open item (each section, and each bullet not ticked) by when it went into `TODO.md` and lists the
+   commits since then that touch what it names or name its game, less those an earlier run already looked at for
+   it. So it reaches back to the day the item was added, whichever mornings ran or didn't. Most candidates are
+   unrelated; read the item whole and check the likely ones (`git show`, the code, README.md) and call it done only
+   when the commit and the code show it. Never edit `TODO.md` here (the morning task commits nothing): list each
+   item that looks done, or partly done, in `update.json` (step 4) as a row of kind `todo`, `text` the item in a few
+   words and `fix` what did it ("Done by 1a2b3c4, 30 Nov: …; take it out"), and in the message to the owner, who
+   takes it out or asks a chat to. Once that's read, store the new state (step 4's batch: `set` `state/todo` with
+   `todo-state-new.json`'s object, pinned with the version you read), so tomorrow looks only at newer commits; a
+   run that stops first stores nothing and the next looks again. An item reworded in `TODO.md` gets a new key and
+   is looked at afresh from its date.
 4. **Upload and point the datasets at the new files.** Upload each file (`Artifact`, `url` the dashboard's, `asset:
    true`, one `file_path` per call). Then one `ArtifactData` `batch` that `update`s each `datasets/<id>` (ids `daily`,
-   `game_days`, `visits`, `levels`, `errors`, `cloudflare`, `notes`) with the new `source.url` and `updated: {at, by}`, each pinned with the
+   `game_days`, `visits`, `levels`, `errors`, `cloudflare`, `notes`, `update`) with the new `source.url` and `updated: {at, by}`, each pinned with the
    `if_version` you read. Then delete the old blobs (`Artifact` `delete`, `url` and `path` the old blob id), which are
-   nothing's now.
+   nothing's now. `update.json` is what this run found, shown under Latest update: `{rows, meta}`, a row each with
+   `at` (the run's time), `kind` (`run`, a line on how it ran; `new`, new notes and their fixes, with `note` the
+   note's id; `moved`; `levels`; `todo`; `skipped`) and `text` (and `fix`); keep the last three runs' rows.
 5. **Look at how it ran.** `ArtifactData` `get` `data/users/me` `check` (and `runs` if it exists) until `check` says
    `passed`, or fix what it names. `still_loading` or `checking` that doesn't move means the owner hasn't got it open;
    say so.
 6. **Tell the owner** in chat (or, in the morning task, in the session's last message, which reaches their phone), briefly: what's new since the last update (new notes and their suggested fixes, figures
-   that moved a lot, games that stand out), and the link. Offer to make any Open fix. For each note that wants a
+   that moved a lot, games that stand out, to-do items that look done), and the link. Offer to make any Open fix. For each note that wants a
    reply and is ready for one (Fixed or Done and not yet answered), say who to follow up with, by the Contact they
    left, and what to tell them; the chat is only the owner's, so the contact goes there and never in a note or file.
 
