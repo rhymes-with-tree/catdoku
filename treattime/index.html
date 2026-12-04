@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Treat Time</title>
-<script src="../move.js?v=2026-12-04.4"></script>
+<script src="../move.js?v=2026-12-04.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-04.4"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-04.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-04.4">
+<link rel="stylesheet" href="../games.css?v=2026-12-04.5">
 <style>
 /* A tray of treat piles, each with a number. A tabby from Higgins's gang sits at the end of every row and column
    with a bowl showing how many treats it wants. Tap a pile to put it back in the jar; the piles left in a cat's
@@ -109,8 +109,8 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-04.4"></script>
-<script src="../treats.js?v=2026-12-04.4"></script>
+<script src="../games.js?v=2026-12-04.5"></script>
+<script src="../treats.js?v=2026-12-04.5"></script>
 <script>
 /* ---------- treat puzzles (plain functions, also run in a background worker) ---------- */
 // An N × N tray of treat piles, each with a number. Some piles go back in the jar; the rest stay. The cat at the
@@ -324,10 +324,35 @@ const undo = G.history({game: () => game, back: (h, g) => { if (Array.isArray(h)
 $("restartBtn").onclick = () => {
   if (undo.restart(g => { g.mark = new Array(g.N * g.N).fill(0); }, {mark: game.mark.slice()})) { slip(); G.note("Every pile's back on the tray. Undo brings your moves back.", 4000); }
 };
-// Hint: first a mistake, in red (a pile put back that should stay, or marked to stay that should go back);
-// otherwise, in gold, the row or column with the fewest piles left to put back, and asked again, one of its piles.
+// Hint: first a mistake, in red (a pile put back that should stay, or marked to stay that should go back).
+// Otherwise the pile to work out next (nextStep, 2026-12-04): a row or column whose cat's number, with the piles
+// already put back or ringed, can only be made one way for that pile (every way to make it leaves the pile out, or
+// every way uses it). The first time, its line and why; asked again, the pile and what to do. Only when no line
+// settles one does it fall back on the row or column with the fewest piles left to put back, then a pile from the
+// answer (until 2026-12-04 it always did that).
 const hints = G.hinter({game: () => game, key: () => game ? game.mark.join("") : "", draw: () => update()});   // marks {cells, bad}
 const clearHint = () => hints.clear(false);
+// The piles a line settles, from the tray as it stands: for each line (rows, then columns), every way of keeping its
+// untouched piles that makes its cat's number, with the piles ringed counted in; a pile kept in none of them goes back,
+// and one kept in all of them stays. One to put back comes first, as that's a tap. Returns {i, stays, line} or null.
+function nextStep() {
+  const N = game.N, found = [];
+  const lines = [];
+  for (let k = 0; k < N; k++) lines.push({row: true, cells: [...Array(N).keys()].map(c => k * N + c), want: game.rowT[k]});
+  for (let k = 0; k < N; k++) lines.push({row: false, cells: [...Array(N).keys()].map(r => r * N + k), want: game.colT[k]});
+  for (const ln of lines) {
+    const open = ln.cells.filter(i => game.mark[i] === 0);
+    if (!open.length) continue;
+    const have = ln.cells.reduce((t, i) => t + (game.mark[i] === 2 ? game.nums[i] : 0), 0);
+    let any = 0, every = (1 << open.length) - 1, ways = 0;
+    for (let m = 0; m < 1 << open.length; m++) {
+      let t = have; for (let j = 0; j < open.length; j++) if (m >> j & 1) t += game.nums[open[j]];
+      if (t === ln.want) { any |= m; every &= m; ways++; }
+    }
+    if (ways) open.forEach((i, j) => { if (!(any >> j & 1)) found.push({i, stays: false, line: ln}); else if (every >> j & 1) found.push({i, stays: true, line: ln}); });
+  }
+  return found.find(f => !f.stays) || found.find(f => f.stays) || null;
+}
 $("hintBtn").onclick = () => {
   if (!playing()) return;
   const N = game.N, all = [...Array(N * N).keys()];
@@ -337,13 +362,22 @@ $("hintBtn").onclick = () => {
   else {
     const todo = all.filter(j => !game.keep[j] && game.mark[j] !== 1);
     if (!todo.length) { G.note("Every pile that goes back is back already.", 4000); return; }
-    const inRow = j => todo.filter(k => Math.floor(k / N) === Math.floor(j / N)), inCol = j => todo.filter(k => k % N === j % N);
-    const left = j => Math.min(inRow(j).length, inCol(j).length);
-    i = todo.reduce((a, b) => left(b) < left(a) ? b : a);
-    say = "Put the gold pile back in the jar.";
-    const byRow = inRow(i).length <= inCol(i).length, n = left(i);
-    line = {cells: all.filter(k => byRow ? Math.floor(k / N) === Math.floor(i / N) : k % N === i % N),
-      say: `This ${byRow ? "row" : "column"} has ${n === 1 ? "one pile" : `${n} piles`} left to put back. Which ${n === 1 ? "one" : "ones"}?`};
+    const st = nextStep();
+    if (st) {
+      const ln = st.line, what = ln.row ? "row" : "column";
+      i = st.i;
+      line = {cells: ln.cells, say: `This ${what}'s cat wants ${ln.want}, and that can only be made one way for one of its piles. Which?`};
+      say = st.stays ? `Every way to make ${ln.want} in this ${what} uses the gold pile, so it stays: hold it to ring it.`
+        : `No way to make ${ln.want} in this ${what} uses the gold pile, so put it back in the jar.`;
+    } else {   // no line settles a pile from here: the line with the fewest piles left to put back, then one from the answer
+      const inRow = j => todo.filter(k => Math.floor(k / N) === Math.floor(j / N)), inCol = j => todo.filter(k => k % N === j % N);
+      const left = j => Math.min(inRow(j).length, inCol(j).length);
+      i = todo.reduce((a, b) => left(b) < left(a) ? b : a);
+      say = "Put the gold pile back in the jar.";
+      const byRow = inRow(i).length <= inCol(i).length, n = left(i);
+      line = {cells: all.filter(k => byRow ? Math.floor(k / N) === Math.floor(i / N) : k % N === i % N),
+        say: `This ${byRow ? "row" : "column"} has ${n === 1 ? "one pile" : `${n} piles`} left to put back. Which ${n === 1 ? "one" : "ones"}?`};
+    }
   }
   game.hinted = true; game.started = true; slip(); save();
   if (line && !hints.level()) return hints.show({cells: line.cells}, line.say);
