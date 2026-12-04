@@ -362,6 +362,7 @@ const G = (() => {
   // Game pages sit one folder below the front page, so links start with ../ unless `base` says otherwise.
   function nav(current, base = "../") {
     CURRENT = current || null; HOME = base || "./";
+    if (CURRENT) fetchPlayedNext();
     const el = $("games"); el.innerHTML = "";
     const btn = document.createElement("button");
     btn.className = "gamesBtn"; btn.type = "button";
@@ -716,11 +717,24 @@ const G = (() => {
     }
     save(GOLD, {...d, fresh});
   })();
+  // Endless is level 99 in every game that has one (2026-12-04); Pounce Up's was 12 and Twirl's 100 before. Gold paws
+  // counted there move to 99, on each device once (the owner's call, 2026-12-04). Endless never masters a game.
+  const ENDLESS_AT = 99, ENDLESS_WAS = {pounceup: 12, twirl: 100};
+  (() => {
+    const d = load(GOLD);
+    if (d.endless99) return;
+    const levels = d.levels || {};
+    for (const [k, was] of Object.entries(ENDLESS_WAS)) {
+      const l = levels[k];
+      if (l && l[was]) { l[ENDLESS_AT] = (l[ENDLESS_AT] || 0) + l[was]; delete l[was]; }
+    }
+    save(GOLD, {...d, levels, endless99: true});
+  })();
   // Pounce Up and Twirl have Endless last in their level pickers, and it's never won, so until 2026-11-29 a gold paw at
   // their real top level (Pounce Up's 11, Twirl's 28) didn't master them (the owner, when Pounce Up's level 11 didn't).
   // Their pages now say so on the win card; gold paws already counted there, on each device, master them now.
   // [slug]: [top level, Endless]
-  const MISSED_TOP = {pounceup: [11, 12], twirl: [28, 100]};
+  const MISSED_TOP = {pounceup: [11, ENDLESS_AT], twirl: [28, ENDLESS_AT]};
   (() => {
     const d = load(GOLD), tops = d.top || {}, levels = d.levels || {};
     const owed = Object.entries(MISSED_TOP).filter(([k, [top, endless]]) => !tops[k] && Object.keys(levels[k] || {}).some(n => +n >= top && +n < endless && levels[k][n] > 0));
@@ -743,8 +757,9 @@ const G = (() => {
     }
     return m;
   };
-  // the highest level or size in the page's picker
-  const topLevel = () => { const sel = $("levelSel") || $("size"); return sel ? Math.max(...[...sel.options].map(o => +o.value).filter(v => !isNaN(v))) : null; };
+  // the highest level or size in the page's picker, leaving out Endless, which is level 99 in every game that has one
+  // (the owner, 2026-12-02) and is never the top level for Mastered
+  const topLevel = () => { const sel = $("levelSel") || $("size"); return sel ? Math.max(...[...sel.options].map(o => +o.value).filter(v => !isNaN(v) && v !== ENDLESS_AT)) : null; };
   function countGold(result, text, top) {
     if (!CURRENT) return;
     const d = load(GOLD), sig = `${CURRENT}|${JSON.stringify(result || null)}|${text}`, seen = d.seen || [];
@@ -798,10 +813,57 @@ const G = (() => {
     // one big Next, and the rest as small icon buttons in a row under it, each with its word small underneath
     // (decided 2026-11-08); the other sizes (o.after, G.otherSize) show as a small link under them (games.css)
     smallButtons((b, i) => i > 0);
+    const nx = nextGameLine(); if (nx) $("card").append(nx);
     const cf = document.createElement("p"); cf.className = "coffee";
     const ask = pawAsk();
     if (ask) cf.append(...ask); else cf.append("Enjoying these? ", coffeeLink(`win card (${CURRENT || "?"})`));
     $("card").append(cf);
+  }
+  // Something to play next, under the win card's buttons (2026-12-04; from the visit tally, 2026-12-01: 95 of 117
+  // visits played one game): today's challenge while it's still to do, else, by chance, one of the games people most
+  // often go on to from this one or one on the same shelf, leaving out this game and any played already this visit.
+  // "Most often" comes from Pawprints (playednext.json, written by the dashboard skill's played_next.py from the
+  // visit tally's "After …" moments): the games played after this one, then the most played next over all, the first
+  // three left of those to pick from. It's fetched as a game page opens and kept on the device, so a win card uses the
+  // last copy it got (NEXT_OFTEN until the first). A tap counts "Win card next: Catdoku: Toydoku", which Pawprints
+  // shows in Played next beside the "After …" moments.
+  const NEXT_OFTEN = ["crossstitch", "catdoku", "toydoku"], PLAYED_NEXT = "catdoku.playednext.v1";
+  let playedNextFetched = false;
+  function fetchPlayedNext() {
+    if (playedNextFetched || !window.fetch || location.protocol === "file:") return;
+    playedNextFetched = true;
+    fetch(`${HOME}playednext.json`, {cache: "no-cache"}).then(r => r.ok ? r.json() : null)
+      .then(d => { if (d && Array.isArray(d.top)) save(PLAYED_NEXT, {top: d.top, after: d.after || {}}); }).catch(() => {});
+  }
+  function oftenAfter(slug) {
+    const d = load(PLAYED_NEXT), top = Array.isArray(d.top) && d.top.length ? d.top : NEXT_OFTEN;
+    const mine = d.after && Array.isArray(d.after[slug]) ? d.after[slug] : [];
+    return [...new Set([...mine, ...top])];
+  }
+  function nextGame() {
+    const here = CURRENT, row = here && rowOf(here);
+    if (!row) return null;
+    const d = daily();
+    if (d !== here && !dailyDoneToday()) return {slug: d, daily: true};
+    const played = load(VISIT).games || [], live = new Set(GAMES.map(g => g[1]));
+    const fresh = s => s !== here && s !== d && live.has(s) && !played.includes(s);
+    const often = oftenAfter(here).filter(fresh).slice(0, 3), shelf = onShelf(row[4]).map(g => g[1]).filter(fresh);
+    const pool = shelf.length && (!often.length || Math.random() < .5) ? shelf : often;
+    return pool.length ? {slug: pool[Math.floor(Math.random() * pool.length)]} : null;
+  }
+  function nextGameLine() {
+    const n = nextGame(); if (!n) return null;
+    const row = rowOf(n.slug), p = document.createElement("p"), a = document.createElement("a");
+    p.className = "nextgame";
+    a.href = `${HOME}${n.slug}/`; a.textContent = row[0];
+    a.style.setProperty("--c", SHELF_COLOUR[row[4]] || "var(--line)");
+    a.onclick = e => {
+      e.preventDefault();
+      send(`Win card next: ${gameName(CURRENT)}: ${row[0]}`);
+      setTimeout(() => { location.href = a.href; }, 250);   // a moment for the count to go
+    };
+    p.append(n.daily ? "Today's challenge: " : "Try next: ", a);
+    return p;
   }
   // Lend a paw, asked once (the owner's call, 2026-11-29): when the counter never loaded on this page (a content
   // blocker, most likely) the third win seen that way on this device puts one line in the coffee line's place, linking

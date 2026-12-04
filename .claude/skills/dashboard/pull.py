@@ -40,6 +40,7 @@ NEITHER_RE = re.compile(r"\b(round over|finished level \d+ \d+ away)\b", re.I)
 LEVEL_RE = re.compile(r"\blevel (\d+)\b", re.I)
 VISIT_RE = re.compile(r"^(Visit opened on|First game|Visit length|Games in a visit): (.+)$")
 AFTER_RE = re.compile(r"^After (.+): (.+)$")
+WIN_NEXT_RE = re.compile(r"^Win card next: (.+): (.+)$")   # a tap on the win card's Try next (games.js, 2026-12-04)
 ROW_RE = re.compile(r"^(.+) in a row: (.+)$")
 # a game's moments keep the name it had when they were sent, so its old names are still its own
 # (not Toy Stash and Mewstermind, the Mastermind game that stash/ held before it became Case Clawsed: a different game,
@@ -297,14 +298,16 @@ def main():
             for d, n in days.items():
                 errors.append({"day": d, "message": p[len("Error: "):] if p.startswith("Error: ") else p, "count": n, "game": error_game(p)})
             continue
-        v, r, a = VISIT_RE.match(p), ROW_RE.match(p), AFTER_RE.match(p)
-        if v or r or a:
+        v, r, a, w = VISIT_RE.match(p), ROW_RE.match(p), AFTER_RE.match(p), WIN_NEXT_RE.match(p)
+        if v or r or a or w:
             # kinds: Opened on, First game, In a row (label the game, run how many), Played next (label the game
             # before, run the game after), Visit length, Games in a visit
             if r:
                 kind, label, run = "In a row", r.group(1), r.group(2)
             elif a:
                 kind, label, run = "Played next", a.group(1), a.group(2)
+            elif w:   # shown in Played next as its own chip, "Toydoku (win card)"
+                kind, label, run = "Played next", w.group(1), now_called.get(w.group(2), w.group(2)) + " (win card)"
             else:
                 kind = {"Visit opened on": "Opened on"}.get(v.group(1), v.group(1))
                 label, run = v.group(2), ""
