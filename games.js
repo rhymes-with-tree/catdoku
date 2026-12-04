@@ -743,8 +743,10 @@ const G = (() => {
     }
     return m;
   };
-  // the highest level or size in the page's picker
-  const topLevel = () => { const sel = $("levelSel") || $("size"); return sel ? Math.max(...[...sel.options].map(o => +o.value).filter(v => !isNaN(v))) : null; };
+  // the highest level or size in the page's picker, leaving out Endless, which is level 99 in every game that has one
+  // (the owner, 2026-12-02) and is never the top level for Mastered
+  const ENDLESS = 99;
+  const topLevel = () => { const sel = $("levelSel") || $("size"); return sel ? Math.max(...[...sel.options].map(o => +o.value).filter(v => !isNaN(v) && v !== ENDLESS)) : null; };
   function countGold(result, text, top) {
     if (!CURRENT) return;
     const d = load(GOLD), sig = `${CURRENT}|${JSON.stringify(result || null)}|${text}`, seen = d.seen || [];
@@ -798,10 +800,41 @@ const G = (() => {
     // one big Next, and the rest as small icon buttons in a row under it, each with its word small underneath
     // (decided 2026-11-08); the other sizes (o.after, G.otherSize) show as a small link under them (games.css)
     smallButtons((b, i) => i > 0);
+    const nx = nextGameLine(); if (nx) $("card").append(nx);
     const cf = document.createElement("p"); cf.className = "coffee";
     const ask = pawAsk();
     if (ask) cf.append(...ask); else cf.append("Enjoying these? ", coffeeLink(`win card (${CURRENT || "?"})`));
     $("card").append(cf);
+  }
+  // Something to play next, under the win card's buttons (2026-12-04; from the visit tally, 2026-12-01: 95 of 117
+  // visits played one game): today's challenge while it's still to do, else, by chance, one of the games most often
+  // played next (NEXT_OFTEN) or one on the same shelf, leaving out this game and any played already this visit. A tap
+  // counts "Win card next: Catdoku: Toydoku", which Pawprints shows in Played next beside the "After …" moments.
+  const NEXT_OFTEN = ["catdoku", "crossstitch", "toydoku"];   // Pawprints' Played next, 2026-12-01
+  function nextGame() {
+    const here = CURRENT, row = here && rowOf(here);
+    if (!row) return null;
+    const d = daily();
+    if (d !== here && !dailyDoneToday()) return {slug: d, daily: true};
+    const played = load(VISIT).games || [], live = new Set(GAMES.map(g => g[1]));
+    const fresh = s => s !== here && s !== d && live.has(s) && !played.includes(s);
+    const often = NEXT_OFTEN.filter(fresh), shelf = onShelf(row[4]).map(g => g[1]).filter(fresh);
+    const pool = shelf.length && (!often.length || Math.random() < .5) ? shelf : often;
+    return pool.length ? {slug: pool[Math.floor(Math.random() * pool.length)]} : null;
+  }
+  function nextGameLine() {
+    const n = nextGame(); if (!n) return null;
+    const row = rowOf(n.slug), p = document.createElement("p"), a = document.createElement("a");
+    p.className = "nextgame";
+    a.href = `${HOME}${n.slug}/`; a.textContent = row[0];
+    a.style.setProperty("--c", SHELF_COLOUR[row[4]] || "var(--line)");
+    a.onclick = e => {
+      e.preventDefault();
+      send(`Win card next: ${gameName(CURRENT)}: ${row[0]}`);
+      setTimeout(() => { location.href = a.href; }, 250);   // a moment for the count to go
+    };
+    p.append(n.daily ? "Today's challenge: " : "Try next: ", a);
+    return p;
   }
   // Lend a paw, asked once (the owner's call, 2026-11-29): when the counter never loaded on this page (a content
   // blocker, most likely) the third win seen that way on this device puts one line in the coffee line's place, linking

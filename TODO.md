@@ -110,29 +110,21 @@ Beta label and `noindex` line come out.
 - [ ] **Tail Chase:** few play it (12 starts in November, 45th of 63). Replace it with Number Snake (`IDEAS.md`), or
   add that as a mode?
 - [ ] **Cat Burglar: more paintings.** Another of the owner's chats has 100+ more for the owner to look over and add.
-- [ ] **Mastered and Endless** (see "Endless as level 99" under "Ready to build"): move the gold paws saved at Pounce
-  Up's 12 and Twirl's 100 to 99, or leave them where they are on purpose?
+- [ ] **Mastered and Endless:** Endless is level 99 in Pounce Up and Twirl now too (2026-12-04), and never counts
+  as the top level for Mastered. Move the gold paws saved at Pounce Up's old 12 and Twirl's old 100 to 99, or leave
+  them where they are on purpose?
 
 ## 2. Ready to build
 
-- [ ] **Endless as level 99 everywhere** (the owner, 2026-12-02). Wind Up's is 99; Pounce Up's is 12 (`ENDLESS = 12`)
-  and Twirl's is 100 (`ROLL`). Make both 99, in the game and in what it sends GoatCounter, and move a player's saved
-  place with it (each saves the Endless number as `settings.level`; Twirl keeps `lastLevel` while you play Endless).
-  Endless must never count as the top level for Mastered (`G.mastered`, the `top` in `games.js`; Pounce Up's Mastered
-  is a gold paw at 11). Pawprints already leaves out level 99 (`pull.py`, `ENDLESS_LEVEL`).
 - [ ] **Hints: do they explain?** (the owner, 2026-11-24; not started). Go through every game's Hint (55 pages use
   `G.hinter`): does it point at a step that can be worked out from the board as it stands, and say why in the game's
   own terms? The model is Open the Door!'s `nextStep` (2026-11-23): it glows the square to work out next by the same
   steps the puzzle maker checks with, says why, and gives the answer only when pressed again. List the games that only
   reveal, then pick which to fix first (likely Catdoku, Toydoku, High Perch, Window Ledges, Treat Time, Scratch That,
   Cross Stitch, Zoomies).
-- [ ] **Something to play next on the win card.** It offers another puzzle in the same game (`G.ANOTHER`) and today's
-  challenge only on the win that did it (`dailyLine` in `games.js`). Add a second game to try: today's challenge if
-  it isn't done yet, else one often played next (Catdoku, Cross Stitch, Toydoku) or one on the same shelf. Count its
-  taps so it shows in Played next. (From the visit tally, 2026-12-01: 95 of 117 visits play one game.)
 - [ ] **Make more of today's challenge.** It's the first game in about 8 of 188 visits, though it's the wide tile at
-  the top of the front page. Perhaps a line in a game's menu or win card when it isn't today's challenge ("Today's
-  challenge: Twirl"), or the streak on the front-page tile.
+  the top of the front page. The win card says "Today's challenge: Twirl" while it's still to do (2026-12-04);
+  perhaps a line in a game's menu too, or the streak on the front-page tile.
 - [ ] **Catlas: Safari's AutoFill Contact bar** above the keyboard in Type answers. Already tried (still shows,
   2026-11-02): `autocomplete="off"` on the box and form, a new placeholder and name, `type="search"`. Still to try:
   take the box out of its `<form>`; `autocomplete` set to something Safari doesn't recognise; `readonly` until
@@ -164,8 +156,6 @@ Beta label and `noindex` line come out.
   Settings page, an interactive walkthrough step, the full test list).
 - [ ] **Lose any words you can lose, site-wide** (the owner, 2026-11-08): the lines under switches and settings,
   walkthrough and card text, notes and labels.
-- [ ] **README fix:** it says Mew Hue has 33 levels in a few places; it has 103 (chapters 2 to 9 built 2026-11-27 and
-  28).
 - [ ] **Shelves:** a colour-games shelf only if the colour games crowd a shelf (Cat Mat on Curious Cat; Shelf Life,
   Pawlette and Mew Hue on Kitten Play). Cat Spells stays one shelf (the owner's call).
 
