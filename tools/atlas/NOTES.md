@@ -25,7 +25,7 @@ The owner's reasoning: large countries are easier than medium ones, which are ea
 
 | File | What it is |
 |---|---|
-| `atlas/index.html` | The game. The lists from `names.json`, `deps.json`, `tiers.json` and `sizes.json` are written into it (`NAMES`, `DEPS`, `TIERS`, `SIZE`), so a change to one of them is copied into the page by hand |
+| `atlas/index.html` | The game. The lists from `tiers.json` and `sizes.json` are written into it (`TIERS`, `SIZE`), and those from `names.json` and `deps.json` into the site's `places.js` (`NAMES`, `DEPS`, with `AKA`, the other names; shared with Pawstcards), so a change to one of them is copied into the page by hand |
 | `atlas/world.json` | The map: World Map Recall's `world.json` with borders redrawn the UN's way by `scripts/un_borders.py` |
 | `atlas/disputed.json` | The striped disputed areas, from `scripts/disputed.py` |
 | `atlas/dz.json` | The disputed round's shapes, from `scripts/dz_shapes.py` |
