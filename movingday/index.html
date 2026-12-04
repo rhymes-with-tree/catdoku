@@ -460,7 +460,10 @@ function movingRules() {
     for (const s of g.sq) if (s.cat === c) s.cat = -1;
     checkWon(g); return {};
   }
-  function checkWon(g) { g.won = g.sq.every(s => !s.item && !s.box); return g.won; }
+  // Won once every box is unpacked and everything that has a place is in it: food and treats left over go in the
+  // cupboard by themselves (a player's note, 2026-11-30: eating them up when full only wasted them).
+  const leftover = it => food(it) || !!kindOf(it).treat;
+  function checkWon(g) { g.won = g.sq.every(s => !s.box && (!s.item || leftover(s.item))); return g.won; }
 
   // A nap: you wake with energy again, but while you slept, each cat that hasn't eaten since your last nap might
   // get up to something. The choices come from the game's own random state, so Undo and Restart replay them.
@@ -1000,9 +1003,9 @@ function act(f) {   // do something that changes the room, then draw, nap and ch
   after(r); return r;
 }
 function after(r) {
-  save(); draw();
-  if (r && r.nap && r.nap.bed) return bedtime();
-  if (r && r.nap) return napCard(r.nap);
+  RULES.checkWon(game); save(); draw();   // (the last box opened may leave only food and treats)
+  if (r && r.nap && r.nap.bed && !game.won) return bedtime();
+  if (r && r.nap && !game.won) return napCard(r.nap);
   if (game.won) return win();
   checkStuck();
 }
@@ -1052,6 +1055,7 @@ function eatIt(i) {
   if (!energyOn(game)) return;
   if (!food(game.sq[i].item)) { msg("You can't eat that!"); sel = -1; draw(); return; }
   const r = act(() => eat(game, i)); if (!r) return;
+  G.sound.play("fish");
   msg(r.wasted ? `Yum! +${r.gained} (you were nearly full: ${r.wasted} wasted)` : `Yum! +${r.gained} energy`);
 }
 function feedIt(i, k) {
@@ -1099,7 +1103,7 @@ function win() {
   const nxt = steps.end(g, n, g.hinted, {what: "hints or lost rooms", none: "You had a hint, so it doesn't count toward moving up."}).next;
   G.track(`Moving Day solved level ${n}`);
   const pic = document.createElement("img"); pic.alt = ""; pic.src = catSrc(g.who.length ? catOf(0)[2] : CATS[g.seed % CATS.length][2]);
-  G.winCard(`All unpacked and put away${energyOn(g) ? `, with ${g.naps || "no"} nap${g.naps === 1 ? "" : "s"} and ${mischief ? `${mischief} bit${mischief === 1 ? "" : "s"} of cat mischief` : "no cat mischief at all"}` : ""}. ${g.climbed.line}`, () => { G.closeCard(); startLevel(nxt); }, "Admire my room", g.result,
+  G.winCard(`All unpacked and put away${energyOn(g) ? `, with ${g.naps || "no"} nap${g.naps === 1 ? "" : "s"} and ${mischief ? `${mischief} bit${mischief === 1 ? "" : "s"} of cat mischief` : "no cat mischief at all"}` : ""}.${g.sq.some(q => q.item) ? " The food left over went in the cupboard." : ""} ${g.climbed.line}`, () => { G.closeCard(); startLevel(nxt); }, "Admire my room", g.result,
     {title: "Moved in!", gold, goldWhy: energyOn(g) ? "No cat mischief, hints or restarts!" : "No hints or restarts!", next: G.ANOTHER, pic: [pic],
      after: G.otherSize($("levelSel"), nxt, startLevel, G.CHANGE)});
   save();
@@ -1130,7 +1134,12 @@ $("newBtn").onclick = () => { if (!busy) startLevel(+$("levelSel").value); };
 
 /* ---------- dragging and tapping ---------- */
 let ghost = null;
-const dropAt = (x, y) => { const el = document.elementFromPoint(x, y); if (!el) return null; const t = el.closest(".sq, .place, .cat, #energy"); if (!t) return null;
+// Food dragged to just beside the mug counts as on it (a player's note, 2026-11-30: a near miss moved the food instead,
+// and the move's energy brought a nap).
+const nearMug = (x, y) => { const m = $("energy"); if (!m || m.hidden || !drag || !food(game.sq[drag.from].item)) return false;
+  const r = m.getBoundingClientRect(), pad = 24;   // the room ends 28px above it
+  return x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad; };
+const dropAt = (x, y) => { if (nearMug(x, y)) return "e"; const el = document.elementFromPoint(x, y); if (!el) return null; const t = el.closest(".sq, .place, .cat, #energy"); if (!t) return null;
   return t.classList.contains("sq") ? +t.dataset.i : t.classList.contains("place") ? "p:" + t.dataset.id : t.classList.contains("cat") ? "c:" + t.dataset.k : "e"; };
 function nameIt(i) {
   const it = game.sq[i].item, k = kindOf(it), p = placeFor(game, it);
