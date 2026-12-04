@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Catwalk</title>
-<script src="../move.js?v=2026-12-04.4"></script>
+<script src="../move.js?v=2026-12-04.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-04.4";
+  var BUILD = "2026-12-04.5";
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-04.4">
+<link rel="stylesheet" href="../games.css?v=2026-12-04.5">
 <style>
 /* A gigantic cat tower seen from above: big numbered cushions on a rug, linked by rope catwalks. */
 .wall{width:var(--board);aspect-ratio:1;background:#EBDDCB;border:3px solid #A98663;border-radius:16px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -73,8 +73,8 @@
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-04.4"></script>
-<script src="../cattower.js?v=2026-12-04.4"></script>
+<script src="../games.js?v=2026-12-04.5"></script>
+<script src="../cattower.js?v=2026-12-04.5"></script>
 <script>
 /* ---------- the puzzle ---------- */
 // A perch: {x, y, n}. Catwalks run from a perch to the nearest perch straight across or up and down (and on the
@@ -363,11 +363,39 @@ const keys = G.gridKeys({on: () => playing(), start: () => 0, move: (i, dx, dy) 
 // Undo (G.history): each step is the catwalks as they were (game.history). Restart can be undone too.
 $("restartBtn").onclick = () => { if (undo.restart(g => { g.val = g.val.map(() => 0); sel = -1; })) G.note("Back to bare perches. Undo brings your catwalks back.", 3500); };
 
-// Hint: the tower has one answer. A catwalk that shouldn't be there (or one too many) shows in red; otherwise a
-// perch that needs a catwalk glows gold, and asked again, the catwalk to build between its two perches. The
-// player builds it. A hint keeps the next tower the same size and costs the gold paw.
+// Hint: the tower has one answer. A catwalk that shouldn't be there (or one too many) shows in red. Otherwise the
+// catwalk to build next, worked out from the tower as it stands (nextStep, 2026-12-04): a perch whose other neighbours
+// can't take all the catwalks it still needs, so one must go to this neighbour. The first time, the perch glows and
+// the hint says why; asked again, the catwalk. Only when no perch settles one does it fall back on a perch that still
+// needs catwalks, then a catwalk from the answer (until 2026-12-04 it always did that). The player builds it. A hint
+// keeps the next tower the same size and costs the gold paw.
 let answer = null;
 const hints = G.hinter({game: () => game, key: () => game ? game.val.join() : "", draw: () => draw()});   // marks {k, bad} or {perch}
+// nextStep: {k, p, more, take} for a catwalk between perch p and a neighbour that p's count forces past what's built:
+// p still needs `more`, and its other lanes can take only `take`. Each lane's least and most catwalks start from the
+// tower (what's built; none across a catwalk built); each perch then narrows its lanes as countSolutions does,
+// and the first lane pushed above what's built is the step.
+function nextStep() {
+  const N = game.isles.length, L = lanes.length, lo = game.val.slice(), hi = new Array(L).fill(2), byIsle = game.isles.map(() => []);
+  lanes.forEach((l, k) => { byIsle[l.a].push(k); byIsle[l.b].push(k); });
+  for (let k = 0; k < L; k++) if (lo[k] > 0) for (const q of lanes[k].cross) hi[q] = 0;
+  const have = totals();
+  for (let changed = true, guard = 0; changed && guard < 500; guard++) {
+    changed = false;
+    for (let i = 0; i < N; i++) {
+      const ks = byIsle[i], need = game.isles[i].n;
+      let sl = 0, sh = 0; for (const k of ks) { sl += lo[k]; sh += hi[k]; }
+      if (sl > need || sh < need) return null;
+      for (const k of ks) {
+        const nl = Math.max(lo[k], need - (sh - hi[k])), nh = Math.min(hi[k], need - (sl - lo[k]));
+        if (nl > game.val[k]) return {k, p: i, more: need - have[i], take: sh - hi[k]};
+        if (nl !== lo[k] || nh !== hi[k]) { lo[k] = nl; hi[k] = nh; changed = true; }
+      }
+    }
+    for (let k = 0; k < L; k++) if (lo[k] > 0) for (const q of lanes[k].cross) if (hi[q] > 0) { hi[q] = 0; changed = true; }
+  }
+  return null;
+}
 function hint() {
   if (!playing()) return;
   if (!answer || answer.g !== game) { countSolutions(game.isles, lanes, 1); answer = {g: game, sol: (countSolutions.sols || [])[0]}; }
@@ -375,6 +403,13 @@ function hint() {
   if (!sol) { G.note("Couldn't work out a hint for this tower. Try Undo.", 4000); return; }
   const over = lanes.map((_, k) => k).filter(k => game.val[k] > sol[k]);
   const have = totals(), short = k => game.isles[lanes[k].a].n - have[lanes[k].a] + game.isles[lanes[k].b].n - have[lanes[k].b];
+  const st = over.length ? null : nextStep();
+  if (st && sol[st.k] > game.val[st.k]) {
+    game.hinted = true; save(); sel = -1;
+    const cw = n => `${n} catwalk${n === 1 ? "" : "s"}`;
+    if (!hints.level()) return hints.show({perch: st.p}, `The glowing perch still needs ${cw(st.more)}, more than all but one of its neighbours can take. Which neighbour must get one?`);
+    return hints.show({k: st.k}, `Its other neighbours can take only ${st.take} between them, so ${game.val[st.k] ? "add a second catwalk" : "add a catwalk"} between the glowing perches.`);
+  }
   const k = over.length ? over[0] : lanes.map((_, k) => k).filter(k => game.val[k] < sol[k]).sort((a, b) => short(a) - short(b))[0];
   if (k === undefined) return;
   game.hinted = true; save(); sel = -1;
