@@ -362,6 +362,7 @@ const G = (() => {
   // Game pages sit one folder below the front page, so links start with ../ unless `base` says otherwise.
   function nav(current, base = "../") {
     CURRENT = current || null; HOME = base || "./";
+    if (CURRENT) fetchPlayedNext();
     const el = $("games"); el.innerHTML = "";
     const btn = document.createElement("button");
     btn.className = "gamesBtn"; btn.type = "button";
@@ -819,10 +820,26 @@ const G = (() => {
     $("card").append(cf);
   }
   // Something to play next, under the win card's buttons (2026-12-04; from the visit tally, 2026-12-01: 95 of 117
-  // visits played one game): today's challenge while it's still to do, else, by chance, one of the games most often
-  // played next (NEXT_OFTEN) or one on the same shelf, leaving out this game and any played already this visit. A tap
-  // counts "Win card next: Catdoku: Toydoku", which Pawprints shows in Played next beside the "After …" moments.
-  const NEXT_OFTEN = ["catdoku", "crossstitch", "toydoku"];   // Pawprints' Played next, 2026-12-01
+  // visits played one game): today's challenge while it's still to do, else, by chance, one of the games people most
+  // often go on to from this one or one on the same shelf, leaving out this game and any played already this visit.
+  // "Most often" comes from Pawprints (playednext.json, written by the dashboard skill's played_next.py from the
+  // visit tally's "After …" moments): the games played after this one, then the most played next over all, the first
+  // three left of those to pick from. It's fetched as a game page opens and kept on the device, so a win card uses the
+  // last copy it got (NEXT_OFTEN until the first). A tap counts "Win card next: Catdoku: Toydoku", which Pawprints
+  // shows in Played next beside the "After …" moments.
+  const NEXT_OFTEN = ["crossstitch", "catdoku", "toydoku"], PLAYED_NEXT = "catdoku.playednext.v1";
+  let playedNextFetched = false;
+  function fetchPlayedNext() {
+    if (playedNextFetched || !window.fetch || location.protocol === "file:") return;
+    playedNextFetched = true;
+    fetch(`${HOME}playednext.json`, {cache: "no-cache"}).then(r => r.ok ? r.json() : null)
+      .then(d => { if (d && Array.isArray(d.top)) save(PLAYED_NEXT, {top: d.top, after: d.after || {}}); }).catch(() => {});
+  }
+  function oftenAfter(slug) {
+    const d = load(PLAYED_NEXT), top = Array.isArray(d.top) && d.top.length ? d.top : NEXT_OFTEN;
+    const mine = d.after && Array.isArray(d.after[slug]) ? d.after[slug] : [];
+    return [...new Set([...mine, ...top])];
+  }
   function nextGame() {
     const here = CURRENT, row = here && rowOf(here);
     if (!row) return null;
@@ -830,7 +847,7 @@ const G = (() => {
     if (d !== here && !dailyDoneToday()) return {slug: d, daily: true};
     const played = load(VISIT).games || [], live = new Set(GAMES.map(g => g[1]));
     const fresh = s => s !== here && s !== d && live.has(s) && !played.includes(s);
-    const often = NEXT_OFTEN.filter(fresh), shelf = onShelf(row[4]).map(g => g[1]).filter(fresh);
+    const often = oftenAfter(here).filter(fresh).slice(0, 3), shelf = onShelf(row[4]).map(g => g[1]).filter(fresh);
     const pool = shelf.length && (!often.length || Math.random() < .5) ? shelf : often;
     return pool.length ? {slug: pool[Math.floor(Math.random() * pool.length)]} : null;
   }
