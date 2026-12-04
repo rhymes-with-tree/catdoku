@@ -68,7 +68,7 @@ owner can ask for one any time.
    table at the top can cut a long one short, but the column list under it (Table Columns, the Message column's
    sample data) has it in full, line breaks and all. Only if neither has the end, say so in the note ("the sheet cuts
    it off here") rather than guess the rest. Note each row's Contact (how they asked to be reached) for the chat
-   message in step 6, never for the files.
+   message in step 7, never for the files.
 3. **Write the notes.** Read the dashboard's current `notes.json` first (`Artifact` `read` with the dashboard's url and
    the `path` of the `datasets/notes` source's blob id) and keep its notes, updating their status. Add one note for
    each new feedback row, and one for each new error in `errors.json` (one note for an error that repeats). For each,
@@ -93,7 +93,7 @@ owner can ask for one any time.
    commits since then that touch what it names or name its game, less those an earlier run already looked at for
    it. So it reaches back to the day the item was added, whichever mornings ran or didn't. Most candidates are
    unrelated; read the item whole and check the likely ones (`git show`, the code, README.md) and call it done only
-   when the commit and the code show it. Never edit `TODO.md` here (the morning task commits nothing): list each
+   when the commit and the code show it. Never edit `TODO.md` here (the morning task commits nothing but step 5's played-next list): list each
    item that looks done, or partly done, in `update.json` (step 4) as a row of kind `todo`, `text` the item in a few
    words and `fix` what did it ("Done by 1a2b3c4, 30 Nov: …; take it out"), and in the message to the owner, who
    takes it out or asks a chat to. Once that's read, store the new state (step 4's batch: `set` `state/todo` with
@@ -107,10 +107,17 @@ owner can ask for one any time.
    nothing's now. `update.json` is what this run found, shown under Latest update: `{rows, meta}`, a row each with
    `at` (the run's time), `kind` (`run`, a line on how it ran; `new`, new notes and their fixes, with `note` the
    note's id; `moved`; `levels`; `todo`; `skipped`) and `text` (and `fix`); keep the last three runs' rows.
-5. **Look at how it ran.** `ArtifactData` `get` `data/users/me` `check` (and `runs` if it exists) until `check` says
+5. **The win card's played-next list, once a week** (the owner's call, 2026-12-04): on Mondays (New York time), or
+   when the owner asks, `python3 -I .claude/skills/dashboard/played_next.py <scratchpad>/pawprints` rewrites
+   `playednext.json` from the new `visits.json` (the games people go on to after each game, last 28 days). If it
+   prints "no change", that's all. Otherwise commit only that file on a new branch (`claude/played-next-<date>`) from
+   the latest default branch and open a PR, "Played next: <date>", saying in a line or two how the top list and the
+   biggest games' lists moved; no build number (it's data the pages fetch, not code). It's the only commit this skill
+   makes. Leave it for the owner to merge, and mention it in step 7's message.
+6. **Look at how it ran.** `ArtifactData` `get` `data/users/me` `check` (and `runs` if it exists) until `check` says
    `passed`, or fix what it names. `still_loading` or `checking` that doesn't move means the owner hasn't got it open;
    say so.
-6. **Tell the owner** in chat (or, in the morning task, in the session's last message, which reaches their phone), briefly: what's new since the last update (new notes and their suggested fixes, figures
+7. **Tell the owner** in chat (or, in the morning task, in the session's last message, which reaches their phone), briefly: what's new since the last update (new notes and their suggested fixes, figures
    that moved a lot, games that stand out, to-do items that look done), and the link. Offer to make any Open fix. For each note that wants a
    reply and is ready for one (Fixed or Done and not yet answered), say who to follow up with, by the Contact they
    left, and what to tell them; the chat is only the owner's, so the contact goes there and never in a note or file.
