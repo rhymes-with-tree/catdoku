@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Unravel</title>
-<script src="../move.js?v=2026-12-04.5"></script>
+<script src="../move.js?v=2026-12-04.6"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-04.5"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-04.6"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-04.5">
+<link rel="stylesheet" href="../games.css?v=2026-12-04.6">
 <style>
 /* Pegs on a board with a shape chalked between them. The cat unrolls one strand of yarn along the shape,
    peg to peg, and the ball shrinks as it goes. Every line once, in one go. */
@@ -76,8 +76,8 @@
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-04.5"></script>
-<script src="../colorways.js?v=2026-12-04.5"></script>
+<script src="../games.js?v=2026-12-04.6"></script>
+<script src="../colorways.js?v=2026-12-04.6"></script>
 <script>
 /* ---------- shapes (plain functions, also run in a background worker) ---------- */
 // Levels: [columns, rows of pegs, lines to cover, diagonals allowed, pegs the strand must cross itself at (go
@@ -429,11 +429,21 @@ function hint() {
     return;
   }
   if (!path.length || (path.length === 1 && finishFrom(t, path) === false)) {
-    return hints.show({peg: startPeg()}, path.length ? "Start on the glowing peg instead." : "Start on the glowing peg.");
+    // why (2026-12-04): a strand can only start or end where an odd number of line-ends meet, if any peg has one
+    const ends = {}; for (const key in t.lines) { const L = t.lines[key]; ends[L.a] = (ends[L.a] || 0) + L.need; ends[L.b] = (ends[L.b] || 0) + L.need; }
+    const odd = pegsOf().filter(p => ends[p] % 2), p0 = odd.find(p => finishFrom(t, [p])) ?? startPeg();
+    const why = odd.length ? ` An odd number of lines meet there (${ends[p0]}), and a strand that covers every line has to start or end at a peg like that.` : "";
+    return hints.show({peg: p0}, (path.length ? "Start on the glowing peg instead." : "Start on the glowing peg.") + why);
   }
-  const end = path[path.length - 1], way = finishFrom(t, path), used = usedOf();
-  const to = way ? way[path.length] : movesFrom(t, end, used).find(q => { const key = edgeKey(end, q); used[key] = (used[key] || 0) + 1; return mightFinish(t, q, used); });
-  hints.show({from: end, to}, "Follow the glowing line.");
+  // the next line, and why (2026-12-04): the only line left, or the one that doesn't strand lines you can't come back for
+  const end = path[path.length - 1], way = finishFrom(t, path), used = usedOf(), moves = movesFrom(t, end, used);
+  const ok = q => { const u = {...used}, key = edgeKey(end, q); u[key] = (u[key] || 0) + 1; return mightFinish(t, q, u); };
+  const to = way ? way[path.length] : moves.find(ok);
+  const cut = moves.filter(q => q !== to && !ok(q));
+  hints.show({from: end, to}, moves.length === 1 ? "Follow the glowing line: it's the only one left from here."
+    : cut.length ? `Follow the glowing line. ${cut.length === 1 ? "The other way" : "The other ways"} would leave lines the strand couldn't come back for.`
+    : moves.every(ok) && moves.length > 1 && way && moves.every(q => q === to || finishFrom(t, [...path, q])) ? "Any line from here works: the glowing one is one way through."
+    : "Follow the glowing line: the others lead into a corner the strand can't finish from.");
 }
 $("hintBtn").onclick = hint;
 
