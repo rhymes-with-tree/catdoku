@@ -15,27 +15,38 @@ the days every section below covers, each figure against as many days just befor
   folded away. The owner can minimize a note or the whole section, and dismiss a note, which lasts while they look
   (the page's `dismissed` setting, a list of note ids); one they ask to dismiss for good gets the status Dismissed.
 - **The tiles**: visits that opened a page (against the period before), puzzles started and solved, each with a small
-  line of every day in the period and the period before dashed behind it (the calc `tile_days`), and notes waiting,
-  with a bar of how many are Open and To check.
-- **Days**: visits each day.
+  line of every day in the period and the period before dashed behind it (the calc `tile_days`), Cloudflare's likely
+  players (visits from a browser where the players are, since 2026-11-17, when the site moved to Cloudflare) with
+  GoatCounter's visits as a share of them and a bar of every visit Cloudflare counted (players, browsers abroad, bots;
+  the calc `cf_period`), and notes waiting, with a bar of how many are Open and To check.
+- **Days**: visits each day, with Cloudflare's likely players as a line over them.
 - **Games**: each game's visits, puzzles started, solved, solved as a share of started, and lost.
 - **Visits**: what visits open on, the first game played, puzzles in a row (the visit tally, since 2026-11-17), and
   the game played next, visit length and games in a visit (since 2026-11-18).
-- **Levels**: where people stop: levels that 5 or more visits started and fewer than 45% won ("Hard to win"), or that
+- **Levels** (each size or round of a game that goes up by size or round, too): where people stop: levels that 5 or more visits started and fewer than 45% won ("Hard to win"), or that
   4 or more won and fewer than half of those went on ("Won, then left", or "The last level so far" when nobody has
   gone past it), then every level of a game picked from a list.
 - **Errors**: the "Error: …" moments the games send.
 
-Its numbers are attached files, not live queries: GoatCounter is a service connected to this environment's proxy, not
-a claude.ai connector, so a reader's browser can't ask it. So the dashboard is only as fresh as its last update, and
+Its numbers are attached files, not live queries: GoatCounter and Cloudflare are services connected to this
+environment's proxy (Cloudflare with a read-only analytics token for lapcatpuzzles.com), not claude.ai connectors, so a
+reader's browser can't ask them. So the dashboard is only as fresh as its last update, and
 each update is this skill: a scheduled task runs it every morning (Update Pawprints, 6:44 New York time), and the
 owner can ask for one any time.
 
 ## Updating it
 
-1. **Pull the numbers.** `python3 -I .claude/skills/dashboard/pull.py <scratchpad>/pawprints` writes `daily.json`,
-   `game_days.json`, `visits.json`, `levels.json` and `errors.json` (each `{rows, meta}`, a row a day, every day GoatCounter has, the
-   script's own text in `meta`); the page adds up the days the timeline picks. It takes a
+1. **Pull the numbers.** First keep Cloudflare's older days: Cloudflare keeps a visit's browser and country for 31 days
+   only, so save the dashboard's current `cloudflare.json` as `<scratchpad>/pawprints/cloudflare-before.json` (the blob
+   id is the end of `datasets/cloudflare`'s `source.url`; read it with the artifacts tools' `read_asset`, or `Artifact`
+   `read` with its `path`, and write its text unchanged). Then `python3 -I .claude/skills/dashboard/pull.py
+   <scratchpad>/pawprints` writes `daily.json`, `game_days.json`, `visits.json`, `levels.json` and `errors.json` (each
+   `{rows, meta}`, a row a day, every day GoatCounter has, the script's own text in `meta`), and `cloudflare.json`
+   (a row a New York day since 2026-11-17: `visits`, and of them `bots`, `abroad` and `people`; the days Cloudflare no
+   longer has come from `cloudflare-before.json`). The page adds up the days the timeline picks. If the script says
+   `cloudflare.json not written`, Cloudflare failed (the token, most likely): leave that dataset as it is and say so.
+   Without `cloudflare-before.json` it says which days it left out: don't upload a file that has lost days the
+   dashboard had. It takes a
    minute or two: GoatCounter allows a few requests a second and the script waits when it's refused. The game names
    and shelves come from `games.js`, so a new game shows up by itself; a game whose win or loss moment uses a new verb
    needs it added to `SOLVED_RE` or `LOST_RE` (Cat Burglar's "caught" is a win and "got away" a loss), and a game whose moments
@@ -43,7 +54,13 @@ owner can ask for one any time.
    Cat Mat, and Pounce, which Pounce on Three's moments still say). Not a game remade into a different one in the same
    folder: Mewstermind, a Mastermind, isn't counted as Case Clawsed, and `REMADE` counts `stash/`'s page opens only
    from the day Case Clawsed went live. A game whose levels are renumbered needs an entry in `LEVEL_MOVES` (a moment's
-   day and old number → its number now, or None for a puzzle that's gone), or the Levels section counts old and new puzzles as one. A game whose start moment says something new
+   day and old number → its number now, or None for a puzzle that's gone), or the Levels section counts old and new puzzles as one. A
+   game with a second ladder of levels numbered from 1 needs an entry in `LADDERS` (Tunnel Run's tracks, shown in
+   Levels as "Tunnel Run tracks"), or the two ladders' levels are added together. An Endless sent as "level 99"
+   (`ENDLESS_LEVEL`, Wind Up's) is left out of Levels, like one sent by name. A game that goes up by size or round
+   (Catdoku, Yarn, Patches, Sunbeams, Catwalk, Hide & Seek, Purrmutation, Catlas) has its ladder in `STEPS`, in the
+   game's own order (its `G.ladder`): Levels shows each size or round as a step, with its name as the row's `label`. A
+   new size or round, or a new game of that kind, needs adding there. A game whose start moment says something new
    ("new case") needs it added to `START_RE` here and in `games.js` alike.
 2. **Read the feedback.** The Google Drive connector's `read_file_content` on the sheet "Website Feedback Form
    (Responses)" (`1uOKFrs2O5aLL4sAZhFbTwMQ6yWZjVyqGH55RUpl4PiE`, tab Form Responses 1). Columns: Timestamp, Kind,
@@ -63,21 +80,38 @@ owner can ask for one any time.
      change. Base it on the code, not a guess; say "probably" where it's a reading. For a done one, what happened.
    - `ref`: the commit, PR or TODO item, or the file to look in.
    Fields: `id` (`fb-<date>-<slug>` or `err-<date>-<slug>`), `date`, `from` (Feedback or Error), `kind`, `game`, `slug`
-   (the game's folder, for its colour), `said` (the message or error, cleaned of typos only where the meaning is plain),
+   (the game's folder, for its colour; none for a note from the front page, whose Game is Lap Cat Puzzles), `said` (the message or error, cleaned of typos only where the meaning is plain),
    `context` (level, build, device in a few words), `reply` ("yes" when they left a way to reach them), `status`,
    `suggestion`, `ref`. **Never put a name, email or other contact detail in a note**: the dashboard can be shared,
    and the file is readable by everyone who can open it. Write `{rows, meta}` as `notes.json` beside the other files.
    The site's own house style applies to the words (plain, the owner's terms: Dark Mode, level, the game's own name).
+   **Then the to-do list.** Find open items in `TODO.md` that a commit has finished without taking them out (the
+   rule is to take an item out in the PR that finishes it, and that gets missed). `ArtifactData` `get` `state/todo`
+   and write its `data` to `<scratchpad>/pawprints/todo-state.json` (none yet: skip the file), then `python3 -I
+   .claude/skills/dashboard/todo.py <scratchpad>/pawprints/todo-state.json <scratchpad>/pawprints/todo-state-new.json`.
+   It dates each open item (each section, and each bullet not ticked) by when it went into `TODO.md` and lists the
+   commits since then that touch what it names or name its game, less those an earlier run already looked at for
+   it. So it reaches back to the day the item was added, whichever mornings ran or didn't. Most candidates are
+   unrelated; read the item whole and check the likely ones (`git show`, the code, README.md) and call it done only
+   when the commit and the code show it. Never edit `TODO.md` here (the morning task commits nothing): list each
+   item that looks done, or partly done, in `update.json` (step 4) as a row of kind `todo`, `text` the item in a few
+   words and `fix` what did it ("Done by 1a2b3c4, 30 Nov: …; take it out"), and in the message to the owner, who
+   takes it out or asks a chat to. Once that's read, store the new state (step 4's batch: `set` `state/todo` with
+   `todo-state-new.json`'s object, pinned with the version you read), so tomorrow looks only at newer commits; a
+   run that stops first stores nothing and the next looks again. An item reworded in `TODO.md` gets a new key and
+   is looked at afresh from its date.
 4. **Upload and point the datasets at the new files.** Upload each file (`Artifact`, `url` the dashboard's, `asset:
    true`, one `file_path` per call). Then one `ArtifactData` `batch` that `update`s each `datasets/<id>` (ids `daily`,
-   `game_days`, `visits`, `levels`, `errors`, `notes`) with the new `source.url` and `updated: {at, by}`, each pinned with the
+   `game_days`, `visits`, `levels`, `errors`, `cloudflare`, `notes`, `update`) with the new `source.url` and `updated: {at, by}`, each pinned with the
    `if_version` you read. Then delete the old blobs (`Artifact` `delete`, `url` and `path` the old blob id), which are
-   nothing's now.
+   nothing's now. `update.json` is what this run found, shown under Latest update: `{rows, meta}`, a row each with
+   `at` (the run's time), `kind` (`run`, a line on how it ran; `new`, new notes and their fixes, with `note` the
+   note's id; `moved`; `levels`; `todo`; `skipped`) and `text` (and `fix`); keep the last three runs' rows.
 5. **Look at how it ran.** `ArtifactData` `get` `data/users/me` `check` (and `runs` if it exists) until `check` says
    `passed`, or fix what it names. `still_loading` or `checking` that doesn't move means the owner hasn't got it open;
    say so.
 6. **Tell the owner** in chat (or, in the morning task, in the session's last message, which reaches their phone), briefly: what's new since the last update (new notes and their suggested fixes, figures
-   that moved a lot, games that stand out), and the link. Offer to make any Open fix. For each note that wants a
+   that moved a lot, games that stand out, to-do items that look done), and the link. Offer to make any Open fix. For each note that wants a
    reply and is ready for one (Fixed or Done and not yet answered), say who to follow up with, by the Contact they
    left, and what to tell them; the chat is only the owner's, so the contact goes there and never in a note or file.
 

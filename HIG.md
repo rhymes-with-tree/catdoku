@@ -49,6 +49,8 @@ the reason they don't apply.
 - ✅ **Color contrast (4.5:1 up to 17 pt, 3:1 for 18 pt or bold):** checked on every page in light and dark.
 - 🔧 **Increase Contrast:** with the system setting on, soft grey text goes to full ink and lines get stronger.
 - ✅ **Convey information with more than color alone** (see Designing for games).
+  Case Clawsed (2026-12-01): its cats are told apart by colour dots, so Initials is on by default (each cat's initials on
+  its dot), and its five colours were picked to stay apart under red-green and blue-yellow colour blindness.
 - 🔧 **Describe the interface for VoiceOver:** buttons, menus and settings are labelled, cards are dialogs and the
   message line is announced. Boards made of squares label each one (Catdoku, Hide & Seek, Sunbeams, Treat Time…);
   boards drawn as one picture are described in words that update after every move (`G.describe`): Knock It Off,
@@ -58,7 +60,8 @@ the reason they don't apply.
   Type modes work without it) and the action games (Bubbles, Tail Chase, Bird Watch, Wind Up, L-M-N-O-Pom), which
   ask for sight and quick reactions.
 - 🔧 **Sufficiently sized controls (44 × 44 default, 28 × 28 minimum):** 44 for all controls outside the board;
-  nothing under 28 (the launch calendar's chips were 21 tall and are 28 now).
+  nothing under 28 (the launch calendar's chips were 21 tall and are 28 now; the switches in every game's menu were 24
+  tall, 34 apart, and are 44 to a finger since 2026-12-01).
 - ✅ **Consider spacing between controls.**
 - ✅ **Offer alternatives to gestures:** every drag has a tap way, every swipe has buttons or keys.
 - ✅ **Let people use the keyboard alone.**

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Day Light</title>
-<script src="../move.js?v=2026-12-01.17"></script>
+<script src="../move.js?v=2026-12-04.1"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-01.17"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-04.1"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-01.17">
+<link rel="stylesheet" href="../games.css?v=2026-12-04.1">
 <style>
 /* Night Light's sister game, by day: a block of flats seen from the front, each with Lady Nimbus in it. Tap a
    flat and it switches, sunny to dark or dark to sunny, and so does every flat it shines into: through a window
@@ -64,7 +64,7 @@
 .side .pull{fill:#ECA818;stroke:#2A2530;stroke-width:1.6}
 .room.alldone{box-shadow:0 0 28px 6px rgba(236,168,24,.55)}
 .left{display:flex;gap:12px;align-items:center}
-.taps{color:var(--ink-soft)}
+.taps{color:var(--ink-soft);display:inline-flex;align-items:center;gap:5px}
 @media (prefers-reduced-motion:reduce){.cat,.cat .face{transition:none}}
 .title{display:flex;align-items:flex-end;gap:8px}
 .whitecat{display:block;height:58px;width:auto;margin-bottom:-2px}
@@ -99,7 +99,7 @@
   <p class="sister"><a href="../nightlight/">Night Light</a>: the same idea by night, where every cat blinks the four beside it</p>
 </main>
 
-<script src="../games.js?v=2026-12-01.17"></script>
+<script src="../games.js?v=2026-12-04.1"></script>
 <script>
 /* ---------- puzzles (plain functions, also run in a background worker) ---------- */
 // Every flat shines into some of the four beside it (its arrows, kept as bits), and a tap switches the flat and the
@@ -225,8 +225,8 @@ function sideHTML(i, way) {
 }
 
 /* ---------- game ---------- */
-// game: {level, W, H, start (awake at the start), awake, par (fewest taps), taps (every tap counts, even ones
-//        undone), history (undo steps), hinted, won, arrows (each cat's arrows, as bits)}
+// game: {level, W, H, start (awake at the start), awake, par (fewest taps), taps (Undo gives a tap back;
+//        a Restart doesn't), history (undo steps), hinted, won, arrows (each cat's arrows, as bits)}
 const STORE = "catdoku.daylight.v1", MAX_LEVEL = 13;
 const ORTHO = 0b01010101;   // the arrows up, right, down and left
 const $ = G.$;
@@ -234,7 +234,13 @@ let state = G.load(STORE);
 let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, busy = false, lit = -1;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
-G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.taps > game.par);
+G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.taps > goldTaps());
+// a small gold paw for the status line (G.tally)
+const PAW_ICON = '<g fill="#E0A526" stroke="#2A2530" stroke-width="1"><ellipse cx="2.8" cy="6.4" rx="1.7" ry="2.1"/><ellipse cx="6.1" cy="3.3" rx="1.7" ry="2.1"/>' +
+  '<ellipse cx="9.9" cy="3.3" rx="1.7" ry="2.1"/><ellipse cx="13.2" cy="6.4" rx="1.7" ry="2.1"/><path d="M8 7.6c2.7 0 4.7 2.3 4.7 4.4 0 1.6-1.3 2.5-2.6 2.5-.9 0-1.4-.5-2.1-.5s-1.2.5-2.1.5c-1.3 0-2.6-.9-2.6-2.5 0-2.1 2-4.4 4.7-4.4z"/></g>';
+// The gold paw's taps: twice the fewest, and never fewer than 3 spare (the owner, 2026-12-02: "significantly more
+// forgiving" than the fewest exactly, then looser than half as many again). A function, so pawLost can use it before here.
+function goldTaps() { return game.par + Math.max(3, game.par); }
 const hints = G.hinter({game: () => game, key: () => game ? game.awake.join("") : "", draw: () => draw()});   // marks {i}: a cat to tap
 const save = () => G.save(STORE, {settings, game});
 // (Night Light's page moves a player who had reached these rooms there over to here: their level, the room that
@@ -290,7 +296,10 @@ function draw() {
   el.classList.toggle("alldone", !!game.won);
   const n = awakeCount();
   $("count").textContent = game.won ? "Sun everywhere!" : `${n} flat${n === 1 ? "" : "s"} dark`;
-  $("taps").textContent = `${game.taps} tap${game.taps === 1 ? "" : "s"} · fewest ${game.par}`;
+  // while the gold paw's in reach, the taps as a fraction of its taps with a small gold paw ("🐾 2/6 · fewest 3"), and then just the taps
+  const tp = `tap${game.taps === 1 ? "" : "s"}`, fewest = ` · fewest ${game.par}`;
+  if (game.won || game.hinted || game.restarted || game.taps > goldTaps()) $("taps").textContent = `${game.taps} ${tp}${fewest}`;
+  else $("taps").innerHTML = G.tally(null, game.taps, goldTaps(), PAW_ICON, `${game.taps} of ${goldTaps()} taps for a gold paw`, true) + fewest;
   undo.sync();
   $("hintBtn").disabled = game.won;
 }
@@ -308,9 +317,9 @@ $("board").addEventListener("click", e => { const c = e.target.closest(".cat"); 
 // Keys: the arrows move a cursor, and Space or Enter taps the cat under it.
 const keys = G.gridKeys({on: () => playing(), size: () => [game.W, game.H],
   show: i => [...$("board").children].forEach((c, k) => c.classList.toggle("kbcursor", k === i)), act: i => tap(i)});
-// Undo flips the last tap back (a tap undoes itself; G.history, steps in game.history as the cats tapped). Taps still
-// count, so Undo is free but doesn't win back the taps; Restart costs the gold paw.
-const undo = G.history({game: () => game, back: i => flip(i), can: playing, after: () => { draw(); save(); }, restart: true});
+// Undo flips the last tap back (a tap undoes itself; G.history, steps in game.history as the cats tapped). Undo gives
+// the tap back (since 2026-12-02), as in the other games; Restart keeps the taps and costs the gold paw.
+const undo = G.history({game: () => game, back: i => { flip(i); game.taps = Math.max(0, game.taps - 1); }, can: playing, after: () => { draw(); save(); }, restart: true});
 $("restartBtn").onclick = () => {
   const worked = game && game.taps > 0;
   if (undo.restart(g => { g.awake = g.start.slice(); })) { if (worked) slip(); G.note("Back to the start. Your taps still count.", 3500); }
@@ -327,7 +336,8 @@ function hint() {
 $("hintBtn").onclick = hint;
 
 /* ---------- endings ---------- */
-const goldOK = () => !game.hinted && !game.restarted && game.taps <= game.par;
+const goldOK = () => !game.hinted && !game.restarted && game.taps <= goldTaps();
+const goldWhy = () => game.taps <= game.par ? "The fewest taps, with no hint or restart!" : `Within ${goldTaps()} taps, with no hint or restart!`;
 function win() {
   game.won = true; G.finishClock(game);
   // a room with a hint or a restart was counted when that happened; a clean one is a win toward moving up
@@ -347,7 +357,7 @@ function finishCard() {
   text += " " + (game.down ? `That's 3 hints or restarts at level ${game.level}, so next comes level ${game.down}.`
     : game.slipped ? "A room with a hint or a restart doesn't count toward moving up." : game.climbLine || "");
   G.winCard(text, () => { G.closeCard(); startLevel(next); }, "Admire the building", game.result,
-    {title: "Sun everywhere!", gold: goldOK(), goldWhy: "The fewest taps, with no hint or restart!", goldTitle: "Basking, Lady Nimbus!", goldPic: [whitePic()], next: G.ANOTHER,
+    {title: "Sun everywhere!", gold: goldOK(), goldWhy: goldWhy(), goldTitle: "Basking, Lady Nimbus!", goldPic: [whitePic()], next: G.ANOTHER,
      after: G.otherSize($("levelSel"), next, startLevel, G.CHANGE)});
 }
 

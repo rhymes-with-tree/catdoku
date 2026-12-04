@@ -1144,6 +1144,7 @@ const G = (() => {
   // The Share card: a fresh copy of the puzzle, or the puzzle with the moves so far (when o.progress is given;
   // a game played against the clock, like Pounce, shares only the fresh level).
   function shareCard(o) {
+    if (sharePeek) { sharePeek.o = o; return; }   // the feedback card asking what Share would send (see sharedNow)
     const send = (data, what) => {
       track(`${o.name} shared${what ? " " + what : ""}`);
       const text = !data.p ? `Try this ${o.name} ${o.what || "puzzle"}!` : o.won ? `Here's my finished ${o.name} puzzle!` : `Can you help me with this ${o.name} puzzle?`;
@@ -1173,10 +1174,26 @@ const G = (() => {
   const FEEDBACK_EVERYWHERE = true;
   const feedbackHere = slug => FEEDBACK_EVERYWHERE || BETA.some(g => g[1] === slug);
   // the page's part: {details() (a line about the game in play: level, settings…), share() (the share link's data for
-  // this puzzle, or null), pause()}
+  // this puzzle, or null), pause()}. Without share(), the link is the one the page's Share button would send (sharedNow).
   let feedbackPage = {};
   const feedbackFor = o => { feedbackPage = o || {}; };
   const feedbackDraft = {kind: "", message: "", contact: ""};
+  // What the page's Share button would send, without opening its card: every game's Share calls shareCard with the
+  // puzzle (and its progress, when it can share that), so it's pressed with sharePeek set and shareCard hands its o
+  // here instead. The link carries the board as it is (with progress) when it fits the form's field, else the puzzle
+  // as dealt; null when the page has nothing to share right now (no Share button, it's busy, or there's no puzzle yet:
+  // Hide & Seek before the first box, whose Share says so in the note line, kept quiet here).
+  let sharePeek = null;
+  function sharedNow() {
+    const b = $("linkBtn"); if (!b || typeof b.onclick !== "function") return null;
+    const peek = sharePeek = {};
+    try { b.onclick(); } catch (e) {} finally { sharePeek = null; }
+    const o = peek.o;
+    if (!o || !o.puzzle) return null;
+    const puzzle = o.puzzle();
+    if (o.progress) try { const url = shareUrl(Object.assign({}, puzzle, {p: o.progress()})); if (url.length <= 4000) return {url, progress: true}; } catch (e) {}
+    return {url: shareUrl(puzzle)};
+  }
   function feedbackInfo() {
     const slug = CURRENT, name = (rowOf(slug) || [document.querySelector("header h1") ? document.querySelector("header h1").textContent.replace(/\u00AD/g, "") : slug])[0];
     const sel = $("levelSel") || $("size");
@@ -1185,7 +1202,10 @@ const G = (() => {
       details = feedbackPage.details ? feedbackPage.details() : sel && sel.selectedOptions[0] ? `${sel.id === "size" ? "Size" : "Level"} ${sel.selectedOptions[0].textContent.replace(/^(Level|Size)\s*/i, "")}` : "";
     } catch (e) {}
     let link = location.origin + location.pathname, puzzle = false;
-    try { const d = feedbackPage.share && feedbackPage.share(); if (d) { link = shareUrl(d); puzzle = true; } } catch (e) {}
+    try {
+      const s = feedbackPage.share ? (d => d && {url: shareUrl(d)})(feedbackPage.share()) : sharedNow();
+      if (s && s.url.length <= 4000) { link = s.url; puzzle = s.progress ? "as it is" : true; }   // a longer one would be cut off in the form
+    } catch (e) {}
     const mm = q => matchMedia(q).matches;
     const device = [`${innerWidth} × ${innerHeight}`, `${devicePixelRatio}×`, mm("(prefers-color-scheme: dark)") ? "dark" : "light",
       mm("(pointer: coarse)") ? "touch" : "mouse", document.documentElement.classList.contains("bigText") ? "big text" : "",
@@ -1223,7 +1243,7 @@ const G = (() => {
     const contact = Object.assign(document.createElement("input"), {type: "text", maxLength: 200, value: d.contact, autocomplete: "email", placeholder: "Email or name"});
     contact.oninput = () => { d.contact = contact.value; };
     const sent = document.createElement("p"); sent.className = "fbSent";
-    sent.textContent = `Sent with it: ${info.name}, build ${info.build || "?"}${info.details ? ", " + info.details : ""}, ${info.puzzle ? "a link to this puzzle" : "the page's address"}, your screen size and your browser's name.`;
+    sent.textContent = `Sent with it: ${info.name}, build ${info.build || "?"}${info.details ? ", " + info.details : ""}, ${info.puzzle ? `a link to this puzzle${info.puzzle === "as it is" ? " as you have it" : ""}` : "the page's address"}, your screen size and your browser's name.`;
     box.append(kinds, field("Tell us more", msg), field("How can we reach you?", contact, "Only if you'd like a reply."), sent);
     const send = async () => {
       if (!d.kind && !d.message.trim()) { msg.focus(); msg.placeholder = "Pick one above, or write a few words here"; return; }
@@ -2174,7 +2194,7 @@ const G = (() => {
     blanket: [["autoCheck", "Auto check", "Slots that don't fit your lumps turn red", true, {row: "check"}],
       ["autoNotes", "Auto Notes 🔢", "A dot on every square the feathers prove has no cat; costs the gold paw", false, {row: "notes", warn: true, paw: true}]],
     stash: [["faces", "Faces", "Each cat's face on its colour dot", true, {row: "decor"}],
-      ["initials", "Initials", "Each cat's first letter on its dot, for telling them apart without colour", false, {icon: "letters", words: ["Hide initials", "Show initials"]}],
+      ["initials", "Initials", "Each cat's initials on its dot, for telling them apart without colour", true, {icon: "letters", words: ["Hide initials", "Show initials"]}],
       ["autoNotes", "Auto Notes 🔢", "A cat or toy put in a room comes off the other rooms' notes", false, {row: "notes"}]],
     crossstitch: [CHECK],
     magnets: [["autoAudit", "Auto grade", "A wrong letter turns red and costs a life", false, {warn: true, paw: true, icon: "heart"}]],   // (named Auto-Audit until 2026-11)
@@ -2344,6 +2364,7 @@ const G = (() => {
 
   let msgTimer = null;
   function note(text, ms) {
+    if (sharePeek) return;   // the feedback card pressing Share to see its link: whatever Share would say stays unsaid
     clearTimeout(msgTimer);
     $("msg").textContent = text || "";
     if (text && ms !== 0) msgTimer = setTimeout(() => note(""), ms || 3500);
