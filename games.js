@@ -799,7 +799,26 @@ const G = (() => {
     // (decided 2026-11-08); the other sizes (o.after, G.otherSize) show as a small link under them (games.css)
     smallButtons((b, i) => i > 0);
     const cf = document.createElement("p"); cf.className = "coffee";
-    cf.append("Enjoying these? ", coffeeLink(`win card (${CURRENT || "?"})`)); $("card").append(cf);
+    const ask = pawAsk();
+    if (ask) cf.append(...ask); else cf.append("Enjoying these? ", coffeeLink(`win card (${CURRENT || "?"})`));
+    $("card").append(cf);
+  }
+  // Lend a paw, asked once (the owner's call, 2026-11-29): when the counter never loaded on this page (a content
+  // blocker, most likely) the third win seen that way on this device puts one line in the coffee line's place, linking
+  // to Settings' Lend a paw box, which says how to let the site through. Never again after that, tapped or not, and
+  // never for a device switched off there (skipgc) or offline: notice and ask, never get round a blocker. Nothing is
+  // counted about it (it can't be: the blocker stops that too).
+  const PAW_ASK = "catdoku.pawask.v1";
+  function pawAsk() {
+    try { if (localStorage.getItem("skipgc") === "t") return null; } catch (e) { return null; }
+    if (!navigator.onLine || performance.now() < 8000 || (window.goatcounter && window.goatcounter.count)) return null;
+    const d = load(PAW_ASK);
+    if (d.asked) return null;
+    const wins = (d.wins || 0) + 1;
+    if (wins < 3) { save(PAW_ASK, {wins}); return null; }
+    save(PAW_ASK, {wins, asked: true});
+    const a = document.createElement("a"); a.href = `${HOME}settings/#counts`; a.textContent = "🐾 Here's how";
+    return ["Lend a paw? Something on this device stops your plays being counted (anonymously), so we can't see which puzzles people enjoy. ", a];
   }
   // The open card's buttons that pass test(button, i) move to a row of small icon buttons under the big ones.
   function smallButtons(test) {
