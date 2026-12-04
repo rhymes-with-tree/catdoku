@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>High Perch</title>
-<script src="../move.js?v=2026-12-04.3"></script>
+<script src="../move.js?v=2026-12-04.4"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-04.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-04.4"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-04.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-04.4">
 <style>
 /* A cattery floor of cat trees, 1 to N perches tall: one of each height in every row and column. Arrows between
    trees point down to the shorter one, and lookout cats round the walls count the trees they can see. When
@@ -101,8 +101,8 @@
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-04.3"></script>
-<script src="../cattower.js?v=2026-12-04.3"></script>
+<script src="../games.js?v=2026-12-04.4"></script>
+<script src="../cattower.js?v=2026-12-04.4"></script>
 <script>
 /* ---------- puzzles (plain functions, also run in a background worker) ---------- */
 // An N × N floor of cat trees, 1 to N perches tall: every row and column has one tree of each height.
@@ -401,27 +401,108 @@ $("restartBtn").onclick = () => {
   })) return;
   slip(); G.note("Back to the bare floor. Undo brings your trees back.", 3500);
 };
-// Hint: first a tree that's the wrong height, in red. Otherwise a gold box round an empty square (one with the
-// fewest heights its row and column leave open). The first time, the message says how many heights are left
-// there; asked again, its height. The player puts it in. A hint keeps you on the same level and costs the gold paw.
+// Hint: first a tree that's the wrong height, in red. Otherwise the square to work out next, found by the same steps
+// the floor was made with (reason, above), from the floor as it stands: its row and column alone, a height with one
+// place left in a row or column, then the arrows, then the lookouts (nextStep). The first time, the gold box and why it
+// can be worked out; asked again, its height and why. (Until 2026-12-04 it looked only at rows and columns, and past
+// those just gave the square with the fewest heights left, from the answer.) A hint keeps you on the same level and
+// costs the gold paw.
+// nextStep: {i, v, why} for the first empty square the clues and the trees standing settle, or null. why is "lines"
+// (its row and column hold every other height), ["only", "row" | "column"] (v has no other place there), "sign" or
+// ["look", side, line, count].
+function nextStep() {
+  const N = game.N, g = game.grid, bit = v => 1 << v, full = (1 << (N + 1)) - 2;
+  const ones = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
+  const lo = m => 31 - Math.clz32(m & -m), hi = m => 31 - Math.clz32(m);
+  const dom = g.map(v => v ? bit(v) : full);
+  const all = game.looks.length ? perms(N) : [];
+  // each row or column with lookouts (one at each end, at most), as in reason: its squares left to right or top to
+  // bottom, and the orders still possible
+  const lines = [];
+  for (const key of new Set(game.looks.map(([side, l]) => (side % 2 ? "r" : "c") + l))) {
+    const row = key[0] === "r", l = +key.slice(1), mine = game.looks.filter(([side, ll]) => ll === l && !!(side % 2) === row);
+    const cells = row ? viewCells(N, 3, l) : viewCells(N, 0, l);
+    lines.push({row, looks: mine, cells, ps: all.filter(p => mine.every(([side, , c]) => seen(side === 0 || side === 3 ? p : p.slice().reverse()) === c))});
+  }
+  const settled = () => { for (let i = 0; i < N * N; i++) if (!g[i] && ones(dom[i]) === 1) return i; return -1; };
+  const found = (i, why) => ({i, v: lo(dom[i]), why});
+  for (let guard = 0; guard < 200; guard++) {
+    let changed = false;
+    // rows and columns: a height standing (or settled) in a line comes off the rest of it
+    for (let i = 0; i < N * N; i++) {
+      if (ones(dom[i]) !== 1) continue;
+      const r = Math.floor(i / N), c = i % N;
+      for (let j = 0; j < N; j++) for (const q of [r * N + j, j * N + c]) if (q !== i && dom[q] & dom[i]) { dom[q] &= ~dom[i]; changed = true; }
+    }
+    let k = settled(); if (k >= 0) return found(k, "lines");
+    if (changed) continue;
+    // a height with one place left in a row or column
+    for (let a = 0; a < N; a++) for (const line of [0, 1]) for (let v = 1; v <= N; v++) {
+      let where = -1, n = 0;
+      for (let b = 0; b < N; b++) { const q = line ? b * N + a : a * N + b; if (dom[q] & bit(v)) { where = q; n++; } }
+      if (n === 1 && dom[where] !== bit(v)) {
+        dom[where] = bit(v);
+        if (!g[where]) return {i: where, v, why: ["only", line ? "column" : "row"]};
+        changed = true;
+      }
+    }
+    if (changed) continue;
+    // arrows: the taller tree can't be the shortest the other could be, and the other way round
+    for (const [t, sh] of game.signs) {
+      let mt = dom[t], ms = dom[sh];
+      for (let v = 1; v <= N; v++) { if (v <= lo(dom[sh])) mt &= ~bit(v); if (v >= hi(dom[t])) ms &= ~bit(v); }
+      if (mt !== dom[t] || ms !== dom[sh]) { dom[t] = mt; dom[sh] = ms; changed = true; }
+    }
+    k = settled(); if (k >= 0) return found(k, "sign");
+    if (changed) continue;
+    // lookouts: only the orders of the line that show the lookout its count stay
+    for (const ln of lines) {
+      const seenAt = new Array(N).fill(0);
+      ln.ps = ln.ps.filter(p => p.every((v, q) => dom[ln.cells[q]] & bit(v)));
+      for (const p of ln.ps) p.forEach((v, q) => { seenAt[q] |= bit(v); });
+      for (let q = 0; q < N; q++) {
+        const c = ln.cells[q], m = dom[c] & seenAt[q];
+        if (m && m !== dom[c]) {
+          dom[c] = m; changed = true;
+          if (!g[c] && ones(m) === 1) return found(c, ["look", ln.row ? "row" : "column", ln.looks.slice().sort((x, y) => (x[0] === 0 || x[0] === 3 ? 0 : 1) - (y[0] === 0 || y[0] === 3 ? 0 : 1)).map(([, , n]) => n)]);   // top or left first
+        }
+      }
+    }
+    if (!changed) return null;
+  }
+  return null;
+}
 function hint() {
   if (!playing()) return;
   const N = game.N, g = game.grid, wrong = g.map((v, i) => v && v !== game.sol[i] ? i : -1).filter(i => i >= 0);
-  let i, bad = false, only = false;
-  if (wrong.length) { i = wrong.includes(sel) ? sel : wrong[0]; bad = true; }
-  else {
-    const empty = g.map((v, k) => v ? -1 : k).filter(k => k >= 0);
-    if (!empty.length) return;
-    const ones = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
-    const choices = k => { let m = 0; const r = Math.floor(k / N), c = k % N; for (let v = 1; v <= N; v++) { let ok = true; for (let j = 0; j < N; j++) if (g[r * N + j] === v || g[j * N + c] === v) ok = false; if (ok) m |= 1 << v; } return ones(m); };
-    empty.sort((a, b) => choices(a) - choices(b) || a - b);
-    i = empty.includes(sel) && choices(sel) === choices(empty[0]) ? sel : empty[0];
-    only = choices(i);
+  let i, say;
+  if (wrong.length) {
+    i = wrong.includes(sel) ? sel : wrong[0];
+    say = `That tree's the wrong height${G.andMore(wrong.length - 1)}`;
+  } else {
+    if (!g.some(v => !v)) return;
+    const st = nextStep(), level = hints.level();
+    if (st) {
+      i = st.i;
+      const h = level ? `The gold box is a ${st.v}` : null, why = st.why;
+      // the lookouts in words, "sees" for the first hint ("The lookout cat … sees 3") and "see" for the second ("lets … see 3")
+      const cats = (sees = "sees") => why[2].length > 1 ? `lookout cats at the ${why[1] === "row" ? "left and right" : "top and bottom"} of its ${why[1]} see ${why[2][0]} and ${why[2][1]}`
+        : `lookout cat along its ${why[1]} ${sees} ${why[2][0]}`;
+      say = why === "lines" ? (h ? `${h}: its row and column have every other height.` : "Only one height fits in the gold box: its row and column have the rest.")
+        : why[0] === "only" ? (h ? `${h}: it's the only place left in its ${why[1]} for a ${st.v}.` : `One height has nowhere else to go in this ${why[1]} but the gold box. Which one?`)
+        : why === "sign" ? (h ? `${h}: the arrows by it rule out the other heights its row and column leave.` : "The arrows by the gold box leave it only one height. Which?")
+        : (h ? `${h}: no other height there lets the ${cats("see")}.`
+          : `The ${cats()}, and only one height in the gold box allows that. Which?`);
+    } else {   // nothing works it out from here (it shouldn't happen): the square with the fewest heights left, from the answer
+      const empty = g.map((v, k) => v ? -1 : k).filter(k => k >= 0);
+      const choices = k => { let n = 0; const r = Math.floor(k / N), c = k % N; for (let v = 1; v <= N; v++) { let ok = true; for (let j = 0; j < N; j++) if (g[r * N + j] === v || g[j * N + c] === v) ok = false; if (ok) n++; } return n; };
+      empty.sort((a, b) => choices(a) - choices(b) || a - b);
+      i = empty[0];
+      say = level ? `The square in the gold box is a ${game.sol[i]}.` : `The gold box has the fewest heights left (${choices(i)}). Ask again for its height.`;
+    }
   }
   game.hinted = true; slip(); game.started = true; sel = i; save();
-  hints.show({i, bad}, bad ? `That tree's the wrong height${G.andMore(wrong.length - 1)}`
-    : !hints.level() ? (only === 1 ? "Only one height fits in the gold box: its row and column have the rest." : `The gold box has the fewest heights left (${only}).`)
-    : `The square in the gold box is a ${game.sol[i]}${only === 1 ? ": its row and column have the rest" : ""}.`);
+  hints.show({i, bad: wrong.length > 0}, say);
 }
 $("hintBtn").onclick = hint;
 

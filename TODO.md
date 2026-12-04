@@ -113,12 +113,23 @@ Beta label and `noindex` line come out.
 
 ## 2. Ready to build
 
-- [ ] **Hints: do they explain?** (the owner, 2026-11-24; not started). Go through every game's Hint (55 pages use
-  `G.hinter`): does it point at a step that can be worked out from the board as it stands, and say why in the game's
-  own terms? The model is Open the Door!'s `nextStep` (2026-11-23): it glows the square to work out next by the same
-  steps the puzzle maker checks with, says why, and gives the answer only when pressed again. List the games that only
-  reveal, then pick which to fix first (likely Catdoku, Toydoku, High Perch, Window Ledges, Treat Time, Scratch That,
-  Cross Stitch, Zoomies).
+- [ ] **Hints: do they explain?** (the owner, 2026-11-24). Every game's Hint should point at a step that can be worked
+  out from the board as it stands and say why in the game's own terms, giving the answer only when pressed again (the
+  model is Open the Door!'s `nextStep`). Gone through on 2026-12-04; High Perch and Catdoku were done then. Where the
+  rest stand:
+  - **Explain already:** Open the Door!, Window Ledges, Fair Play, Toydoku (but see below), Scratch That, Cross Stitch,
+    Zoomies, Tape Trap, Case Clawsed, Fridge Magnets, Purrfect Square, Meowbile, Twirl (a ribbon that's free).
+  - **Explain some steps, then fall back on the answer:** Toydoku (singles only, then "the fewest toys"); Patches
+    (one fabric left, else "the fewest"); Sunbeams (a cat with one way, else "the fewest ways"); Hide & Seek (finds a
+    box that's safe by logic but doesn't say why).
+  - **Only reveal, in logic puzzles (fix these next):** Treat Time (the line with the fewest piles, then a pile from
+    the answer), Catwalk (a perch, then a catwalk from the answer), Yarn and Unravel (the answer's path), Day Light
+    and Night Light (the solver's next tap), Fish Bones, Laser Pointer, Tunnel Run, Cat Shuffle, Knock It Off, Bed
+    Hog, If It Fits and Cat Pile (the solver's next move: for the sliding and packing puzzles that may be right, as
+    the why is the whole plan).
+  - **Revealing is the point** (word, memory, luck and action games): Kitten Caboodle, Knit Pick, Junk Drawer,
+    Spelling String, Up a Tree, Catlas, Pawstcards, Cat Burglar, Copycat, Pounce on Three, Swap-a-Pom, Pick of the
+    Pile, Kit-Ten, Pawlinko, Boing!, Shelf Life, Pawlette, Mew Hue, Toe Beans, Tangle, Cat Mat, Under the Blanket.
 - [ ] **Make more of today's challenge.** It's the first game in about 8 of 188 visits, though it's the wide tile at
   the top of the front page. The win card says "Today's challenge: Twirl" while it's still to do (2026-12-04);
   perhaps a line in a game's menu too, or the streak on the front-page tile.
