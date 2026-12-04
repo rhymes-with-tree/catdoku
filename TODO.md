@@ -110,9 +110,6 @@ Beta label and `noindex` line come out.
 - [ ] **Tail Chase:** few play it (12 starts in November, 45th of 63). Replace it with Number Snake (`IDEAS.md`), or
   add that as a mode?
 - [ ] **Cat Burglar: more paintings.** Another of the owner's chats has 100+ more for the owner to look over and add.
-- [ ] **Mastered and Endless:** Endless is level 99 in Pounce Up and Twirl now too (2026-12-04), and never counts
-  as the top level for Mastered. Move the gold paws saved at Pounce Up's old 12 and Twirl's old 100 to 99, or leave
-  them where they are on purpose?
 
 ## 2. Ready to build
 

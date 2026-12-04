@@ -716,11 +716,24 @@ const G = (() => {
     }
     save(GOLD, {...d, fresh});
   })();
+  // Endless is level 99 in every game that has one (2026-12-04); Pounce Up's was 12 and Twirl's 100 before. Gold paws
+  // counted there move to 99, on each device once (the owner's call, 2026-12-04). Endless never masters a game.
+  const ENDLESS_AT = 99, ENDLESS_WAS = {pounceup: 12, twirl: 100};
+  (() => {
+    const d = load(GOLD);
+    if (d.endless99) return;
+    const levels = d.levels || {};
+    for (const [k, was] of Object.entries(ENDLESS_WAS)) {
+      const l = levels[k];
+      if (l && l[was]) { l[ENDLESS_AT] = (l[ENDLESS_AT] || 0) + l[was]; delete l[was]; }
+    }
+    save(GOLD, {...d, levels, endless99: true});
+  })();
   // Pounce Up and Twirl have Endless last in their level pickers, and it's never won, so until 2026-11-29 a gold paw at
   // their real top level (Pounce Up's 11, Twirl's 28) didn't master them (the owner, when Pounce Up's level 11 didn't).
   // Their pages now say so on the win card; gold paws already counted there, on each device, master them now.
   // [slug]: [top level, Endless]
-  const MISSED_TOP = {pounceup: [11, 12], twirl: [28, 100]};
+  const MISSED_TOP = {pounceup: [11, ENDLESS_AT], twirl: [28, ENDLESS_AT]};
   (() => {
     const d = load(GOLD), tops = d.top || {}, levels = d.levels || {};
     const owed = Object.entries(MISSED_TOP).filter(([k, [top, endless]]) => !tops[k] && Object.keys(levels[k] || {}).some(n => +n >= top && +n < endless && levels[k][n] > 0));
@@ -745,8 +758,7 @@ const G = (() => {
   };
   // the highest level or size in the page's picker, leaving out Endless, which is level 99 in every game that has one
   // (the owner, 2026-12-02) and is never the top level for Mastered
-  const ENDLESS = 99;
-  const topLevel = () => { const sel = $("levelSel") || $("size"); return sel ? Math.max(...[...sel.options].map(o => +o.value).filter(v => !isNaN(v) && v !== ENDLESS)) : null; };
+  const topLevel = () => { const sel = $("levelSel") || $("size"); return sel ? Math.max(...[...sel.options].map(o => +o.value).filter(v => !isNaN(v) && v !== ENDLESS_AT)) : null; };
   function countGold(result, text, top) {
     if (!CURRENT) return;
     const d = load(GOLD), sig = `${CURRENT}|${JSON.stringify(result || null)}|${text}`, seen = d.seen || [];
