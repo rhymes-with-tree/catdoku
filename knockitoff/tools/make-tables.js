@@ -29,6 +29,7 @@ function pack(t) {
   if (t.nip && t.nip.length) o.n = t.nip.map(sq).join("");
   if (t.tape && t.tape.length) o.t = t.tape.map(sq).join("");
   const roll = t.items.find(it => it.k === "p"); if (roll) o.r = roll.u;
+  if (t.susan >= 0) o.z = sq(t.susan);   // the lazy Susan's top-left square
   return o;
 }
 
@@ -41,7 +42,7 @@ function traps(t) {
   const occ = new Set(t.items.map(it => it.c)), seen = new Set([t.cat]), q = [t.cat], spray = E.kioSprayRows(t.W, t.H, t.items);
   for (let h = 0; h < q.length; h++) for (let d = 0; d < 4; d++) {
     const n = b.nxt[q[h] * 4 + d];
-    if (n >= 0 && !seen.has(n) && !occ.has(n) && !b.fixed[n] && !b.tape[n] && !spray[Math.floor(n / t.W)]) { seen.add(n); q.push(n); }
+    if (n >= 0 && !seen.has(n) && !occ.has(n) && !b.fixed[n] && !b.tape[n] && !spray[Math.floor(n / t.W)] && !(b.spin[n] >= 0)) { seen.add(n); q.push(n); }
   }
   let count = 0;
   for (const p of seen) for (let d = 0; d < 4; d++) {

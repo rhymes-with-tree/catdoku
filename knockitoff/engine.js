@@ -3,7 +3,7 @@
 // Directions are numbered 0 up, 1 down, 2 left, 3 right. Walls are a bitmask of sides: 1 top, 2 bottom, 4 left, 8 right.
 // Each level: [width, height, things that push, things that roll, things that won't budge, walled sides,
 // food bowls, odd-shaped table (0 or 1), fewest moves a table must need, candles, catnip patches, strips of tape,
-// rolls of paper towel (0 or 1), spray bottles (0 or 1)].
+// rolls of paper towel (0 or 1), spray bottles (0 or 1), lazy Susans (0 or 1)].
 // (A function, so the worker gets it too.)
 function kioLevels(n) {
   return [null,
@@ -13,7 +13,9 @@ function kioLevels(n) {
     [8, 7, 3, 1, 5, 1, 1, 0, 23, 1, 1, 1, 0], [8, 7, 3, 1, 5, 2, 1, 1, 21, 0, 2, 2, 1], [8, 7, 4, 1, 5, 1, 1, 1, 24, 1, 2, 2, 0], [7, 7, 3, 1, 5, 2, 1, 1, 21, 1, 1, 2, 1],
     [8, 7, 3, 2, 6, 2, 1, 1, 24, 1, 2, 2, 0], [8, 8, 3, 1, 7, 2, 1, 1, 23, 0, 2, 2, 1], [8, 8, 3, 1, 7, 2, 1, 1, 24, 1, 3, 2, 0], [8, 8, 3, 1, 7, 2, 1, 1, 24, 1, 2, 2, 1],
     // past 20, one new thing a level (the owner's picks, 2026-11-15): the spray bottle at 21
-    [8, 7, 3, 1, 5, 1, 1, 0, 20, 0, 1, 1, 0, 1]][n];
+    [8, 7, 3, 1, 5, 1, 1, 0, 20, 0, 1, 1, 0, 1],
+    // and the lazy Susan at 22 (no candle or paper towels with it: neither is turned)
+    [8, 7, 3, 1, 5, 1, 1, 0, 20, 0, 1, 1, 0, 0, 1]][n];
 }
 // What each kind of thing does: 0 pushes one square, 1 rolls, 2 must stay on the table, 3 won't budge,
 // 4 the candle (pushes one square, never next to books, and starts a fire when it falls), 5 water (pushes one
@@ -48,7 +50,11 @@ function kioBoard(t) {
   }
   // With a roll of paper towel about, tape can be papered over later, so it isn't out of bounds for good.
   const roll = t.items.find(it => it.k === "p"), candleNo = roll ? bookAdj : bookAdj.map((v, c) => v | tape[c]);
-  return {W, H, on, walls, nxt, fixed, bookAdj, cost, nip: (t.nip || []).length > 0, tape, candleNo, roll: roll ? roll.u : -1};
+  // a lazy Susan: a 2 × 2 tray (t.susan, its top-left square) that turns a quarter clockwise whenever the cat steps
+  // onto it, carrying the cat and whatever's on it round; spin[c] is where square c's things go, or -1 off the tray
+  const spin = new Int16Array(W * H).fill(-1), susan = t.susan >= 0 && t.susan != null ? [t.susan, t.susan + 1, t.susan + W + 1, t.susan + W] : [];
+  susan.forEach((c, i) => { spin[c] = susan[(i + 1) % 4]; });
+  return {W, H, on, walls, nxt, fixed, bookAdj, cost, nip: (t.nip || []).length > 0, tape, candleNo, roll: roll ? roll.u : -1, susan, spin};
 }
 // A push of the roll of paper towel at c in direction d. Its loose end points direction u.
 // - Pushed the way it unrolls (d = u), it moves one square and lays paper on the square it leaves and the
@@ -123,6 +129,11 @@ function kioMove(b, s, d) {
     if (fire > 0 && !doused) { fire = Math.max(0, fire - cost); if (fire === 0) why = why || "fire"; }
     res.fire = fire; res.doused = doused;
   }
+  // stepping onto the lazy Susan turns it, the cat and all
+  if (b.spin && b.spin[res.cat] >= 0) {
+    res.items = res.items.map(o => b.spin[o.c] >= 0 ? {...o, c: b.spin[o.c]} : o);
+    res.cat = b.spin[res.cat]; res.turned = true;
+  }
   // the cat won't step into a row a spray bottle is watching (as it stands after this step)
   if (kioSprayRows(b.W, b.H, res.items)[Math.floor(res.cat / b.W)]) return null;
   res.why = why; res.broke = !!why; res.cost = cost;
@@ -145,6 +156,8 @@ function kioPushDist(b, avoid = b.roll >= 0 ? null : b.tape, dirs = [0, 1, 2, 3]
       const n = b.nxt[c * 4 + d], v = n === -1 ? 1 : n >= 0 && !no(n) && pd[n] < 255 ? pd[n] + 1 : 255;
       if (v < pd[c]) { pd[c] = v; changed = true; }
     }
+    // a thing on the lazy Susan can be turned to any of its squares without a push
+    if (b.susan && b.susan.length) { const lo = Math.min(...b.susan.map(c => pd[c])); for (const c of b.susan) if (pd[c] > lo && !no(c)) { pd[c] = lo; changed = true; } }
   }
   return pd;
 }
@@ -171,9 +184,22 @@ function kioFewest(b, s, limit) {
   buckets[h0] = [{cat: s.cat, items: s.items, r: r0, g: 0, tail: t0, paper: p0}];
   const occ = new Int16Array(N), dist = new Int16Array(N), queue = new Int16Array(N), pap = new Uint8Array(N);
   const taped = c => b.tape[c] && !pap[c];
+  // walking onto the lazy Susan turns it, so the walk between pushes goes round it, and stepping on is a move of its own
+  const spin = b.spin || new Int16Array(N).fill(-1), onSusan = c => spin[c] >= 0;
+  const turn = items => items.map(code => spin[code >> 3] >= 0 ? spin[code >> 3] * 8 + (code & 7) : code).sort((x, y) => x - y);
   let goal = Infinity, expanded = 0;
   for (let f = h0; f < buckets.length && f < goal; f++) {
     const bucket = buckets[f]; if (!bucket) continue;
+    const add = (cat, items, r, cost, tail, paper) => {
+      if (cost >= goal) return;
+      const k = key(cat, r, items, tail, paper), prev = best.get(k);
+      if (prev !== undefined && prev <= cost) return;
+      best.set(k, cost);
+      if (done(items, r)) { goal = cost; return; }
+      const fn = cost + need(items);
+      if (fn >= goal) return;
+      (buckets[fn] || (buckets[fn] = [])).push({cat, items, r, g: cost, tail, paper});
+    };
     for (let bi = 0; bi < bucket.length; bi++) {
       const st = bucket[bi], g = st.g;
       if (best.get(key(st.cat, st.r, st.items, st.tail, st.paper)) < g) continue;
@@ -184,14 +210,14 @@ function kioFewest(b, s, limit) {
       dist.fill(-1); dist[st.cat] = 0; queue[0] = st.cat;
       if (!b.nip) for (let hh = 0, t = 1; hh < t; hh++) {
         const c = queue[hh];
-        for (let d = 0; d < 4; d++) { const n = b.nxt[c * 4 + d]; if (n >= 0 && dist[n] < 0 && !b.fixed[n] && !taped(n) && occ[n] < 0 && !watched(n)) { dist[n] = dist[c] + 1; queue[t++] = n; } }
+        for (let d = 0; d < 4; d++) { const n = b.nxt[c * 4 + d]; if (n >= 0 && dist[n] < 0 && !b.fixed[n] && !taped(n) && occ[n] < 0 && !watched(n) && !onSusan(n)) { dist[n] = dist[c] + 1; queue[t++] = n; } }
       } else {   // with catnip some steps cost 3, so walk the squares in order of distance
         const byDist = [[st.cat]];
         for (let dd = 0; dd < byDist.length; dd++) for (const c of byDist[dd] || []) {
           if (dist[c] !== dd) continue;
           for (let d = 0; d < 4; d++) {
             const n = b.nxt[c * 4 + d];
-            if (n < 0 || b.fixed[n] || taped(n) || occ[n] >= 0 || watched(n)) continue;
+            if (n < 0 || b.fixed[n] || taped(n) || occ[n] >= 0 || watched(n) || onSusan(n)) continue;
             const nd = dd + b.cost[n];
             if (dist[n] < 0 || nd < dist[n]) { dist[n] = nd; (byDist[nd] || (byDist[nd] = [])).push(n); }
           }
@@ -230,20 +256,25 @@ function kioFewest(b, s, limit) {
             if (fall && m === 5) { if (step > st.r) continue; }
             else { if (step >= st.r) continue; r = st.r - step; }
           } else if (fall && m === 4) r = FIRE;
-          const items = st.items.slice();
+          let items = st.items.slice(), at = c;
           if (fall) items.splice(i, 1); else { items[i] = cc * 8 + m; items.sort((x, y) => x - y); }
-          if (kioSprayRows(b.W, b.H, items)[Math.floor(c / b.W)]) continue;   // the cat would end up in a watched row
+          if (onSusan(c)) { items = turn(items); at = spin[c]; }   // the push took the cat onto the lazy Susan
+          if (kioSprayRows(b.W, b.H, items)[Math.floor(at / b.W)]) continue;   // the cat would end up in a watched row
           if ((r || has(items, 4)) && !has(items, 5)) continue;
-          const cost = g + step, k = key(c, r, items, tail, paper);
-          if (cost >= goal) continue;
-          const prev = best.get(k);
-          if (prev !== undefined && prev <= cost) continue;
-          best.set(k, cost);
-          if (done(items, r)) { goal = cost; continue; }
-          const fn = cost + need(items);
-          if (fn >= goal) continue;
-          (buckets[fn] || (buckets[fn] = [])).push({cat: c, items, r, g: cost, tail, paper});
+          add(at, items, r, g + step, tail, paper);
         }
+      }
+      // stepping onto an empty square of the lazy Susan, from anywhere the cat can walk to
+      for (const s of b.susan || []) {
+        if (occ[s] >= 0) continue;
+        let step = Infinity;
+        for (let d = 0; d < 4; d++) { const p = b.nxt[s * 4 + OPP[d]]; if (p >= 0 && dist[p] >= 0 && b.nxt[p * 4 + d] === s && !taped(s)) step = Math.min(step, dist[p] + b.cost[s]); }
+        if (step === Infinity) continue;
+        let r = 0;
+        if (st.r) { if (step >= st.r) continue; r = st.r - step; }
+        const items = turn(st.items), at = spin[s];
+        if (kioSprayRows(b.W, b.H, items)[Math.floor(at / b.W)]) continue;
+        add(at, items, r, g + step, st.tail, st.paper);
       }
     }
   }
@@ -253,7 +284,7 @@ function kioCodes(items) { return items.filter(it => kioCls(it.k) !== 3).map(it 
 
 // Deal a table for level n: random things on a random table, kept only if it can be cleared and needs enough moves.
 function makeKnockItOff(n) {
-  const [W, H, np, nr, nf, nw, nb, odd, minSteps, nc, nn, nt, npt, nsp] = kioLevels(n), rnd = () => Math.random();
+  const [W, H, np, nr, nf, nw, nb, odd, minSteps, nc, nn, nt, npt, nsp, nsu] = kioLevels(n), rnd = () => Math.random();
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   for (let tries = 0; tries < 300; tries++) {
     const on = new Array(W * H).fill(1);
@@ -264,7 +295,11 @@ function makeKnockItOff(n) {
     }
     let walls = 0; const sides = shuffle([1, 2, 4, 8]);
     for (let i = 0; i < nw; i++) walls |= sides[i];
-    const cells = shuffle([...Array(W * H).keys()].filter(c => on[c]));
+    // a lazy Susan somewhere on the table, with nothing on it to start (and no lemons, books, catnip or tape ever)
+    let susan = -1;
+    if (nsu) { const can = [...Array(W * H).keys()].filter(c => c % W < W - 1 && c < (H - 1) * W && on[c] && on[c + 1] && on[c + W] && on[c + W + 1]); susan = can[Math.floor(rnd() * can.length)]; }
+    const tray = susan >= 0 ? new Set([susan, susan + 1, susan + W, susan + W + 1]) : new Set();
+    const cells = shuffle([...Array(W * H).keys()].filter(c => on[c] && !tray.has(c)));
     const pushes = shuffle("mgsvhL".split("")), rolls = shuffle("yi".split("")), still = shuffle("lb".split(""));
     // a candle needs some water on the table
     if (nc && !pushes.slice(0, np).some(k => "gv".includes(k))) { const w = pushes.indexOf("g"); [pushes[0], pushes[w]] = [pushes[w], pushes[0]]; }
@@ -290,11 +325,14 @@ function makeKnockItOff(n) {
       if (strip.length < 2) continue;
       strip.forEach(c => { free.delete(c); tape.push(c); }); k++;
     }
-    const t = {N: n, W, H, on, walls, cat, items, nip, tape};
+    const t = {N: n, W, H, on, walls, cat, items, nip, tape, ...(susan >= 0 ? {susan} : {})};
     const b = kioBoard(t); b.pd = kioPushDist(b); b.pdC = kioPushDist(b, b.candleNo); b.pdV = kioPushDist(b, undefined, [0, 1]);
     if (items.some(it => { const m = kioCls(it.k); return ((m === 0 || m === 1 || m === 5 || m === 6) && b.pd[it.c] === 255) || (m === 4 && b.pdC[it.c] === 255) || (m === 7 && b.pdV[it.c] === 255); })) continue;
     const best = kioFewest(b, {cat, items: kioCodes(items), fire: 0}, npt ? 60000 : 25000);
-    if (best >= minSteps) return Object.assign(t, {best});
+    if (best < minSteps) continue;
+    // the lazy Susan has to matter: the table plays differently than with plain squares there
+    if (susan >= 0) { const plain = {...t}; delete plain.susan; if (kioFewest(kioBoard(plain), {cat, items: kioCodes(items), fire: 0}, 25000) === best) continue; }
+    return Object.assign(t, {best});
   }
   return null;
 }
