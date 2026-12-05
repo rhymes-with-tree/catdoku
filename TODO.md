@@ -136,8 +136,6 @@ Beta label and `noindex` line come out.
   name, `type="search"`. If it's gone, take this out; if the keyboard or typing feels wrong now, say how.
 - [ ] **Calibrate level ladders with a simulated player**, as Mew Hue's were (the new-game skill, "Calibrating
   difficulty"):
-  - L-M-N-O-Pom: the points goals (40 to 260) and speeds are by hand; the simulated player needs a fixed thinking time
-    per piece;
   - Toy Box: measured 2026-12-05 (README): 22 to 27 reordered easiest first, and the track's drop to 7 moved from 13
     to 15. Still to look at: picture baskets (level 27) are nearly impossible for a plain player (0 to 2%, 8% with
     one picture basket), and 14 to 15 is still a jump of about 20 points;
