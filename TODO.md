@@ -130,10 +130,10 @@ Beta label and `noindex` line come out.
     Waffle), Knit Pick, Junk Drawer,
     Spelling String, Up a Tree, Catlas, Pawstcards, Cat Burglar, Copycat, Pounce on Three, Swap-a-Pom, Pick of the
     Pile, Kit-Ten, Pawlinko, Boing!, Shelf Life, Pawlette, Mew Hue, Toe Beans, Tangle, Cat Mat, Under the Blanket.
-- [ ] **Catlas: Safari's AutoFill Contact bar** above the keyboard in Type answers. Already tried (still shows,
-  2026-11-02): `autocomplete="off"` on the box and form, a new placeholder and name, `type="search"`. Still to try:
-  take the box out of its `<form>`; `autocomplete` set to something Safari doesn't recognise; `readonly` until
-  tapped; a `contenteditable` box. Each needs checking on a real iPhone (it doesn't show in the headless browser).
+- [ ] **Catlas: Safari's AutoFill Contact bar** above the keyboard in Type answers: **check on an iPhone.** Since
+  2026-12-05 the answer box is an editable line of text (`contenteditable`), not an input, which Safari doesn't fill
+  in. Tried before (the bar still showed, 2026-11-02): `autocomplete="off"` on the box and form, a new placeholder and
+  name, `type="search"`. If it's gone, take this out; if the keyboard or typing feels wrong now, say how.
 - [ ] **Calibrate level ladders with a simulated player**, as Mew Hue's were (the new-game skill, "Calibrating
   difficulty"):
   - L-M-N-O-Pom: the points goals (40 to 260) and speeds are by hand; the simulated player needs a fixed thinking time

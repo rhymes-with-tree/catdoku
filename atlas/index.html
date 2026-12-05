@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Catlas</title>
-<script src="../move.js?v=2026-12-05.2"></script>
+<script src="../move.js?v=2026-12-05.3"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-05.2"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-05.3"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-05.2">
+<link rel="stylesheet" href="../games.css?v=2026-12-05.3">
 <style>
 /* The map is the board: the country to name is lit in coral, and a gold ring goes round it when it's too small
    to see. Under it, the cat to find and the answer, given the way the player picks: four names (Pick), typing with
@@ -54,10 +54,13 @@
 .choices button.gold{box-shadow:0 0 0 4px #ECA818}
 .choices button.right{background:var(--sage-green);border-color:#3F7748;color:#fff}
 .typebox{width:100%;position:relative;display:flex;gap:8px}
-/* a search box, not a text box, and no "name" or "country" in sight, so Safari doesn't offer to fill in a contact
-   (it ignores autocomplete="off" when it thinks it's looking at an address form); styled like a plain text box */
-.typebox input::-webkit-search-cancel-button,.typebox input::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
-.typebox input{-webkit-appearance:none;appearance:none;flex:1;min-width:0;font:inherit;font-size:18px;font-weight:600;color:var(--ink);background:var(--hover);border:2px solid var(--ink);border-radius:10px;padding:7px 12px}
+/* The answer box is an editable line of text, not an <input> (2026-12-05): Safari on an iPhone kept offering to fill in
+   a contact above the keyboard whatever the input said (autocomplete="off", type="search", other names and
+   placeholders), and it only fills in inputs. Styled like a plain text box, one line, with its placeholder drawn in. */
+.typebox .box{flex:1;min-width:0;font:inherit;font-size:18px;font-weight:600;line-height:1.3;color:var(--ink);background:var(--hover);border:2px solid var(--ink);border-radius:10px;padding:7px 12px;
+  white-space:nowrap;overflow:hidden;cursor:text;-webkit-user-select:text;user-select:text}
+.typebox .box:focus{outline:2px solid var(--ink);outline-offset:1px}
+.typebox .box:empty::before{content:attr(data-placeholder);color:var(--ink-soft);font-weight:500;pointer-events:none}
 .list{width:100%;max-height:min(34vh,236px);overflow-y:auto;margin:0;padding:4px;list-style:none;background:var(--panel);border:2px solid var(--line);border-radius:10px}
 .list li{padding:5px 10px;border-radius:7px;cursor:pointer;font-weight:600}
 .list li:hover{background:var(--hover)}
@@ -121,7 +124,7 @@ body.typing .list{max-height:var(--list-h,108px)}
     <p class="reveal" id="reveal" aria-live="polite"></p>
     <div class="choices" id="choices" hidden></div>
     <form class="typebox" id="typebox" hidden autocomplete="off">
-      <input id="guess" name="guess" type="search" enterkeyhint="go" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="words" aria-label="Your answer" placeholder="Your guess">
+      <div class="box" id="guess" role="textbox" aria-label="Your answer" data-placeholder="Your guess" contenteditable="plaintext-only" tabindex="0" enterkeyhint="go" inputmode="text" spellcheck="false" autocorrect="off" autocapitalize="words"></div>
       <button type="submit" class="primary" id="goBtn">Go</button>
     </form>
     <ul class="list" id="list" role="listbox" aria-label="Countries" hidden></ul>
@@ -145,8 +148,8 @@ body.typing .list{max-height:var(--list-h,108px)}
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-05.2"></script>
-<script src="../places.js?v=2026-12-05.2"></script>
+<script src="../games.js?v=2026-12-05.3"></script>
+<script src="../places.js?v=2026-12-05.3"></script>
 <script>
 /* ---------- countries and their cats ---------- */
 // NAMES, DEPS and AKA (../places.js, shared with Pawstcards): every place, its name and the other names it answers to.
@@ -707,6 +710,22 @@ function fillList() {
     li.onclick = () => { $("guess").value = nameOf(c); active = 0; fillList(); list.scrollTop = 0; };   // fills the box; Go sends it
     list.append(li);
   });
+}
+// The box reads and sets like an input's value: one line of plain text (a browser without plaintext-only editing gets
+// ordinary editing, and anything pasted is flattened to its text), and Enter sends it as Go does.
+{
+  const box = $("guess");
+  if (box.contentEditable !== "plaintext-only") box.contentEditable = "true";
+  Object.defineProperty(box, "value", {
+    get: () => box.textContent.replace(/\s+/g, " ").replace(/^ /, ""),
+    set: v => {
+      box.textContent = v;
+      if (document.activeElement === box && v) { const r = document.createRange(), sel = getSelection(); r.selectNodeContents(box); r.collapse(false); sel.removeAllRanges(); sel.addRange(r); }
+    }});
+  box.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("typebox").requestSubmit(); } });
+  box.addEventListener("paste", e => { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData.getData("text/plain") || "").replace(/\s+/g, " ")); });
+  // an emptied box can keep a stray line break, which would hide the placeholder
+  box.addEventListener("input", () => { if (!box.textContent.trim() && box.innerHTML) box.innerHTML = ""; });
 }
 $("guess").addEventListener("input", () => { active = $("guess").value.trim() ? 0 : -1; if (style() === "list") { fillList(); $("list").scrollTop = 0; } });
 $("guess").addEventListener("keydown", e => {

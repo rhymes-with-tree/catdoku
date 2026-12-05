@@ -2557,7 +2557,7 @@ const G = (() => {
     document.addEventListener("keydown", e => {
       if (e.ctrlKey || e.metaKey || e.altKey || !o.on() || document.querySelector(".spot") || $("overlay").classList.contains("show")) return;
       const tag = e.target.tagName;
-      if (/^(INPUT|SELECT|TEXTAREA)$/.test(tag)) return;
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(tag) || e.target.isContentEditable) return;
       if (e.key === "Escape") { if (o.escape) o.escape(); k.hide(); return; }
       const dir = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]}[e.key];
       if (dir) {
@@ -3156,7 +3156,7 @@ const G = (() => {
     label(false);
     o.btn.addEventListener("click", () => set(!isOn()));
     document.addEventListener("keydown", e => {
-      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector(".spot") || $("overlay").classList.contains("show") || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector(".spot") || $("overlay").classList.contains("show") || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.isContentEditable) return;
       if (e.key === "f" || e.key === "F") set(!isOn());
       else if (e.key === "Escape" && isOn() && !screenFull()) set(false);
     });
@@ -3287,7 +3287,7 @@ const G = (() => {
     if (o.below && o.below !== true) o.below.after(el);
     else { if (!o.below && getComputedStyle(o.at).position === "static") o.at.style.position = "relative"; o.at.append(el); }
     if (zin) document.addEventListener("keydown", e => {
-      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector(".spot") || $("overlay").classList.contains("show") || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector(".spot") || $("overlay").classList.contains("show") || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.isContentEditable) return;
       const b = e.key === "+" || e.key === "=" ? zin : e.key === "-" || e.key === "_" ? zout : null;
       if (b && !b.disabled) { e.preventDefault(); b.click(); }
     });
