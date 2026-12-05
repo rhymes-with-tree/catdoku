@@ -149,7 +149,9 @@ Beta label and `noindex` line come out.
   new-game skill's port (README section, front-page icon with `tools/make-icons.py`, its Answer setting on the
   Settings page, an interactive walkthrough step, the full test list).
 - [ ] **Lose any words you can lose, site-wide** (the owner, 2026-11-08): the lines under switches and settings,
-  walkthrough and card text, notes and labels.
+  walkthrough and card text, notes and labels. Lines under switches only show where a switch costs a life or the gold paw. Cat Math
+  went first as a sample (2026-12-05: win, restart, hint and moving-down lines); the other shelves once the owner has
+  looked at it.
 - [ ] **Shelves:** a colour-games shelf only if the colour games crowd a shelf (Cat Mat on Curious Cat; Shelf Life,
   Pawlette and Mew Hue on Kitten Play). Cat Spells stays one shelf (the owner's call).
 
