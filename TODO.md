@@ -146,11 +146,10 @@ Beta label and `noindex` line come out.
   rule up front. Already this way: Knock It Off, High Perch, Laser Pointer, Unravel, Open the Door!, Pounce on Three,
   Fair Play, Under the Blanket, Night Light, Day Light. Next: find which other games teach everything up front.
 - [ ] **Zen:** look for more games that could have one (Pounce on Three and Bubbles do).
-- [ ] **Knock It Off past level 20** (the owner's picks, 2026-11-15), one new thing a level: the lazy Susan (its four
-  squares turn a quarter each time the cat steps on it), a spray bottle that watches a row (the cat can't end a move
-  in its line) and a robot vacuum that moves each turn. Still being considered: the tray (it carries what's on it).
-  Not picked: the puddle, laundry basket, sleeping dog, stack of cups, the human coming home. (Ezer as a second cat is
-  under "Waiting on pictures".)
+- [ ] **Knock It Off past level 22** (the owner's picks, 2026-11-15), one new thing a level: a robot vacuum that moves
+  each turn (how it moves was asked of the owner, 2026-12-05). The spray bottle is level 21 and the lazy Susan level
+  22 (2026-12-05). Still being considered: the tray (it carries what's on it). Not picked: the puddle, laundry basket,
+  sleeping dog, stack of cups, the human coming home. (Ezer as a second cat is under "Waiting on pictures".)
 - [ ] **Pawstcards' build work:** more places in batches, until it has as many of Catlas's 245 as have good postcards
   (`tools/pawstcards/NOTES.md`; the owner wants them picked on Fable), the Easy list first; then Easy, Medium and Hard
   trips from Catlas's lists, with Catlas's nearer and look-alike wrong names on Medium and Hard; then the rest of the
