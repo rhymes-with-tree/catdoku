@@ -50,6 +50,14 @@ const TABLE = (() => {
     <path d="M38 33 L38 18 L63 18 L73 24 L61 25 L61 33 Z" fill="#E16A4A" ${INK} stroke-linejoin="round"/>
     <path d="M52 25 C50 30 46 33 44 38" fill="none" stroke="#2A2530" stroke-width="3" stroke-linecap="round"/>
     <g fill="#73A7AE" stroke="#3C8681" stroke-width="1"><circle cx="81" cy="22" r="3"/><circle cx="88" cy="16" r="2.4"/><circle cx="89" cy="27" r="2.4"/><circle cx="94" cy="21" r="1.8"/></g>`;
+  // A robot vacuum (Knock It Off, from level 23): a low grey disc, its bumper and a chevron on top showing the way
+  // it's heading (drawn heading right; the page mirrors it for left), a green light and a side brush.
+  ART.r = `${SHADOW(38)}<path d="M13 58 V68 A37 13 0 0 0 87 68 V58 Z" fill="#5E5866" ${INK} stroke-linejoin="round"/>
+    <path d="M70 69 A37 13 0 0 0 87 58 V68 A37 13 0 0 1 70 79 Z" fill="#2A2530"/>
+    <ellipse cx="50" cy="58" rx="37" ry="13" fill="#A7A39C" ${INK}/><ellipse cx="46" cy="57" rx="22" ry="7" fill="#C9C4BC" stroke="#8E8794" stroke-width="2"/>
+    <path d="M40 53.5 L54 57 L40 60.5" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="74" cy="55" r="3.2" fill="#6AA673" stroke="#2A2530" stroke-width="1.5"/>
+    <g stroke="#2A2530" stroke-width="1.8" stroke-linecap="round"><path d="M86 76 L95 72 M86 76 L94 81 M86 76 L88 85"/></g>`;
   // A roll of paper towel, its loose end flapping out the way it unrolls (u: 0 up, 1 down, 2 left, 3 right).
   function rollArt(u) {
     const PAPER = `fill="#FBFAF4" ${INK}`, CORE = `fill="#C9A27A" stroke="#2A2530" stroke-width="2"`;
@@ -68,7 +76,7 @@ const TABLE = (() => {
   }
   const KINDS = {
     m: "Coffee mug", g: "Glass of water", s: "Succulent", v: "Vase", h: "Phone", y: "Ball of yarn", i: "Pencil",
-    f: "Your food bowl", L: "Lamp", l: "Lemon", b: "Pile of books", c: "Candle", p: "Paper towels", w: "Spray bottle",
+    f: "Your food bowl", L: "Lamp", l: "Lemon", b: "Pile of books", c: "Candle", p: "Paper towels", w: "Spray bottle", r: "Robot vacuum",
   };
   // a thing's drawing without its shadow, for one in the air
   const noShadow = svg => svg.replace(/<ellipse cx="50" cy="84"[^>]*rgba\(70,35,10,\.28\)"\/>/, "");

@@ -19,7 +19,7 @@ const OUT = path.join(__dirname, "..", "tables");
 // ---------- the table format ----------
 // A table is a short string-heavy object: squares are written as two base-36 digits, and things as their
 // letter followed by their square, in order (that order gives each thing its id). A roll of paper towel's
-// direction (the way its loose end points) is `r`.
+// direction (the way its loose end points) is `r`, and the robot vacuum's heading (2 left, 3 right) `a`.
 const sq = c => c.toString(36).padStart(2, "0");
 function pack(t) {
   const off = []; t.on.forEach((v, c) => { if (!v) off.push(c); });
@@ -30,6 +30,7 @@ function pack(t) {
   if (t.tape && t.tape.length) o.t = t.tape.map(sq).join("");
   const roll = t.items.find(it => it.k === "p"); if (roll) o.r = roll.u;
   if (t.susan >= 0) o.z = sq(t.susan);   // the lazy Susan's top-left square
+  const vac = t.items.find(it => it.k === "r"); if (vac) o.a = vac.v;   // the way the robot vacuum is heading
   return o;
 }
 
@@ -49,7 +50,7 @@ function traps(t) {
     const r = E.kioMove(b, {cat: p, items: t.items, fire: 0}, d);
     if (!r || r.moved < 0) continue;
     if (r.broke) { count++; continue; }
-    const f = E.kioClear(r.items, r.fire) ? 0 : E.kioFewest(b, {cat: r.cat, items: E.kioCodes(r.items), fire: r.fire, paper: r.paper, tail: r.tail}, 1500);
+    const vac = E.kioVac(r.items), f = E.kioClear(r.items, r.fire) ? 0 : E.kioFewest(b, {cat: r.cat, items: E.kioCodes(r.items), fire: r.fire, paper: r.paper, tail: r.tail, vac}, vac ? 5000 : 1500);
     if (f === -1) count++;
   }
   return count;
@@ -84,7 +85,7 @@ if (process.argv[2] === "--child") {
 } else {
   const args = process.argv.slice(2), ki = args.indexOf("--keep");
   const keep = ki >= 0 ? +args.splice(ki, 2)[1] : 300;
-  const levels = args.length ? args.map(Number) : Array.from({length: 20}, (_, i) => i + 1);
+  const levels = args.length ? args.map(Number) : Array.from({length: 23}, (_, i) => i + 1);
   fs.mkdirSync(OUT, {recursive: true});
   // hardest first, so the slow levels start early
   const queue = levels.slice().sort((a, b) => b - a);
