@@ -169,7 +169,6 @@ Beta label and `noindex` line come out.
 Not asked for yet; pick one when there's room. New games from the same screenshots are in `IDEAS.md`.
 - **Meowbile: long arms:** rods with arms of different lengths, marked on the rod; a toy counts for weight × distance.
 - **Meowbile: hang them up:** a second mode, a handful of toys of known weight to hang until every rod is level.
-- **Catdoku: two cats** in every row, column and region, still never touching, on bigger grids.
 - **Yarn on a cube:** one strand through every square of a cube's faces, crossing the edges.
 - **Twirl on a 3D object:** ribbons wrapped round a solid shape, sliding off over its edges.
 - **Pawlinko: build as you go:** move the pegs and perches before each drop to steer the toy (the owner liked it: "it
