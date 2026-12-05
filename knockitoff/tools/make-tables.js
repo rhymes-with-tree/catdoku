@@ -38,10 +38,10 @@ function pack(t) {
 function traps(t) {
   const b = E.kioBoard(t), pd = E.kioPushDist(b), pdC = E.kioPushDist(b, b.candleNo);
   b.pd = pd; b.pdC = pdC;
-  const occ = new Set(t.items.map(it => it.c)), seen = new Set([t.cat]), q = [t.cat];
+  const occ = new Set(t.items.map(it => it.c)), seen = new Set([t.cat]), q = [t.cat], spray = E.kioSprayRows(t.W, t.H, t.items);
   for (let h = 0; h < q.length; h++) for (let d = 0; d < 4; d++) {
     const n = b.nxt[q[h] * 4 + d];
-    if (n >= 0 && !seen.has(n) && !occ.has(n) && !b.fixed[n] && !b.tape[n]) { seen.add(n); q.push(n); }
+    if (n >= 0 && !seen.has(n) && !occ.has(n) && !b.fixed[n] && !b.tape[n] && !spray[Math.floor(n / t.W)]) { seen.add(n); q.push(n); }
   }
   let count = 0;
   for (const p of seen) for (let d = 0; d < 4; d++) {
