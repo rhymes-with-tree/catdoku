@@ -152,8 +152,8 @@ Beta label and `noindex` line come out.
   Not picked: the puddle, laundry basket, sleeping dog, stack of cups, the human coming home. (Ezer as a second cat is
   under "Waiting on pictures".)
 - [ ] **Somewhere to go past the top level** in the games most players reach the top of (Pawprints, to 2026-11-23):
-  Cat Mat's 10 (16 → 16), If It Fits' 4 (10 → 10), Toe Beans' 10 and Pawlette's 5. (Fair Play got a 12 × 12 level 7,
-  2026-12-05.)
+  If It Fits' 4 (10 → 10), Toe Beans' 10 and Pawlette's 5. (Fair Play got a 12 × 12 level 7 and Cat Mat a level 11
+  with no spare pots, 2026-12-05.)
 - [ ] **Pawstcards' build work:** more places in batches, until it has as many of Catlas's 245 as have good postcards
   (`tools/pawstcards/NOTES.md`; the owner wants them picked on Fable), the Easy list first; then Easy, Medium and Hard
   trips from Catlas's lists, with Catlas's nearer and look-alike wrong names on Medium and Hard; then the rest of the
