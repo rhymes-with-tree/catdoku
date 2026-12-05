@@ -140,9 +140,6 @@ Beta label and `noindex` line come out.
     to 15. Still to look at: picture baskets (level 27) are nearly impossible for a plain player (0 to 2%, 8% with
     one picture basket), and 14 to 15 is still a jump of about 20 points;
   - Swap-a-Pom: once the owner has played it (under "Your calls").
-- [ ] **One new move a level.** Each early level brings in one new thing, rather than the walkthrough telling every
-  rule up front. Already this way: Knock It Off, High Perch, Laser Pointer, Unravel, Open the Door!, Pounce on Three,
-  Fair Play, Under the Blanket, Night Light, Day Light. Next: find which other games teach everything up front.
 - [ ] **Zen:** look for more games that could have one (Pounce on Three and Bubbles do).
 - [ ] **Knock It Off past level 23** (the owner's picks, 2026-11-15), one new thing a level: the spray bottle is level
   21, the lazy Susan 22 and the robot vacuum 23 (all 2026-12-05). Still being considered: the tray (it carries what's on it). Not picked: the puddle, laundry basket,
