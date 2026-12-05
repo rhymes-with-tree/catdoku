@@ -141,7 +141,6 @@ Beta label and `noindex` line come out.
   - Toy Box: measured 2026-12-05 (README): 22 to 27 reordered easiest first, and the track's drop to 7 moved from 13
     to 15. Still to look at: picture baskets (level 27) are nearly impossible for a plain player (0 to 2%, 8% with
     one picture basket), and 14 to 15 is still a jump of about 20 points;
-  - Pounce on Three, Bubbles, Cat Pile: tuned only at the two ends; check the levels between for jumps and order;
   - Swap-a-Pom: once the owner has played it (under "Your calls").
 - [ ] **One new move a level.** Each early level brings in one new thing, rather than the walkthrough telling every
   rule up front. Already this way: Knock It Off, High Perch, Laser Pointer, Unravel, Open the Door!, Pounce on Three,
