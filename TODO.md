@@ -130,9 +130,6 @@ Beta label and `noindex` line come out.
     Waffle), Knit Pick, Junk Drawer,
     Spelling String, Up a Tree, Catlas, Pawstcards, Cat Burglar, Copycat, Pounce on Three, Swap-a-Pom, Pick of the
     Pile, Kit-Ten, Pawlinko, Boing!, Shelf Life, Pawlette, Mew Hue, Toe Beans, Tangle, Cat Mat, Under the Blanket.
-- [ ] **Make more of today's challenge.** It's the first game in about 8 of 188 visits, though it's the wide tile at
-  the top of the front page. The win card says "Today's challenge: Twirl" while it's still to do (2026-12-04);
-  perhaps a line in a game's menu too, or the streak on the front-page tile.
 - [ ] **Catlas: Safari's AutoFill Contact bar** above the keyboard in Type answers. Already tried (still shows,
   2026-11-02): `autocomplete="off"` on the box and form, a new placeholder and name, `type="search"`. Still to try:
   take the box out of its `<form>`; `autocomplete` set to something Safari doesn't recognise; `readonly` until

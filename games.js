@@ -456,6 +456,15 @@ const G = (() => {
       const badge = document.createElement("span"); badge.className = "dailyBadge"; badge.id = "dailyBadge";
       const set = () => { const done = dailyDoneToday(), k = dailyStreak(); badge.textContent = done ? `Today's challenge: solved!${k > 1 ? ` ${k}-day streak!` : ""}` : current === "pawlette" ? "Today's challenge: can you dye a skein?" : "Today's challenge: can you solve one?"; badge.classList.toggle("done", done); };
       set(); badge.refresh = set; el.append(badge);
+    } else if (current && dslug && !dailyDoneToday() && !BETA.some(g => g[1] === current)) {
+      // on any other game, while today's isn't done, the same place has a link to it (2026-12-05: today's challenge was
+      // the first game in about 8 of 188 visits, and the menu's row is out of sight); a tap counts "Daily link: Twirl"
+      const dg = GAMES.find(g => g[1] === dslug), a = document.createElement("a");
+      a.className = "dailyBadge dailyLink hit44"; a.href = `${base}${dslug}/`;
+      const k = dailyStreak();
+      a.textContent = `Today's challenge: ${dg[0]}${k ? ` (keep your ${k}-day streak)` : ""} →`;
+      a.onclick = e => { e.preventDefault(); send(`Daily link: ${dg[0]}`); setTimeout(() => { location.href = a.href; }, 250); };
+      el.append(a);
     }
   }
 
