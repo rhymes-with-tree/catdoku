@@ -22,7 +22,7 @@ function kioLevels(n) {
 // What each kind of thing does: 0 pushes one square, 1 rolls, 2 must stay on the table, 3 won't budge,
 // 4 the candle (pushes one square, never next to books, and starts a fire when it falls), 5 water (pushes one
 // square, and puts the fire out when it falls), 6 the roll of paper towel (see kioRollPush), 7 the spray bottle
-// (pushes one square; it watches its row, where the cat won't step, so it can only be pushed up or down).
+// (pushes one square; it watches its row and squirts the cat for stepping in, so it can only be pushed up or down).
 // The robot vacuum ("r") won't budge for Fred either, but it moves on its own (see kioVacStep).
 function kioCls(k) { return "mshL".includes(k) ? 0 : "gv".includes(k) ? 5 : "yi".includes(k) ? 1 : k === "f" ? 2 : k === "c" ? 4 : k === "p" ? 6 : k === "w" ? 7 : 3; }
 // The rows a spray bottle watches (a 0/1 array, one per row), from things [{k, c}] or codes (square * 8 + kind).
@@ -119,8 +119,10 @@ function kioVac(items) { const r = items.find(it => it.k === "r"); return r ? {c
 // One step of the cat in direction d, or null if it can't go. s: {cat, items: [{id, k, c}], fire: moves left to put
 // out a fire (0 for none)}. Returns the new cat, items and fire, how many moves the step counts as (3 onto catnip),
 // which thing moved and the squares it passed, whether it fell off, and `why` when the step loses the table
-// ("bowl", "books" or "fire").
-function kioMove(b, s, d) {
+// ("bowl", "books" or "fire"). A step into a row a spray bottle watches is null too, unless `squirt` is set (the
+// game page): then the bottle squirts Fred, who jumps back to where they were, and the move still counts
+// (`squirt` is the square Fred was squirted on). The solver never wants a wasted move, so it leaves `squirt` off.
+function kioMove(b, s, d, squirt = false) {
   const t = b.nxt[s.cat * 4 + d], paper = new Uint8Array(b.W * b.H);
   for (const c of s.paper || []) paper[c] = 1;
   const taped = c => b.tape[c] && !paper[c];   // paper over tape makes it safe to walk on
@@ -163,8 +165,9 @@ function kioMove(b, s, d) {
     res.items = res.items.map(o => b.spin[o.c] >= 0 ? {...o, c: b.spin[o.c]} : o);
     res.cat = b.spin[res.cat]; res.turned = true;
   }
-  // the cat won't step into a row a spray bottle is watching (as it stands after this step)
-  if (kioSprayRows(b.W, b.H, res.items)[Math.floor(res.cat / b.W)]) return null;
+  // a step into a row a spray bottle is watching (as it stands after this step) gets Fred squirted back
+  if (kioSprayRows(b.W, b.H, res.items)[Math.floor(res.cat / b.W)])
+    return squirt ? {cat: s.cat, items: s.items, fire: s.fire, paper: s.paper, tail: s.tail, cost: 1, moved: -1, squirt: t, why: "", broke: false} : null;
   // then the robot vacuum takes its step
   const vac = res.items.find(it => it.k === "r");
   if (vac) {
