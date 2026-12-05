@@ -138,8 +138,9 @@ Beta label and `noindex` line come out.
   difficulty"):
   - L-M-N-O-Pom: the points goals (40 to 260) and speeds are by hand; the simulated player needs a fixed thinking time
     per piece;
-  - Toy Box: a solver checks every level can be won, but the order of 1 to 27 is by hand; a plain player tapping the
-    obvious basket would show whether it gets harder in order (22 to 27 especially);
+  - Toy Box: measured 2026-12-05 (README): 22 to 27 reordered easiest first, and the track's drop to 7 moved from 13
+    to 15. Still to look at: picture baskets (level 27) are nearly impossible for a plain player (0 to 2%, 8% with
+    one picture basket), and 14 to 15 is still a jump of about 20 points;
   - Pounce on Three, Bubbles, Cat Pile: tuned only at the two ends; check the levels between for jumps and order;
   - Swap-a-Pom: once the owner has played it (under "Your calls").
 - [ ] **One new move a level.** Each early level brings in one new thing, rather than the walkthrough telling every
