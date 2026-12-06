@@ -85,7 +85,7 @@ const G = (() => {
   const MODE_PAGES = [
     ["L-M-N-O-Pom Fit", "lmnofit", "Fit the pompoms into the tray to spell words", "#B94588", "words", "blockdoku block puzzle", "2026-12-06"],
     ["Swap-a-Pom", "swapapom", "Swap the pompoms to spell words, with Moonpie for company", "#B94588", "words", "gram jam match 3 three words swap letters scrabble pompoms pom poms moonpie purr", "2026-11-13"],
-    ["Junk Drawer", "junkdrawer", "Connect the fridge magnets in Dottie's junk drawer to spell words", "#E16A4A", "words", "boggle squaredle word grid word hunt find words letter grid", "2026-11-06"],
+    ["Junk Drawer", "junkdrawer", "Connect the pompoms in Dottie's junk drawer to spell words", "#E16A4A", "words", "boggle squaredle word grid word hunt find words letter grid", "2026-11-06"],
   ];
   const rowOf = slug => GAMES.find(g => g[1] === slug) || BETA.find(g => g[1] === slug) || MODE_PAGES.find(g => g[1] === slug);
   // The name a page goes by: a mode's is its game's, with the mode ("L-M-N-O-Pom · Swap") where it says which.
@@ -115,7 +115,15 @@ const G = (() => {
   const $ = id => document.getElementById(id);
   // Fridge Magnets' alphabet magnets (shared with Junk Drawer, styled by .fmag in games.css): pacific blue, each letter
   // lying at its own tilt
-  const MAGNET = {colour: "#73A7AE", tilt: ch => [-9, 6, -4, 10, -7, 3, 8, -5, 0][(ch.toLowerCase().charCodeAt(0) - 97) % 9]};
+  const MAGNET = {colour: "#73A7AE", tilt: ch => [-9, 6, -4, 10, -7, 3, 8, -5, 0][(ch.toLowerCase().charCodeAt(0) - 97) % 9],
+    // one magnet on a canvas, centred at x, y in a square s across, as .fmag draws them: a chunky capital in its colour,
+    // at its letter's tilt, with a soft shadow down and to the right (L-M-N-O-Pom with Pompoms off)
+    draw(c, text, x, y, s, colour) {
+      c.save(); c.translate(x, y); c.rotate(MAGNET.tilt(text) * Math.PI / 180);
+      c.font = `800 ${s * (text.length > 1 ? .62 : .8)}px "Baloo 2", sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillStyle = "rgba(42,37,48,.3)"; c.fillText(text, s * .04, s * .1);
+      c.fillStyle = colour; c.fillText(text, 0, s * .06); c.restore();
+    }};
 
   /* ---------- text size ---------- */
   // On an iPhone or iPad, the text follows the size set in Settings (Display & Brightness, Text Size, and
@@ -342,7 +350,7 @@ const G = (() => {
     setRow.onclick = e => { e.stopPropagation(); const open = setList.hidden; setList.hidden = !open; setRow.setAttribute("aria-expanded", String(open)); if (open) setList.scrollIntoView({block: "nearest"}); };
     setRow.setAttribute("aria-expanded", "false"); setRow.classList.add("more");
     const setList = document.createElement("div"); setList.className = "toggles menuSettings"; setList.id = "menuSettings"; setList.hidden = true;
-    const allSet = document.createElement("a"); allSet.className = "menuItem allSettings"; allSet.setAttribute("role", "menuitem"); allSet.href = `${base || "../"}settings/#${current}`;
+    const allSet = document.createElement("a"); allSet.className = "menuItem allSettings"; allSet.setAttribute("role", "menuitem"); allSet.href = `${base || "../"}settings/#${MODE_OF[current] || current}`;
     allSet.innerHTML = iconSVG("sliders") + '<span class="mtext"><span class="mname">All settings</span><small>Every game\'s, on one page</small></span>';
     setRow.setAttribute("aria-controls", "menuSettings");
     for (const opt of document.querySelectorAll("main .bar .opt")) if (!opt.closest(".card,.overlay")) setList.append(opt);
@@ -1936,7 +1944,7 @@ const G = (() => {
     emoText(opt.querySelector(".swName"), o.label);
     // a switch that can cost the gold paw (paw in SETTINGS) is drawn as the games draw such tools: its name in brick
     // red with a small crossed-out paw (the owner, 2026-11-12), as on the Settings page
-    if ((SETTINGS[CURRENT || SLUG] || []).some(e => e.key === o.key && e.paw)) {
+    if ((SETTINGS[MODE_OF[CURRENT || SLUG] || CURRENT || SLUG] || []).some(e => e.key === o.key && e.paw)) {
       opt.classList.add("costsPaw"); const m = document.createElement("span"); m.className = "pawMark"; m.title = "Costs the gold paw";
       m.setAttribute("aria-hidden", "true"); opt.querySelector(".swName").append(m);
     }
@@ -1962,6 +1970,14 @@ const G = (() => {
     }
     list.append(opt);
     return box;
+  }
+
+  // Pompoms (L-M-N-O-Pom, all four modes): on, the letters are fuzzy pompoms; off (Reduce visual clutter), plain fridge
+  // magnets (the owner, 2026-12-06). One setting for the game, kept in POMS; change(on) redraws.
+  function pomSwitch(change) {
+    const d = {poms: load(POMS).poms !== false};
+    return makeSwitch({id: "pomTgl", label: "Pompoms", line: "Fuzzy pompoms; off, plain fridge magnets", key: "poms", of: d,
+      save: () => { const all = load(POMS); all.poms = d.poms; save(POMS, all); }, change});
   }
 
   // Slower (Apple asks games to offer difficulty accommodations, such as more time to react): a switch, #slowTgl, in an
@@ -2297,6 +2313,7 @@ const G = (() => {
     {id: "notes", name: "Auto Notes", words: ["On", "By game", "Off"], on: 0},
     {id: "sound", name: "Sound", words: ["On", "By game", "Off"], on: 0},
   ];
+  const POMS = "catdoku.lmnopom.prefs.v1";   // {poms}: L-M-N-O-Pom's look, shared by its four modes
   const STORES = {catdoku: "catdoku.v1", atlas: "catdoku.catlas.v1", stash: "catdoku.stash.v4"};
   const storeOf = slug => STORES[slug] || `catdoku.${slug}.v1`;
   const CHECK = ["autoCheck", "Auto check", "Rule breaks turn red as you play", true, {row: "check"}];
@@ -2313,8 +2330,11 @@ const G = (() => {
     scratchthat: [CHECK],
     highperch: [CHECK, NOTES], opendoor: [NOTES], windowledges: [["house", "Building", "Brick, roof and sky round the windows", true, {row: "decor"}], ["sets", "Show sets", "The digits that can make each ledge's total", true, {icon: "sets"}], NOTES],
     toydoku: [GRADE("toy"), CHECK, ["numbers", "Numbers", "Digits in place of toys", false, {icon: "digits", words: ["Show toys", "Show numbers"]}], NOTES],
-    junkdrawer: [["junk", "Junk", "Batteries, keys and coins in the drawer", true, {row: "decor"}],
-      ["autoNotes", "Dim used-up magnets", "Magnets no word left to find needs fade", false, {row: "decor", inv: true}]],
+    // L-M-N-O-Pom's modes have their settings here, with the game (MODE_OF): Pompoms for all four (off, fridge magnets:
+    // the owner, 2026-12-06), and Trace's own two, kept in its page's store
+    lmnopom: [["poms", "Pompoms", "Fuzzy pompoms; off, plain fridge magnets", true, {row: "decor", at: [POMS, "poms"]}],
+      ["junk", "Junk", "Batteries, keys and coins in Trace's drawer", true, {row: "decor", at: ["catdoku.junkdrawer.v1", "settings.junk"]}],
+      ["autoNotes", "Dim used-up letters", "In Trace, letters no word left to find needs fade", false, {row: "decor", inv: true, at: ["catdoku.junkdrawer.v1", "settings.autoNotes"]}]],
     blanket: [["autoCheck", "Auto check", "Slots that don't fit your lumps turn red", true, {row: "check"}],
       ["autoNotes", "Auto Notes 🔢", "A dot on every square the feathers prove has no cat; costs the gold paw", false, {row: "notes", warn: true, paw: true}]],
     stash: [["faces", "Faces", "Each cat's face on its colour dot", true, {row: "decor"}],
@@ -2376,7 +2396,7 @@ const G = (() => {
   }
   const pendingOf = e => { const p = load(PENDING)[e.slug]; return p && e.key in p ? p[e.key] : undefined; };
   // A row's games, and which of its three it's on: what was chosen, unless a game's been changed since (By game).
-  const rowGames = id => GAMES.flatMap(g => (SETTINGS[g[1]] || []).filter(e => e.row === id));   // (Junk Drawer has two in Reduce visual clutter)
+  const rowGames = id => GAMES.flatMap(g => (SETTINGS[g[1]] || []).filter(e => e.row === id));   // (L-M-N-O-Pom has three in Reduce visual clutter)
   function rowMode(id) {
     const r = ROWS.find(x => x.id === id), vals = rowGames(id).map(e => { const p = pendingOf(e); return (p === undefined ? !!readSetting(e) : !!p) !== !!e.inv; });
     const all = vals.every(v => v), none = !vals.some(v => v), m = load(COMFORT)[id];
@@ -2391,6 +2411,7 @@ const G = (() => {
   }
   // a game's own switch changed one of a row's settings: the row goes to By game (the other games keep theirs)
   function byGame(slug, key) {
+    slug = MODE_OF[slug] || slug;
     const e = (SETTINGS[slug] || []).find(x => x.key === key && x.row); if (!e) return;
     const all = load(COMFORT); if (all[e.row] !== 1) { all[e.row] = 1; save(COMFORT, all); }
   }
@@ -2876,7 +2897,7 @@ const G = (() => {
       "Playing from your Home Screen? Add lapcatpuzzles.com to it, then you can delete the old icon."]) {
       const li = document.createElement("li"); li.textContent = t; list.append(li);
     }
-    openCard("What's new", "", [["Open Settings", () => { location.href = `${HOME}settings/#${CURRENT || SLUG}`; }, true], ["Got it", closeCard]], list);
+    openCard("What's new", "", [["Open Settings", () => { location.href = `${HOME}settings/#${MODE_OF[CURRENT || SLUG] || CURRENT || SLUG}`; }, true], ["Got it", closeCard]], list);
   }
   if (!RETURNING) save(NEWS, {seen: Date.now(), firstVisit: true});
   setTimeout(whatsNew, 1500);
@@ -3358,6 +3379,6 @@ const G = (() => {
     }
   }
 
-  return {COFFEE, coffeeLink, sound, ladder, ANOTHER, CHANGE, MAGNET, tally, emoText, radios, pawLost, pieces, GAMES, BETA, MODES, MODE_OF, MODE_PAGES, shownName, GROUPS, SHELF_COLOUR, onShelf, favorites, favStar, matches, $, nav, daily, dailyStreak, dailyDoneToday, dailyWon, dailyLine, load, save, builder, openCard, closeCard, winCard, loseCard, homeBtn, sizeUp, otherSize, levelMenu, note, helpLater, cellAt, hinter, HINT, HINT_MS, gridKeys, nearestThatWay, CURSOR, track, reopen, fullScreen, zoom: zoomer, lives, history: undoList, pad: digitPad, admire, uses, sideways, relabel, icon: iconSVG, guesser, yourTurn, describe, at, listed, andMore, slower, switch: makeSwitch, SETTINGS, ROWS, readSetting, writeSetting, pendingOf, rowMode, setRow, rowGames, meaning, plainText, breakable,
+  return {COFFEE, coffeeLink, sound, ladder, ANOTHER, CHANGE, MAGNET, POMS, poms: () => load(POMS).poms !== false, pomSwitch, tally, emoText, radios, pawLost, pieces, GAMES, BETA, MODES, MODE_OF, MODE_PAGES, shownName, GROUPS, SHELF_COLOUR, onShelf, favorites, favStar, matches, $, nav, daily, dailyStreak, dailyDoneToday, dailyWon, dailyLine, load, save, builder, openCard, closeCard, winCard, loseCard, homeBtn, sizeUp, otherSize, levelMenu, note, helpLater, cellAt, hinter, HINT, HINT_MS, gridKeys, nearestThatWay, CURSOR, track, reopen, fullScreen, zoom: zoomer, lives, history: undoList, pad: digitPad, admire, uses, sideways, relabel, icon: iconSVG, guesser, yourTurn, describe, at, listed, andMore, slower, switch: makeSwitch, SETTINGS, ROWS, readSetting, writeSetting, pendingOf, rowMode, setRow, rowGames, meaning, plainText, breakable,
           setupTimer, freshClock, streak, breakStreak, spotlight, toysOff, saveToys, needToys, numbers, goldPaw, goldPaws, mastered, masterPill, bestName, shareResult, checkClock, finishClock, timeLineEl, showBests, readShare, offerShare, shareCard, sendLink, feedbackCard, feedbackFor, toyPicker, pickLook};
 })();
