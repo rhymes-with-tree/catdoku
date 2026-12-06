@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Warm Spot</title>
+<script src="../move.js?v=2026-12-06.4"></script>
+<meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
+<script>
+// A home-screen app can keep showing an old saved copy of this page. Check for a newer
+// version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
+(function () {
+  var BUILD = "2026-12-06.4"; window.SITE_BUILD = BUILD;
+  fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
+    v = v.trim(); var tried = null;
+    try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
+    if (v && v !== BUILD && tried !== v) { try { sessionStorage.setItem("catdoku.reloadedFor", v); } catch (e) {} location.reload(); }
+  }).catch(function () {});
+})();
+</script>
+
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ECEEE7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1F1C24" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../games.css?v=2026-12-06.4">
+<style>
+/* A bed seen from above, the pillows at the top, as in Bed Hog. You've just got up: the warm spot you left, 2 squares
+   long down from a pillow, glows in the sheet. The cats lie about on the quilt, each shuffling only along its length,
+   and the star cat (on gold) has to shuffle into the warm spot before it cools. */
+.sitter{display:block;height:46px;width:auto;margin-bottom:-2px}
+@media (max-height:760px){.sitter{height:34px}}
+.bed{--W:4;--H:6;position:relative;width:min(var(--board),calc(var(--tall) / var(--aspect,1.6)));margin:0 auto;display:flex;flex-direction:column;
+  user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.headboard{position:relative;aspect-ratio:var(--W) / .8;background:color-mix(in srgb,#ECA818 55%,#F7F8F3);border-radius:22px 22px 0 0;box-shadow:0 0 0 3px #2A2530}
+.pillow{position:absolute;bottom:12%;height:62%;border-radius:40% / 50%;background:#F7F8F3;box-shadow:inset 0 -5px 0 color-mix(in srgb,#ECA818 25%,#F7F8F3),0 2px 0 rgba(42,37,48,.25)}
+.mattress{position:relative;aspect-ratio:var(--W) / var(--H);border-radius:0 0 14px 14px;box-shadow:0 0 0 3px #2A2530;outline:none;
+  background-color:color-mix(in srgb,#73A7AE 70%,#F7F8F3);
+  background-image:linear-gradient(90deg,rgba(247,248,243,.4) 2px,transparent 2px),linear-gradient(rgba(247,248,243,.4) 2px,transparent 2px);
+  background-size:calc(100% / var(--W)) calc(100% / var(--H));background-position:-1px -1px}
+/* daytime (the owner, 2026-12-06: Bed Hog is the bed at night, Warm Spot by day): a gold headboard, a pacific blue quilt and
+   sunlight from the window falling across it in soft bands, under the cats */
+.mattress::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:repeating-linear-gradient(115deg,rgba(255,250,225,.22) 0 14%,transparent 14% 26%)}
+/* the warm spot: a dent in the sheet, glowing gold and coral, the glow fading as it cools; its dashed edge shows over the cats */
+.dent{position:absolute;border-radius:12px;background:#F7F8F3;box-shadow:inset 0 0 0 4px color-mix(in srgb,#7885BA 30%,#F7F8F3)}
+.dent .glow{position:absolute;inset:0;border-radius:12px;background:radial-gradient(ellipse 50% 46% at 50% 50%,#ECA818 0,#E16A4A 50%,color-mix(in srgb,#E16A4A 30%,transparent) 80%,transparent 100%);transition:opacity .4s}
+.dent .heat{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(16px,5vw,26px);pointer-events:none}
+.ring{position:absolute;border-radius:12px;outline:3px dashed #BD5538;outline-offset:-3px;z-index:2;pointer-events:none}
+.bed.cold .ring{outline-color:#4E577D}
+.bed.won .dent .glow{opacity:1 !important}
+/* the warmth left, beside the moves */
+.warm{display:inline-flex;align-items:center;gap:6px;color:var(--ink-soft);font-size:calc(14px*var(--ts))}
+.meter{display:inline-block;width:70px;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#73A7AE,#ECA818,#E16A4A);transition:width .3s}
+/* the cats, each on a blanket coloured by the way it shuffles: coral across, lime along, lavender fast asleep (it never
+   moves), gold the star; little arrows at the ends show the way */
+.cat{position:absolute;touch-action:none;cursor:grab;transition:left .12s ease-out,top .12s ease-out;z-index:1}
+.cat.drag{z-index:3;cursor:grabbing}
+.pad{position:absolute;inset:4px;border-radius:12px;background:var(--c);
+  border:3px solid color-mix(in srgb,var(--c) 55%,#2A2530);box-shadow:0 2px 0 rgba(42,37,48,.2)}
+.cat .pad::before,.cat .pad::after{content:"";position:absolute;width:0;height:0;border:6px solid transparent;opacity:.8}
+.cat.h .pad::before{left:3px;top:50%;margin-top:-6px;border-right-color:#F7F8F3;border-left:0}
+.cat.h .pad::after{right:3px;top:50%;margin-top:-6px;border-left-color:#F7F8F3;border-right:0}
+.cat.v .pad::before{top:3px;left:50%;margin-left:-6px;border-bottom-color:#F7F8F3;border-top:0}
+.cat.v .pad::after{bottom:3px;left:50%;margin-left:-6px;border-top-color:#F7F8F3;border-bottom:0}
+.cat.fixed{cursor:not-allowed}
+.cat .zz{position:absolute;right:7px;top:3px;z-index:2;font-weight:800;font-size:13px;line-height:1;color:#F7F8F3;text-shadow:0 1px 0 #2A2530}
+.cat.star .pad{box-shadow:0 0 0 3px #F7F8F3,0 2px 0 rgba(42,37,48,.2)}
+.cat img{position:absolute;z-index:1;left:50%;top:50%;max-width:none;max-height:none;object-fit:fill;pointer-events:none;filter:drop-shadow(0 1px 1.5px rgba(42,37,48,.35))}
+.bed.plain .cat img{display:none}
+.bed.plain .pad::after,.bed.plain .pad::before{opacity:1}
+.cat.sel .pad{outline:3px solid #F7F8F3;outline-offset:2px}
+.pad.hintcell{position:absolute;z-index:0;border-color:#ECA818;outline:3px solid #ECA818} .tgt.hintcell{position:absolute;z-index:2}
+.bed.won .cat,.bed.done .cat{cursor:default}
+.dot{position:absolute;width:16%;max-width:18px;aspect-ratio:1;border-radius:50%;background:#F7F8F3;box-shadow:0 0 0 2px #2A2530;transform:translate(-50%,-50%);pointer-events:none;opacity:.9;z-index:2}
+.tgt{position:absolute;border-radius:12px;outline:3px dashed #ECA818;outline-offset:-4px;pointer-events:none;z-index:2}
+.kcur{position:absolute;border-radius:6px;pointer-events:none;z-index:4}
+.card img.goldcat{display:block;width:60%;max-width:200px;height:auto;margin:0 auto 10px}
+/* the page itself shows the spot's warmth (the owner, 2026-12-06): a coral tint of the paper while it's hot, fading to a
+   gold one as it cools (--heat, 1 to 0, set in update), then a snap to pacific blue once it's cold, as that's a change of
+   state, not a step along the way */
+body.ws{--hot-tint:color-mix(in srgb,#E16A4A 18%,#ECEEE7);--warm-tint:color-mix(in srgb,#ECA818 20%,#ECEEE7);--cool-tint:color-mix(in srgb,#73A7AE 30%,#ECEEE7);
+  --paper:color-mix(in srgb,var(--hot-tint) calc(var(--heat,1) * 100%),var(--warm-tint));transition:background-color .6s}
+body.ws.cold{--paper:var(--cool-tint);transition:none}
+@media (prefers-color-scheme:dark){body.ws{--hot-tint:color-mix(in srgb,#E16A4A 14%,#1F1C24);--warm-tint:color-mix(in srgb,#ECA818 12%,#1F1C24);--cool-tint:color-mix(in srgb,#73A7AE 20%,#1F1C24)}}
+@media (prefers-reduced-motion:reduce){.cat,.dent .glow,.meter i,body.ws{transition:none}}
+</style>
+</head>
+<body class="ws">
+<main>
+  <header><div class="title"><h1>Warm Spot</h1><img class="sitter" id="sitter" src="../cats/c14-30.webp" alt="A black cat asleep on his back"></div><div class="stripe"></div><p class="tagline">Shuffle the cats along to claim your warm spot before it cools</p></header>
+  <nav class="games" id="games" aria-label="Games"></nav>
+
+  <div class="status"><span id="count"></span><button class="timer" id="timer" hidden></button><span class="msg" id="msg" aria-live="polite"></span></div>
+
+  <div class="bed stage" id="board">
+    <div class="headboard" id="head" aria-hidden="true"></div>
+    <div class="mattress" id="grid" tabindex="0" role="application" aria-label="The bed"></div>
+  </div>
+  <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+
+  <div class="actions">
+    <button id="hintBtn">Hint</button>
+    <button id="undoBtn">Undo</button>
+    <button id="restartBtn">Restart</button>
+    <button id="linkBtn">Share</button>
+    <button id="bestBtn">Best times</button>
+    <button id="helpBtn">How to play</button>
+  </div>
+  <div class="bar">
+    <label>Level <select id="levelSel" aria-label="Level"></select></label>
+    <button id="newBtn" class="primary">New bed</button>
+  </div>
+
+</main>
+
+<script src="../games.js?v=2026-12-06.4"></script>
+<script>
+/* ---------- the bed and its cats (plain functions, also run in a background worker) ---------- */
+// Beds are made lying sideways (the star across, its warm spot at the left end of its row), as Rush Hour's are, and
+// turned when dealt (turn), so the star lies along the bed with the warm spot down from a pillow, where your head was.
+// A bed is written as a string, a character a square, row by row: the cat's shape on its top left square, "#" on the
+// rest of it and "." where the bed's free. Shapes: 1 fast asleep (1 × 1, never moves), 2 and 3 across or along two
+// squares (2 × 1, 1 × 2), 4 and 5 stretched out across or along three (3 × 1, 1 × 3), 7 and 8 the star across or along
+// (2 × 1, 1 × 2). Each cat shuffles only along its length.
+function shapeSize(k) { return [null, [1, 1], [2, 1], [1, 2], [3, 1], [1, 3], null, [2, 1], [1, 2]][k]; }
+// Levels, as made (sideways: W is the bed's length): W, H, cats, fast-asleep cats, and the fewest moves at least and at
+// most. Levels 1 to 5 are made as you play; 6 to 12 take too long to find (seconds to minutes), so they come from BEDS,
+// made ahead of time with makeSeat.
+function levelSpec(n) {
+  const L = [null,
+    [5, 4, 4, 0, 3, 4],
+    [5, 4, 5, 0, 5, 6],
+    [6, 4, 6, 1, 6, 8],
+    [6, 5, 7, 1, 8, 10],
+    [6, 5, 8, 1, 10, 13],
+    [6, 6, 9, 1, 11, 14],
+    [6, 6, 10, 2, 14, 18],
+    [6, 6, 10, 1, 17, 20],
+    [6, 6, 11, 1, 20, 23],
+    [6, 6, 11, 1, 24, 27],
+    [6, 6, 11, 1, 28, 99],
+    [7, 6, 12, 1, 28, 99]][n];
+  if (!L) return null;
+  return {W: L[0], H: L[1], cats: L[2], fixed: L[3], lo: L[4], hi: L[5]};
+}
+// Every bed one move on from s: each cat that can move, everywhere along its length it can shuffle to.
+// cb(next bed, from, to), with the cat's top left square before and after.
+function nextSeats(s, W, H, cb) {
+  const N = W * H, b = new Uint8Array(N);
+  for (let i = 0; i < N; i++) b[i] = s.charCodeAt(i);
+  for (let i = 0; i < N; i++) {
+    const c = b[i]; if (c !== 50 && c !== 51 && c !== 52 && c !== 53 && c !== 55 && c !== 56) continue;
+    const k = c - 48, [w, h] = shapeSize(k), x0 = i % W, y0 = (i - x0) / W, dx = w > 1 ? 1 : 0, len = Math.max(w, h), st = dx || W;
+    for (const dir of [-1, 1]) {
+      for (let m = 1; ; m++) {
+        if (dx) { const lx = dir > 0 ? x0 + len - 1 + m : x0 - m; if (lx < 0 || lx >= W) break; }
+        else { const ly = dir > 0 ? y0 + len - 1 + m : y0 - m; if (ly < 0 || ly >= H) break; }
+        const lead = dir > 0 ? i + (len - 1 + m) * st : i - m * st;
+        if (b[lead] !== 46) break;
+        const t = i + dir * m * st, a = b.slice();
+        for (let j = 0; j < len; j++) a[i + j * st] = 46;
+        for (let j = 0; j < len; j++) a[t + j * st] = j ? 35 : c;
+        cb(String.fromCharCode.apply(null, a), i, t);
+      }
+    }
+  }
+}
+function starAt(s) { const i = s.indexOf("7"); return i >= 0 ? i : s.indexOf("8"); }
+// A new bed for level n, made sideways: the star laid on its warm spot (at the left end of a row), cats laid at random
+// round it, then every bed those cats can be shuffled into, and how few moves each is from one with the star on the
+// spot, counted outwards from all of those. One as far as the level wants is picked at random; one count makes up to three
+// for each level of the same make it's far enough for, kept for later calls. Null to try again.
+function makeSeat(n) {
+  const kept = globalThis.seatsKept || (globalThis.seatsKept = {});
+  if (kept[n] && kept[n].length) return kept[n].pop();
+  const {W, H, cats, fixed} = levelSpec(n), b = Array(W * H).fill(".");
+  const spot = Math.floor(Math.random() * H) * W;
+  b[spot] = "7"; b[spot + 1] = "#";
+  const fits = (k, x, y) => { const [w, h] = shapeSize(k); if (x + w > W || y + h > H) return false; for (let j = 0; j < h; j++) for (let a = 0; a < w; a++) if (b[(y + j) * W + x + a] !== ".") return false; return true; };
+  const lay = k => { for (let t = 0; t < 60; t++) { const x = Math.floor(Math.random() * W), y = Math.floor(Math.random() * H); if (fits(k, x, y)) { const [w, h] = shapeSize(k); for (let j = 0; j < h; j++) for (let a = 0; a < w; a++) b[(y + j) * W + x + a] = a || j ? "#" : String(k); return true; } } return false; };
+  for (let f = 0; f < fixed; f++) if (!lay(1)) return null;
+  const bag = [2, 2, 3, 3, 3, 4, 5, 5];
+  for (let c = 0; c < cats; c++) if (!lay(bag[Math.floor(Math.random() * bag.length)])) break;
+  const goal = b.join(""), id = new Map([[goal, 0]]), seats = [goal], links = [];
+  for (let t = 0; t < seats.length; t++) {
+    if (seats.length > 200000) return null;
+    const nb = [];
+    nextSeats(seats[t], W, H, q => { let j = id.get(q); if (j === undefined) { j = seats.length; id.set(q, j); seats.push(q); } nb.push(j); });
+    links.push(nb);
+  }
+  const dist = new Int16Array(seats.length).fill(-1), layer = [];
+  seats.forEach((s, i) => { if (starAt(s) === spot) { dist[i] = 0; layer.push(i); } });
+  let far = 0;
+  for (let h = 0; h < layer.length; h++) { const i = layer[h]; for (const j of links[i]) if (dist[j] < 0) { dist[j] = dist[i] + 1; if (dist[j] > far) far = dist[j]; layer.push(j); } }
+  const same = JSON.stringify([W, H, cats, fixed]);
+  for (let m = 1; levelSpec(m); m++) {
+    const L = levelSpec(m);
+    if (JSON.stringify([L.W, L.H, L.cats, L.fixed]) !== same || far < L.lo || (m !== n && (kept[m] || []).length >= 3)) continue;
+    const want = Math.min(far, L.hi), pick = [];
+    dist.forEach((d, i) => { if (d === want) pick.push(i); });
+    const list = kept[m] || (kept[m] = []);
+    for (let k = 0; k < 3 && pick.length; k++) list.push({W, H, spot, seat: seats[pick.splice(Math.floor(Math.random() * pick.length), 1)[0]], par: want});
+  }
+  return kept[n] && kept[n].length ? kept[n].pop() : null;
+}
+// A bed made sideways, turned to lie along: rows become columns, so cats across lie along and the other way round.
+function turn(p) {
+  const {W, H} = p, swap = {"2": "3", "3": "2", "4": "5", "5": "4", "7": "8"}, b = Array(W * H).fill(".");
+  for (let i = 0; i < W * H; i++) { const x = i % W, y = (i - x) / W, c = p.seat[i]; b[x * H + y] = swap[c] || c; }
+  const sx = p.spot % W, sy = (p.spot - sx) / W;
+  return {W: H, H: W, spot: sx * H + sy, seat: b.join(""), par: p.par};
+}
+// The fewest moves from a bed to the star on its spot, searching outwards: {par, path: [[from, to]…]}, or null.
+function solveSeat(o) {
+  const {seat, W, H, spot} = o;
+  if (starAt(seat) === spot) return {par: 0, path: []};
+  const came = new Map([[seat, null]]);
+  let layer = [seat], found = null;
+  while (layer.length && !found) {
+    const next = [];
+    for (const s of layer) {
+      nextSeats(s, W, H, (q, f, t) => { if (found || came.has(q)) return; came.set(q, [s, f, t]); if (starAt(q) === spot) found = q; else next.push(q); });
+      if (found || came.size > 400000) break;
+    }
+    layer = next;
+  }
+  if (!found) return null;
+  const path = []; let at = found;
+  while (came.get(at)) { const [p, f, t] = came.get(at); path.push([f, t]); at = p; }
+  return {par: path.length, path: path.reverse()};
+}
+function hintPlan(o) { return {r: solveSeat(o)}; }
+function madeSeat(n) { const p = makeSeat(n); return p && turn(p); }
+
+// Beds for levels 6 to 12, made ahead of time (lying sideways, as makeSeat makes them): [spot, bed, fewest moves].
+const BEDS = {"6":[[30,"33....##5.3.2##.#.51#4###4##.3#.7#.#",12],[30,"..13.....#2#4##33...5##.2##2#3..#7##",13],[30,"5.....#.33..#.##2#4##3...31#33.#7###",12],[24,"14##53..3.##..#.#52#3..#.3#7##.#....",11],[12,".12#3533..####57##2##3.3..##.#......",12],[6,"..13..355#7####..33##.3##4###3.....#",11],[12,".4##3.3..5#.#..#7#12##.5.34###.#2#.#",14],[6,"352#.3##.7##.#5.....#5..2###3.4####1",11],[18,"32#.2##.2#3.4##.#...37#1..#3..4###..",13],[30,".....33.52###.#32#2###...32#...#7#.1",13],[0,"337#5.##3.#.5.#.#.#.5...#.#..12##...",11],[6,"35..2###.7#3.#55.#..##..2###3.4##.#1",11],[24,"...2#...34##1.#353.2####.37##3.#...#",12],[30,"4##.3...33#52###.#352#.###1....#7#..",14],[12,"4##33..3.##..#57#3.1#..#..#2#34##..#",13],[0,".37#35.#.3##2#3#5#5.#.#.#..3#1#..#..",11],[24,"4##.55.4####52#.###331..###.7#2#....",14],[0,"57#5..#..#2##..#..2#53...1##2#..#4##",12],[0,"557#..##3..5###1.#.35.5#.##.#32##.##",11],[12,"32#333#.3###..#.7#4##1..4##.......2#",14],[12,"4##3.3.3.#3#.#7##3.15..#..#.2#..#4##",13],[24,"2#335...###332#.###.31....#.7#.4##..",12],[24,"..532#.1##3.2##.#.3..3.5#7##3#....##",14],[18,"3..5..#2##3..33##..##.7#331...##2#..",14],[0,"557#5.##3.#5###1##.35..#.##..32##..#",11],[0,".37#35.#.3##2#3#5#5.#3#.#..##1#.....",11],[18,"1..32#.2##..3....5#57#3#.#2###.#.4##",13],[12,"2#.5..2#.#..33.#7###2#3.31..#.#.4##.",12],[30,"2#35...5##...#5#.1.##.5333#.####7##.",12],[30,".4##33..3.##1.#.35..55##.3##.#.###7#",11],[0,"3537#.###....#35312####....#...2#.2#",11],[24,"354##.##.3553#.####.5.##..#37#.1##..",14],[18,"..4##.4##3.....#2#.3.7#5.#.33#12####",12],[30,"4##533..3###1.##35..5.##.3#..#.##.7#",11],[18,"32#.2##2#.3.4##.#...37#1..#3..4###..",13],[24,".15..3..#.3#2##3#....#..337#..##2#2#",12],[0,"557#3.##2##.##52#.2##3...3##.1.#....",13],[0,".37#35.#3.##2##35#5..##.#..3#1#..#..",11],[18,"1..32#2#.#......35357#####2#.#.#4##.",13],[24,".1......53..2###....#.33337#####2#2#",12]],"7":[[6,"133..1.##7#.2#33..2###..34##33#...##",14],[6,".1.3..3..#7##.4##.34##55#12###2#2###",14],[24,"...1..12#.332#2###2#33...3##7#.#.2#.",14],[30,"4##.3..33.#1.##2#132#3..#3.#.3.#7#.#",14],[18,".32#..3#2#.1#4##....357#1.##33.2####",17],[18,"4##3.....#.5.54###.#.7##1#3..12##2#.",15],[12,"..11..2#.3..3..#7##33..33##2###2#.2#",15],[24,"...1..12#...2#2#332#33##.3##7#.#.2#.",14],[6,"1.2#33337#####5...2##3....##2#.4##.1",14],[18,"5.4##.#.32#3#1#.1#3..57##2##..4###..",15],[0,"537#.5##.3.##2##.#..332#2###...112#.",17],[0,"..37#5..#.3#12#3##...#2#33.4####1.2#",15],[0,"537#3.##..#1#.532#2###...1#...4##...",16],[6,"..32#5..#7##12#33#.3.##.1#.4##.2#4##",15],[0,"..337#.3##35.#2###2#32##1.#.3.....#1",14],[6,"...1..5.37#.#.#333#2####.3.2#3.#2#1#",18],[6,"...1..5.37#.#.#3.3#2##3#.32##3.#2#1#",18],[30,".1.2#1..532#2###..55#.3.##2##3##7#.#",14],[18,"332#..##2#.14##5....3#7#1.##33.2#.##",17],[6,"53..13##7#.##2#33....##1..34##2##...",18],[0,"..357#2###2#52##31#4###3#1.3.#...#..",16],[30,".4##3...3.#1.3#2#1.#2#.333.3.###.#7#",14],[12,"1.3..3..#1.#5.37#.#3#2#3##2#3#.2#.#.",16],[6,"12#.33337#####5...2##3....##2#.4##.1",14],[24,"4##...32#2#.#.33.12###3..37##..#.1..",14],[6,".3..1.5#7#33#2#3###.3#.1..#4##..2#..",18],[30,"...52#..1#53.13###2##.#3334#####7#..",14],[18,"2#2#...2#33.1..##5.5.7##3#3..####2#1",18],[18,"...32#4###...31.355#7####1...##4##2#",14],[24,"...52#..1#3.2#3##.3.#.35#37###.#2#1#",17],[12,"2#3...3.#2#.#7#.3.15..#5.#4###.#..1#",14],[0,"53.7#5##.3.##2##.#..332#2###...112#.",17],[12,"2#3...3.#.2##7#.3515..##.#4###.#..1.",14],[0,"537#3.##.3#1#.5#2#2##....1#...4##...",16],[6,".1.3..3..#7##..4##34##55#12###2#2###",14],[0,".37#...#.1...332#31##2##34##33#...##",15],[6,"..31....#7#....3.352##3##32##3##2#1#",18],[12,"..11..2#.3..3..#7##33..33##2###2#2#.",15],[12,"1.3..3..#1.#5.3.7##3#2#3##2#3#..2##.",16],[18,"..2#1..4##3..313#.3#3#7##3#..3.#.2##",14]],"8":[[12,".....3..13.#333#7####2#.332#3.##..#.",18],[24,"2#4##34##.5#5...#3#32#####3.7#1.#...",17],[6,"1..2#3.37#3#.#..#..2#533..3###..##2#",18],[12,"...52#3.1#..#..#7#..32#33.#2###2#.2#",20],[12,".53.2#.##.2#5#7#53#..3###2###1..4##.",20],[6,".34##.5#37#3#.#..##2#5.3...#3#12###.",19],[24,"5334#####5.1#.3#..2###...37#3..#2##.",18],[6,".1......357#2###3.32###3#4##3#4##.#.",20],[6,".5..2#.#7#.5.#.33#52#####.32#1#.#2#.",17],[24,"2#3.5.31#.#.#2#.#3..32##..#7#3.4##.#",17],[12,"..51..3.#...#.#7#552#3.##3.#.###.4##",19],[12,"554##.##..1.##537#2###.5..#3.#2#.#.#",18],[6,".5..2#5#7#.5##.33##2####..32#1..#2#.",17],[6,".32#13.#7#3#..35#.2###.3..3#.#2##...",17],[12,"......3313..##3#7#.3#.2#3#2#33#...##",18],[12,"4##.353...###.37##2##...32#1..#...2#",19],[6,".32#13.#.7##..3...2##5.3..3#3#2####.",17],[6,"2#53..5.##7##.#2#5#52#.#.#...#1#..2#",17],[24,"...2#..2#2#.2#2#335.13###..#7##..4##",17],[12,"13.32#.#.#..3.7#35#.5.##2##..#2##4##",20],[18,".....15.2#33#33.#####7#34##3.#2#.#..",20],[18,"2#.5.3..1#.#...#33557#####3.2####4##",18],[12,"554##.##.31.##5#7#2##3.5..##.#...2##",18],[24,"5.2#5.#4###.#52##..#...1.#.37#4###..",19],[12,"...52#3.1#..#..#7#3..2#3#.32##2##2#.",20],[18,"5....3#2#33##2###3..37##.1#..34##..#",17],[18,"2#3...5.#4###2#5.1#..#7#...#.32#2#.#",17],[12,"4##3..5..#2##.3.7##.#.1.4##2#34##2##",20],[6,".32#13.#7#.#..35.32###.#..3#3.2##.#.",17],[18,"...4##12#3.5.33#.#.##7##.32#3..#..#.",20],[18,"2#2#..4##3..3.3#2##.#7#51...3#.4####",17],[24,"2#3.5..1#.#.32#.#3#.32##..#7#3.4##.#",17],[18,"....31532##3##3..##.#7#.4##3.3.2##.#",20],[18,".....3.2#33#52###3#.37###1#..3.4##.#",17],[18,"..32#...#4##52#5.1#..#7##..#.32#2#.#",17],[6,"2#3....3#7#15#2#33#2#.###..32#...#..",20],[30,"5152#.#.#3..#.##2#2#2#.5.3.2##.#7#.#",20],[18,"4##3..12##...33....##7#5.32#3#.#..##",20],[24,"5332#.###3.1#2##3.2#3.#3..#7##......",20],[18,"5...31#32##3##3..#..#37#4###.3...2##",20]],"9":[[24,"...1....3.332##3##.3.#2#3#7#33#2#.##",20],[24,".3.2#13#....#4##332#33##..##7#.2#2#.",21],[18,"..332#2###3.52#3#.#7##33#.2###.1....",20],[18,".4##.3.13..#33#.2###7#3..2#3#....#2#",21],[6,"..12#...37#32##3.#4###3.3..3#.#..#2#",21],[18,"4##...552#3.##..#.##337#2###.....1..",20],[24,"...1....3.332##3##33.#2###7#33.2#.##",20],[18,"......2#2#.34##31#5..#7##.3...#.#4##",23],[18,"..332#2###3352#3###7##3.#.2##..1....",20],[24,"33.2#1##....4##3332#3###..#7#..2#2#.",21],[0,"5..37##3.#51##2##.4##.#...34##..#4##",21],[18,"...32#4###.33.52###.#.7#2##.134##..#",22],[6,"332#2###.7#.2#.3.5.2##.#2#3..#1.#4##",23],[18,"..5...2##3...3##2#3#7#.3#2#31#...#2#",21],[24,"332#2###5.2#2##..53.#.1##7#3.#.2##..",21],[18,".....32#.2##4##31.5..#7##.3...#.#4##",23],[12,"..31332##.##..337#2###.3.32#.#.#..2#",22],[18,".....32#2#.#4##31.5..#7##.3...#.#4##",23],[18,"4##.3.552##.##....##337#2###.....1..",20],[6,".32#2#.#7#..32#3.5#2##.#2#3..#1.#4##",23],[6,"332#2###37#52##..#2#.3.#...#2#14##..",23],[12,"32#5..#..#3.37###.#.32#52##..#12#2##",21],[12,"2#53...3##...##7#..3..3.3#2##.#14##.",21],[6,"33...5##7#3#3..3###2##....34##..#.1.",20],[12,"..34##2##..3337#.###35.531##.##2##.#",21],[18,"..4##3.13..#33#.2###7#3..2#3#....#2#",21],[24,"332#2###532#2###....#.1537#..##.2#.#",21],[18,"...32#4###..3.52#3#.#7##2##.13..4###",22],[6,"..12#...37#32##33#4####.3..3..#..#2#",21],[18,"4##.5.552##.##..#.##337#2###.3.1.2##",20],[18,"54##..#52#3.##..#..#.37#2#3#....#1..",20],[12,"32#5..#..#3537#####.32##2##...12#2#.",21],[24,"52#3..#3.#1.##4##3.2#3.#...#7#2#2#..",20],[6,"3312#3##7#.#2#33....##2#.4##3..4###.",22],[24,"...1......332#33##33##2###7#33.2#.##",20],[18,"...13.52#3#.#3.#2###.7#3333..####.2#",21],[12,"...1332#3.##..#37#2#3#.3.3#2##.#2#..",22],[18,"4##.5.552##.##..#.##337#2###.3.12#.#",20],[18,"..332#2###3.52#3#.#7##3.#.2##3.1...#",20],[24,".2#.......3512#.##.34###.#337#2###..",20]],"10":[[6,"....13.357##.##32#2###..32#2#.#2#4##",26],[18,"...2#.32#3..#53#2#.##7#51#3..#2##2##",26],[12,"3532#3###3.#5#.#7##4##3.#4###...4##1",24],[6,".12#...37#.3.#.2##2#532#3.##2##.#4##",27],[6,".2#2#...57#...#4##2##.1532#3.##2##.#",27],[18,"3...2##2#3...53#2#.##7#51#3..#2##2##",26],[24,".3.4##.#.32#12##33..2###..37#32##..#",25],[12,".532#33##3.###.#7#54##3.#4###.#.4##1",24],[24,".3.4##.#.32#12##33.2#.##..37#32##..#",25],[6,".1..2#.37#.3.#52##2##32#3.##2##.4##.",27],[6,".12#...37#.3.#2#.#2#532#3.##2##.#4##",27],[12,"532#3.##.3#.#7##312#33#...##...2#2#.",27],[18,"....2#32#3..#53#2#.##7#51#3..#2##2##",26]],"11":[[18,"33.4####2#3.3.3.#5#.#7##.1.3.#4###..",28],[18,"2#4##3314####.2#2#..57#32##..#..#4##",31],[12,"3.4##3#.2#.#3..57##.3#2#2###3..12##.",34],[24,"..2#3.2#2##.5..32##33#.3###7##2#...1",29],[12,"34##.3#..2##3..57##.3#2#2###3..12##.",34],[12,".3..2#3#4##.#37#33.#2###2#.3..12##..",29],[12,"33..2###.4##.37#33.#2###.2#3..12##..",29],[24,"..2#3.2#2##.5..32##3.#.3##37##2##..1",29],[18,"33.4####2#3.3.3.#.#.#7#5.1.3.#4###.#",28],[18,"2#4##5534#####13.##.3#7#3.#.3.#.2##.",34],[24,".2#.3.2#2##.5..32##3.#.3##37##2##..1",29],[18,"2#4##5534#####1..##.337#3.##3.#.2##.",34],[18,"2#4##55.4####.1..##.337#33##3.##2##.",34],[18,"2#4##3.14###3.2#2##.57#32##..#..#4##",31],[12,"33..2###4##3.37#.#.#2#3.2#.3#.12##..",29],[12,"3.4##3#2#..#3..57##.3#2#2###3..12##.",34],[18,"3..4###32#3..#3.#.3.#7#5#1.3.#4###.#",28]],"12":[[14,"..5.2#5..#...#..#7#5#.4##3#.13.3##..#.#4##",33],[35,"2#332#.5.##32##12##5.#.4###...3..#...#.7#.",30],[14,".354##..##...3..#7#3#..2#3#.12#3#2#.2##4##",30],[21,"..32#..5.#4##.#2#33..#..##7#1..32#34###2##",28],[35,"2#332#...##32#.12##5.5.4###.#.3..#.#.#..7#",30],[28,".1..3352#2####332#2####52#....#.7#.2##....",31],[14,"..5..2#..#..5...#7##5.4##3##13.3#.#.#.#4##",33],[14,"..5.2#...#..55..#7###.4##3##13.3#...#.#4##",33],[21,"..32#..5.#34###2##3..#..3#7#1..#2#34##2#.#",28],[28,".1..3..2#2##..2#5.2#.33#2#.5###7#3#..2#.##",31],[35,"2#33.2#..##32#.12##5.5.4###.#.3..#.#.#..7#",30],[21,"..32#..5.#34###2##3..#..3#7#1..#2#3.4##2##",28],[14,".35.4##.##...3..#7#3#.2#33#.12###2#.2#.4##",30],[28,".1..3..2#2##....2#2#53352#3####7###2##....",31],[14,".35.4##.##...3..#7#3#.2#.3#.12#3#2#.2##4##",30]]};
+
+/* ---------- game state ---------- */
+// game: {level, W, H (across, along), spot (the warm spot's top square), par, warm (moves before it's cold), cats
+//   ([shape, top left square, picture] each), start (as dealt), history (each {c, f, t}, or {cats} for a Restart), won,
+//   cold, hinted, restarted, clock…}
+const STORE = "catdoku.warmspot.v1", $ = G.$;
+// The cats, seen from above and laid lengthwise (Sunbeams' SLEEPERS, as in Bed Hog): [file, length ÷ width, size].
+const SLEEPERS = [
+  ["c14-36", 1.1, 1], ["c16-5", 1.11, 2], ["c14-34", 1.14, 1], ["c15-6", 1.17, 3], ["c14-35", 1.19, 1], ["c15-5", 1.28, 3],
+  ["c16-3", 1.31, 2], ["c16-4", 1.44, 2], ["c15-4", 1.64, 3], ["c15-2", 1.65, 3], ["c14-33", 1.86, 1], ["c14-29", 1.87, 1],
+  ["c16-2", 1.92, 2], ["c14-28", 2.1, 1], ["c14-31", 2.11, 1], ["c14-32", 2.27, 1], ["c15-3", 2.55, 3],
+  ["c15-36", 2.96, 3], ["c16-16", 3.0, 2], ["c16-14", 3.36, 2], ["c15-33", 3.72, 3], ["c15-32", 3.78, 3], ["c15-35", 3.78, 3],
+  ["c16-13", 3.82, 2], ["c16-15", 3.93, 2], ["c14-53", 4.12, 1], ["c16-1", 4.2, 2], ["c14-52", 4.29, 1], ["c15-37", 4.33, 3],
+  ["c14-55", 4.57, 1], ["c14-59", 4.62, 1], ["c14-57", 4.67, 1], ["c15-1", 5.06, 3], ["c14-58", 5.32, 1], ["c15-34", 5.38, 3]];
+// The star: Smudge, a black cat on his back (c14-30), for now: Ezer takes over once his pictures are in (ARTWORK.md).
+const STAR = ["c14-30", 2.11, 1];
+const PICS = [...SLEEPERS.map(c => c[0]), STAR[0]];
+const ratioOf = pic => (pic === STAR[0] ? STAR : SLEEPERS.find(c => c[0] === pic) || STAR)[1];
+// A cat's room, in squares: the picture's length and width once fitted, stretched at most 12%.
+function fitOf(k, ratio) {
+  const [w, h] = shapeSize(k), pad = Math.min(w, h) * .06, L = Math.max(w, h) - 2 * pad, T = Math.min(w, h) - 2 * pad, want = L / T;
+  const rr = Math.min(Math.max(want, ratio / 1.12), ratio * 1.12), cw = Math.min(L, T * rr);
+  return {w, h, want, cw, ch: cw / rr};
+}
+const COLOUR = [null, "#8D78AD", "#E16A4A", "#B3B94B", "#E16A4A", "#B3B94B", null, "#ECA818", "#ECA818"];
+const KIND = [null, "a cat fast asleep", "a cat across two squares", "a cat along two squares", "a stretched-out cat across three squares",
+  "a stretched-out cat along three squares", null, "Smudge", "Smudge"];
+const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
+let state = G.load(STORE);
+let settings = Object.assign({level: 1, seen: false, cats: true}, state.settings);
+let game = state.game || null, busy = false, hinting = false;
+G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.cold);
+const save = () => G.save(STORE, {settings, game});
+const playing = () => game && !game.won && !game.done && !busy && !$("overlay").classList.contains("show");
+const MAX_LEVEL = 12;
+// Moves before the spot's cold: par and half as many again, at least 3 more.
+const warmthOf = par => par + Math.max(3, Math.ceil(par / 2));
+const levelName = n => { const s = levelSpec(n); return `${n} · ${s.H} × ${s.W}`; };
+const build = G.builder([shapeSize, levelSpec, nextSeats, starAt, makeSeat, turn, madeSeat], "madeSeat");
+const hintWork = G.builder([shapeSize, nextSeats, starAt, solveSeat, hintPlan], "hintPlan");
+// A bed for level n: from BEDS (never the same one twice running, while there are others), or made in the background.
+function bedFor(n) {
+  const list = BEDS[n];
+  if (!list) return build.take(n);
+  const used = settings.used || (settings.used = {}), was = used[n] || [];
+  let free = list.map((_, i) => i).filter(i => !was.includes(i));
+  if (!free.length) free = list.map((_, i) => i).filter(i => i !== was[was.length - 1]);
+  const i = free[Math.floor(Math.random() * free.length)];
+  used[n] = free.length > 1 ? [...was, i] : [i];
+  const [spot, seat, par] = list[i], {W, H} = levelSpec(n);
+  return Promise.resolve(turn({W, H, spot, seat, par}));
+}
+const prefetch = n => { if (!BEDS[n]) build.prefetch(n); };
+
+/* ---------- the bed, from the cats ---------- */
+function bedOf(cats, W, H) {
+  const b = Array(W * H).fill(".");
+  for (const [k, at] of cats) { const [w, h] = shapeSize(k), x = at % W, y = (at - x) / W; for (let j = 0; j < h; j++) for (let a = 0; a < w; a++) b[(y + j) * W + x + a] = a || j ? "#" : String(k); }
+  return b.join("");
+}
+const bed = () => bedOf(game.cats, game.W, game.H);
+const starOn = () => game.cats.some(([k, at]) => k >= 7 && at === game.spot);
+function cellsAt(k, at, W) { const [w, h] = shapeSize(k), x = at % W, y = (at - x) / W, o = []; for (let j = 0; j < h; j++) for (let a = 0; a < w; a++) o.push((y + j) * W + x + a); return o; }
+// Everywhere cat c can shuffle to along its length, without the others moving (its top left squares, not where it is).
+function reachOf(c) {
+  const {W, H} = game, [k, at] = game.cats[c]; if (k === 1) return [];
+  const [w, h] = shapeSize(k), b = bed().split(""), out = [];
+  for (const i of cellsAt(k, at, W)) b[i] = ".";
+  const free = (x, y) => { if (x < 0 || y < 0 || x + w > W || y + h > H) return false; for (let j = 0; j < h; j++) for (let a = 0; a < w; a++) if (b[(y + j) * W + x + a] !== ".") return false; return true; };
+  const dx = w > 1 ? 1 : 0, dy = h > 1 ? 1 : 0, x0 = at % W, y0 = (at - x0) / W;
+  for (const s of [-1, 1]) for (let m = 1; free(x0 + s * m * dx, y0 + s * m * dy); m++) out.push((y0 + s * m * dy) * W + x0 + s * m * dx);
+  return out;
+}
+// Moves made, as in Bed Hog: sliding the same cat again straight after counts as the same move. A Restart starts over.
+function movesMade() {
+  let n = 0, last = -1;
+  for (const h of game.history) { if (h.cats) { n = 0; last = -1; } else if (h.c !== last) { n++; last = h.c; } }
+  return n;
+}
+
+/* ---------- drawing ---------- */
+let els = [], sel = -1, carry = null;
+function draw() {
+  queueMicrotask(say);
+  const {W, H} = game, board = $("board"), grid = $("grid"), head = $("head");
+  board.style.setProperty("--W", W); board.style.setProperty("--H", H);
+  board.style.setProperty("--aspect", (H + .8) / W + .02);
+  board.classList.toggle("won", !!game.won); board.classList.toggle("cold", !!game.cold); board.classList.toggle("done", !!game.done);
+  board.classList.toggle("plain", !settings.cats);
+  head.innerHTML = "";
+  const half = Math.ceil(W / 2);
+  for (const [x0, n] of [[0, half], [half, W - half]]) { const p = document.createElement("div"); p.className = "pillow"; p.style.left = (x0 + .12) / W * 100 + "%"; p.style.width = (n - .24) / W * 100 + "%"; head.append(p); }
+  grid.innerHTML = "";
+  const sx = game.spot % W, sy = Math.floor(game.spot / W);
+  const sp = document.createElement("div"); sp.className = "dent"; sp.innerHTML = `<div class="glow"></div><div class="heat" aria-hidden="true">♨</div>`;
+  place(sp, sx, sy, 1, 2); grid.append(sp);
+  const ring = document.createElement("div"); ring.className = "ring"; place(ring, sx, sy, 1, 2); grid.append(ring);
+  els = game.cats.map(([k, , pic], c) => {
+    const [w, h] = shapeSize(k), e = document.createElement("div");
+    e.className = "cat " + (k === 1 ? "fixed" : h > w ? "v" : "h") + (k >= 7 ? " star" : ""); e.dataset.c = c;
+    e.style.setProperty("--c", COLOUR[k]);
+    const pad = document.createElement("div"); pad.className = "pad";
+    const im = new Image(); im.src = catSrc(pic); im.alt = ""; im.draggable = false; e.append(pad, im);
+    if (k === 1) { const z = document.createElement("span"); z.className = "zz"; z.textContent = "z"; z.setAttribute("aria-hidden", "true"); e.append(z); }
+    const f = fitOf(k, ratioOf(pic)), flip = (c * 7 + game.start[c][1] * 3) % 4;
+    Object.assign(im.style, {width: f.cw / w * 100 + "%", height: f.ch / h * 100 + "%"});
+    im.style.transform = `translate(-50%,-50%) rotate(${h > w ? 90 : 0}deg) scale(${flip & 1 ? -1 : 1},${k >= 7 ? 1 : flip & 2 ? -1 : 1})`;
+    grid.append(e); return e;
+  });
+  placeAll(); update();
+}
+function place(el, x, y, w, h) { const {W, H} = game; Object.assign(el.style, {left: x / W * 100 + "%", top: y / H * 100 + "%", width: w / W * 100 + "%", height: h / H * 100 + "%"}); }
+function placeCat(c, at) { const [k] = game.cats[c], [w, h] = shapeSize(k), W = game.W; place(els[c], at % W, Math.floor(at / W), w, h); }
+function placeAll() { game.cats.forEach(([, at], c) => placeCat(c, drag && drag.c === c ? drag.cur : at)); marks(); }
+function marks() {
+  const grid = $("grid"), W = game.W;
+  grid.querySelectorAll(".dot, .tgt, .kcur").forEach(x => x.remove());
+  els.forEach((e, c) => { e.classList.toggle("sel", c === sel || (carry && carry.c === c)); e.firstChild.classList.remove("hintcell"); });
+  if (sel >= 0 && playing()) for (const p of reachOf(sel)) {
+    const [w, h] = shapeSize(game.cats[sel][0]), d = document.createElement("div"); d.className = "dot";
+    d.style.left = (p % W + w / 2) / W * 100 + "%"; d.style.top = (Math.floor(p / W) + h / 2) / game.H * 100 + "%"; grid.append(d);
+  }
+  const m = hints.current();
+  if (m) {
+    const c = game.cats.findIndex(([, at]) => at === m.f); if (els[c]) els[c].firstChild.classList.add("hintcell");
+    if (m.t != null && c >= 0) { const [w, h] = shapeSize(game.cats[c][0]), t = document.createElement("div"); t.className = "tgt hintcell"; place(t, m.t % W, Math.floor(m.t / W), w, h); grid.append(t); }
+  }
+  const i = keys ? keys.at() : -1;
+  if (i >= 0 && playing()) { const k = document.createElement("div"); k.className = "kcur kbcursor"; place(k, i % W, Math.floor(i / W), 1, 1); grid.append(k); }
+}
+// The bed in words, for VoiceOver (G.describe): the warm spot, then each cat and where it lies.
+function say() {
+  if (!game) return;
+  const {W, H} = game;
+  const where = (k, at) => { const [w, h] = shapeSize(k), x = at % W, y = Math.floor(at / W); return w * h === 1 ? G.at(at, W) : w > 1 ? `row ${y + 1}, columns ${x + 1} to ${x + w}` : `column ${x + 1}, rows ${y + 1} to ${y + h}`; };
+  const cats = game.cats.map(([k, at]) => `${KIND[k]}${k >= 7 ? ", who wants the warm spot," : ""} on ${where(k, at)}`);
+  G.describe($("grid"), `A bed ${W} squares across and ${H} long, the pillows at the top. Your warm spot is ${where(8, game.spot)}. ${game.won ? "Smudge has it." : game.done ? "Smudge got there, but it had gone cold." : `${game.cold ? "It's gone cold, but you can keep going. " : ""}Cats: ${G.listed(cats, "; ")}. Arrow keys pick a square; Space picks up the cat there, the arrows shuffle it, and Space puts it down.`}`);
+}
+function update() {
+  const n = movesMade(), left = Math.max(0, game.warm - n);
+  const frac = game.won ? Math.max(.15, left / game.warm) : left / game.warm;
+  $("count").innerHTML = `${game.won ? `Got it in ${n} · par ${game.par}` : `Par ${game.par} · ${n} so far`} <span class="warm"><span>${game.won ? "still warm" : game.cold ? "gone cold" : `warm for ${left}`}</span><span class="meter" aria-hidden="true"><i style="width:${frac * 100}%"></i></span></span>`;
+  const g = document.querySelector("#grid .glow"); if (g) g.style.opacity = game.cold ? 0 : .25 + .75 * left / game.warm;
+  document.body.style.setProperty("--heat", game.won ? Math.max(.15, left / game.warm) : left / game.warm);
+  document.body.classList.toggle("cold", !!(game.cold || game.done));
+  $("hintBtn").disabled = !playing() || hinting;
+  undo.sync(); marks();
+}
+
+/* ---------- playing ---------- */
+G.sound.define({"ws.slide": t => G.sound.kit.rustle(t), "ws.got": G.sound.kit.rec("purr-kitty")});
+function slide(c, f, t) {
+  if (!playing() || f === t) return;
+  game.started = true; sel = -1;
+  game.cats[c][1] = t; undo.push({c, f, t});
+  G.sound.play("ws.slide");
+  placeAll(); update();
+  if (starOn()) { if (game.cold) coldFinish(); else { G.sound.play("ws.got", {}, .2); win(); } return; }
+  if (!game.cold && movesMade() >= game.warm) { cold(); return; }
+  save();
+}
+function sqAt(e) { const r = $("grid").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * game.W, y = (e.clientY - r.top) / r.height * game.H; return x < 0 || y < 0 || x >= game.W || y >= game.H ? null : [x, y]; }
+function nearest(c, ps, x, y) {
+  const [w, h] = shapeSize(game.cats[c][0]), W = game.W;
+  let best = null, bd = Infinity;
+  for (const p of ps) { const d = (p % W + w / 2 - x) ** 2 + (Math.floor(p / W) + h / 2 - y) ** 2; if (d < bd) { bd = d; best = p; } }
+  return best;
+}
+// Dragging a cat: it follows the finger along its length as far as it can; let go and it stays. A tap picks it (dots
+// show where it can go) and a tap on a dot, or on a free square it can cover, sends it there.
+let drag = null;
+$("grid").addEventListener("pointerdown", e => {
+  if (!playing() || e.button > 0) return;
+  const el = e.target.closest(".cat"), at = sqAt(e);
+  if (sel >= 0 && at) {
+    const [w, h] = shapeSize(game.cats[sel][0]), W = game.W;
+    const p = reachOf(sel).find(q => Math.hypot(q % W + w / 2 - at[0], Math.floor(q / W) + h / 2 - at[1]) < .5);
+    if (p != null) { slide(sel, game.cats[sel][1], p); return; }
+  }
+  if (!el) {
+    if (sel >= 0 && at) {
+      const sq = Math.floor(at[1]) * game.W + Math.floor(at[0]), k = game.cats[sel][0];
+      const ok = reachOf(sel).filter(p => cellsAt(k, p, game.W).includes(sq));
+      if (ok.length) { slide(sel, game.cats[sel][1], nearest(sel, ok, ...at)); return; }
+    }
+    sel = -1; marks(); return;
+  }
+  const c = +el.dataset.c, from = game.cats[c][1];
+  drag = {c, from, cur: from, x0: e.clientX, y0: e.clientY, moved: false, ps: [from, ...reachOf(c)], cell: $("grid").getBoundingClientRect().width / game.W};
+  el.classList.add("drag"); el.setPointerCapture(e.pointerId);
+});
+$("grid").addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = (e.clientX - drag.x0) / drag.cell, dy = (e.clientY - drag.y0) / drag.cell;
+  if (!drag.moved && Math.hypot(dx, dy) < .3) return;
+  drag.moved = true;
+  const [w, h] = shapeSize(game.cats[drag.c][0]), W = game.W;
+  const to = nearest(drag.c, drag.ps, drag.from % W + w / 2 + dx, Math.floor(drag.from / W) + h / 2 + dy);
+  if (to !== drag.cur) { drag.cur = to; placeCat(drag.c, to); }
+});
+function endDrag(cancel) {
+  if (!drag) return;
+  const d = drag; drag = null; els[d.c].classList.remove("drag");
+  if (!cancel && d.cur !== d.from) slide(d.c, d.from, d.cur);
+  else if (!cancel && !d.moved) {
+    if (game.cats[d.c][0] === 1) { sel = -1; placeAll(); G.note("That one's fast asleep and won't budge.", 2500); return; }
+    sel = sel === d.c ? -1 : d.c; placeAll();
+    if (sel >= 0 && !reachOf(sel).length) G.note("That cat's boxed in for now.", 2500);
+  } else placeAll();
+}
+$("grid").addEventListener("pointerup", () => endDrag(false));
+$("grid").addEventListener("pointercancel", () => endDrag(true));
+
+// Keys: the arrows move a cursor over the squares. Space on a cat picks it up; the arrows shuffle it a square at a time
+// along its length (the cursor goes with it) and Space puts it down, as one move. Escape puts it back.
+const keys = G.gridKeys({
+  on: () => playing(),
+  show: () => marks(),
+  size: () => [game.W, game.H],
+  move(i, dx, dy) {
+    const W = game.W, x = i % W + dx, y = Math.floor(i / W) + dy;
+    if (!carry) return Math.max(0, Math.min(game.H - 1, y)) * W + Math.max(0, Math.min(W - 1, x));
+    const at = game.cats[carry.c][1], to = at + dy * W + dx;
+    if (!reachOf(carry.c).includes(to) || Math.abs(dx) + Math.abs(dy) !== 1) return i;
+    game.cats[carry.c][1] = to; placeCat(carry.c, to);
+    return i + dy * W + dx;
+  },
+  act(i) {
+    if (carry) { const {c, from} = carry; carry = null; const t = game.cats[c][1]; game.cats[c][1] = from; if (t !== from) slide(c, from, t); else marks(); return; }
+    const sq = game.cats.findIndex(([k, at]) => cellsAt(k, at, game.W).includes(i));
+    if (sq < 0) { if (sel >= 0) { const k = game.cats[sel][0], ok = reachOf(sel).filter(p => cellsAt(k, p, game.W).includes(i)); if (ok.length) { slide(sel, game.cats[sel][1], ok[0]); return; } } return; }
+    if (game.cats[sq][0] === 1) { G.note("That one's fast asleep and won't budge.", 2500); return; }
+    sel = -1; carry = {c: sq, from: game.cats[sq][1]}; marks();
+    G.note("Arrow keys shuffle it; Space puts it down.", 3000);
+  },
+  escape() { if (carry) { game.cats[carry.c][1] = carry.from; placeCat(carry.c, carry.from); carry = null; } sel = -1; marks(); },
+});
+
+// Undo takes back a move (even the one that let the spot go cold), or a Restart.
+const undo = G.history({game: () => game, can: () => game && !game.won && !busy, restart: true,
+  back: h => { sel = -1; carry = null; if (h.cats) game.cats = h.cats.map(x => x.slice()); else game.cats[h.c][1] = h.f; const was = game.cold || game.done; game.done = false; if (game.cold && movesMade() < game.warm) game.cold = false; if (was) draw(); },
+  after: () => { placeAll(); update(); save(); }});
+$("restartBtn").onclick = () => {
+  if (game && (game.cold || game.done)) { game.cold = false; game.done = false; }
+  if (undo.restart(g => { sel = -1; carry = null; g.cats = g.start.map(x => x.slice()); }, {cats: game.cats.map(x => x.slice())})) {
+    slip();
+    draw(); save();
+    G.note("Back to how the cats started, and the spot's warm again. Undo brings your moves back.", 4000);
+  }
+};
+
+/* ---------- hints ---------- */
+// Hint works out the fewest moves from here (in the background) and shows the first: the cat to shuffle, in gold, and
+// asked again, where it goes. The player makes the move.
+const hints = G.hinter({game: () => game, key: () => game ? bed() : "", draw: () => marks()});
+let plan = null;
+$("hintBtn").onclick = async () => {
+  if (!playing() || hinting) return;
+  const g = game, key = bed();
+  if (!plan || plan.key !== key) {
+    hinting = true; update();
+    const slow = setTimeout(() => G.note("Thinking…", 0), 300);
+    const {r} = await hintWork.take({seat: key, W: g.W, H: g.H, spot: g.spot});
+    clearTimeout(slow); hinting = false; G.note("");
+    if (game !== g || bed() !== key) { update(); return; }
+    if (!r || !r.path.length) { update(); G.note("No hint found. Try Undo or Restart.", 4000); return; }
+    plan = {key, path: r.path};
+  }
+  const [f, t] = plan.path[0], again = hints.level() > 0, left = plan.path.length;
+  game.hinted = true; slip(); game.started = true; sel = -1; save(); update();
+  hints.show(again ? {f, t} : {f}, again ? "Shuffle the gold cat to the gold outline." : `Shuffle the gold cat. ${left === 1 ? "That gets Smudge the warm spot!" : `${left} moves from here.`}`);
+};
+
+/* ---------- endings ---------- */
+const climb = G.ladder("warmspot", MAX_LEVEL);
+function slip() {
+  if (game.slipped || game.won) return;
+  game.slipped = true;
+  const r = climb.lost(game.level);
+  if (r.down) { game.down = r.next; settings.level = r.next; $("levelSel").value = r.next; prefetch(r.next); }
+  save();
+}
+function win() {
+  game.won = true; G.finishClock(game); keys.hide(); hints.clear(false); sel = -1; carry = null; plan = null;
+  let next = game.down || game.level;
+  if (!game.slipped) { const r = climb.won(game.level); next = r.next; game.climbLine = climb.say(r); }
+  settings.level = next; $("levelSel").value = next; save();
+  draw(); say();
+  G.track(`Warm Spot solved level ${game.level}`);
+  prefetch(next);
+  const g = game;
+  setTimeout(() => { if (game === g) finishCard(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 300 : 900);
+}
+function finishCard() {
+  const next = settings.level, n = movesMade(), gold = !game.restarted && !game.hinted && n <= game.par;
+  let text = `Smudge got your warm spot in ${n} move${n === 1 ? "" : "s"}${n <= game.par ? ", as few as it can be done in." : `; it can be done in ${game.par}.`}`;
+  text += " " + (game.down ? `That's 3 misses at level ${game.level}, so next comes level ${game.down}.`
+    : game.slipped ? "A bed with a hint, a restart or a cold spot doesn't count toward moving up." : game.climbLine || "");
+  const im = new Image(); im.className = "goldcat"; im.src = catSrc(STAR[0]); im.alt = "Smudge, a black cat, asleep on his back in the warm spot";
+  G.winCard(text, () => { G.closeCard(); startLevel(next); }, "Admire the bed", game.result,
+    {title: "Still warm!", gold, goldWhy: "Par, with no hints or restarts!", goldPic: [im],
+     next: G.ANOTHER, after: G.otherSize($("levelSel"), next, startLevel, G.CHANGE)});
+}
+// Out of moves: the spot's gone cold. That's a miss toward moving down (once a bed), but play goes on: Smudge can still
+// get there, it just doesn't count as a win (the owner, 2026-12-06). Undo past the cold move warms it again.
+function cold() {
+  game.cold = true;
+  G.breakStreak(); slip(); save(); draw();
+  G.track(`Warm Spot went cold on level ${game.level}`);
+  G.note("The spot's gone cold. Keep going if you like, but it won't count as a win.", 6000);
+}
+// Smudge got there after the spot went cold: the end of this bed, not a win.
+function coldFinish() {
+  game.done = true; keys.hide(); hints.clear(false); sel = -1; carry = null; plan = null;
+  save(); draw();
+  const g = game;
+  setTimeout(() => { if (game === g) coldCard(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 200 : 700);
+}
+function coldCard() {
+  const n = movesMade(), to = game.down || game.level;
+  G.loseCard("There, but it's cold", `Smudge got to the spot in ${n} move${n === 1 ? "" : "s"}, but it had gone cold after ${game.warm}. It can be done in ${game.par}.` + (game.down ? ` That's 3 misses at level ${game.level}, so next comes level ${to}.` : " Try again while it's warm?"),
+    [["Restart", () => { G.closeCard(); $("restartBtn").onclick(); }, true], [game.down ? `Try level ${to}` : "New bed", () => { G.closeCard(); startLevel(to); }], ["Look at the bed", G.closeCard], G.homeBtn()],
+    null, G.otherSize($("levelSel"), to, startLevel, G.CHANGE), {result: {n: game.level}});
+}
+
+/* ---------- new beds ---------- */
+function startLevel(n) { settings.level = n; $("levelSel").value = n; save(); newPuzzle(); }
+// Pictures for the cats, as in Bed Hog: the pictures closest in shape to each cat's squares, one of the closest few at
+// random, a different one for each cat where there are enough. The star is always Smudge.
+function dealPics(b) {
+  const out = [], used = {};
+  for (let i = 0; i < b.length; i++) {
+    const k = +b[i]; if (!(k >= 1)) continue;
+    if (k >= 7) { out.push([k, i, STAR[0]]); continue; }
+    const {want} = fitOf(k, 1), size = k === 1 ? 1 : 0;
+    const fit = SLEEPERS.map(c => [Math.abs(Math.log(c[1] / want)) + .3 * (used[c[0]] || 0) + (size ? .15 * Math.abs(c[2] - size) : 0), c[0]]).sort((p, q) => p[0] - q[0]);
+    const near = fit.filter(p => p[0] <= fit[0][0] + .12).slice(0, 4), pick = near[Math.floor(Math.random() * near.length)][1];
+    used[pick] = (used[pick] || 0) + 1; out.push([k, i, pick]);
+  }
+  return out;
+}
+function begin(p, level, cats, extra = {}) {
+  game = {level, W: p.W, H: p.H, spot: p.spot, par: p.par, warm: warmthOf(p.par), cats: cats.map(x => x.slice()), start: cats.map(x => x.slice()),
+    history: [], won: false, cold: false, ...G.freshClock(), ...extra};
+  sel = -1; carry = null; plan = null; keys.hide(); hints.clear(false);
+}
+async function newPuzzle() {
+  if (busy) return;
+  busy = true;
+  const n = settings.level;
+  G.openCard("Making the bed…", "", []);
+  const p = await bedFor(n);
+  begin(p, n, dealPics(p.seat));
+  busy = false; G.closeCard(); G.note("");
+  draw(); save();
+  prefetch(n);
+  G.track(`Warm Spot new puzzle level ${n}`);
+  helpOnFirstVisit();
+}
+
+/* ---------- sharing ---------- */
+// The cats as dealt, four characters each: shape, top left square (two in base 36) and picture (its place in PICS,
+// base 36); with progress, the cats now, the same way.
+const enc = cats => cats.map(([k, at, pic]) => k + at.toString(36).padStart(2, "0") + PICS.indexOf(pic).toString(36)).join("");
+function dec(s, W, H) {
+  if (typeof s !== "string" || s.length % 4 || s.length > 4 * W * H) return null;
+  const cats = [];
+  for (let i = 0; i < s.length; i += 4) {
+    const k = +s[i], at = parseInt(s.slice(i + 1, i + 3), 36), pic = parseInt(s[i + 3], 36);
+    if (!shapeSize(k) || !(at >= 0 && at < W * H) || !PICS[pic]) return null;
+    const [w, h] = shapeSize(k); if (at % W + w > W || Math.floor(at / W) + h > H) return null;
+    cats.push([k, at, PICS[pic]]);
+  }
+  if (cats.filter(([k]) => k === 8).length !== 1 || cats.some(([k]) => k === 7)) return null;
+  const b = bedOf(cats, W, H);
+  return b.replace(/[.#]/g, "").length === cats.length && cats.reduce((s2, [k]) => s2 + shapeSize(k)[0] * shapeSize(k)[1], 0) === W * H - (b.match(/\./g) || []).length ? cats : null;
+}
+$("linkBtn").onclick = () => { if (game && !busy) G.shareCard({name: "Warm Spot", won: game.won,
+  puzzle: () => ({g: "warmspot", N: game.level, s: game.spot, c: enc(game.start)}),
+  progress: () => ({q: enc(game.cats)})}); };
+const sameCats = (a, b) => a.length === b.length && a.every(([k, , p], i) => b[i][0] === k && b[i][2] === p);
+function openShared(d) {
+  const fail = () => G.note("That share link didn't work.", 5000);
+  if (!(Number.isInteger(d.N) && d.N >= 1 && d.N <= MAX_LEVEL)) { fail(); return; }
+  const L = levelSpec(d.N), W = L.H, H = L.W, cats = dec(d.c, W, H);
+  // the warm spot: 2 squares down from a pillow, in the top row
+  if (!cats || !(Number.isInteger(d.s) && d.s >= 0 && d.s < W)) { fail(); return; }
+  const r = solveSeat({seat: bedOf(cats, W, H), W, H, spot: d.s});
+  if (!r || !r.par) { fail(); return; }
+  let now = d.p ? dec(d.p.q, W, H) : null;
+  if (now && !sameCats(cats, now)) now = null;
+  begin({W, H, spot: d.s, par: r.par}, d.N, cats);
+  if (now) { game.cats = now; game.timed = false; }
+  settings.level = d.N; $("levelSel").value = d.N;
+  draw(); save(); prefetch(game.level);
+  if (now && starOn()) win(); else helpOnFirstVisit();
+}
+
+/* ---------- how to play ---------- */
+function showHelp() {
+  settings.seen = false;
+  helpOnFirstVisit();
+  if (!spotlightUp()) { settings.seen = true; G.helpLater(); }
+}
+const spotlightUp = () => !!document.querySelector(".spot");
+function helpOnFirstVisit() {
+  if (!game || !playing() || spotlightUp() || settings.seen) return;
+  const {W, H} = game, xy = i => [i % W, Math.floor(i / W)], all = [...Array(W * H).keys()].map(xy);
+  const sp = [game.spot, game.spot + W].map(xy);
+  const s = game.cats.findIndex(([k]) => k >= 7), starSq = cellsAt(8, game.cats[s][1], W).map(xy);
+  const c = game.cats.findIndex((x, i) => x[0] !== 1 && reachOf(i).length), turnIt = G.yourTurn(() => game, g => { game = g; sel = -1; carry = null; plan = null; }, draw);
+  let was = "";
+  const mine = c < 0 ? all : [...new Set([game.cats[c][1], ...reachOf(c)].flatMap(p => cellsAt(game.cats[c][0], p, W)))].map(xy);
+  const done = () => { settings.seen = true; save(); };
+  const steps = [
+    {say: "You got up: this is your warm spot", lit: sp},
+    {say: "Get Smudge into it", lit: starSq},
+    {say: "Cats shuffle along their length", lit: mine, ...turnIt.upTo, try: {done: () => bed() !== was},
+      enter() { turnIt.from.enter(); was = bed(); }},
+    {say: "Every move cools it a little", els: [$("count")]},
+    {say: "Lavender cats won't budge", lit: all, later: true},
+    {say: "Or tap a cat, then a dot", lit: all, later: true},
+    {say: "Stuck? Hint shows a cat to move", els: [$("hintBtn")]},
+  ];
+  G.spotlight({grid: $("grid"), w: W, h: H, steps, done});
+}
+
+for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n), n));
+$("levelSel").onchange = e => { G.closeCard(); startLevel(+e.target.value); };
+$("newBtn").onclick = () => { G.closeCard(); newPuzzle(); };
+$("helpBtn").onclick = showHelp;
+G.switch({id: "catsTgl", label: "Cats", line: "Cats nap on the bed", key: "cats", of: () => settings, save, change: () => { if (game) draw(); }});
+$("bestBtn").onclick = () => G.showBests("Best times", game ? game.level : settings.level);
+
+G.nav("warmspot");
+G.checkClock(game);
+G.setupTimer({name: "warmspot", game: () => game, playing: g => !g.won && !g.done, save, label: levelName, noun: "level"});
+
+if (!(settings.level >= 1 && settings.level <= MAX_LEVEL)) settings.level = 1;
+$("levelSel").value = settings.level;
+const shared = G.readShare("warmspot");
+const hadSave = !!game;
+if (hadSave) G.reopen(() => {
+    const s = levelSpec(game.level);
+    if (!s || s.H !== game.W || s.W !== game.H || !Array.isArray(game.cats) || !dec(enc(game.cats), game.W, game.H) || !dec(enc(game.start), game.W, game.H)) throw new Error("the saved bed doesn't fit");
+    draw();
+    if (game.won) finishCard(); else if (game.done) coldCard(); else helpOnFirstVisit();
+    prefetch(settings.level);
+  }, why => { game = null; newPuzzle().then(() => G.note(why, 0)); });
+else if (!shared) newPuzzle();
+const shareOpts = () => ({name: "Warm Spot", inProgress: !!(game && !game.won && game.history.length), open: openShared, after: helpOnFirstVisit});
+if (shared) G.offerShare(shared, {...shareOpts(), fresh: hadSave ? null : why => Promise.resolve(newPuzzle()).then(() => { G.note(why, 6000); })});
+window.addEventListener("hashchange", () => { const d = G.readShare("warmspot"); if (d) G.offerShare(d, shareOpts()); });
+</script>
+<!-- Visit counts (GoatCounter: no cookies, nothing personal) -->
+<script data-goatcounter="https://rhymes-with-tree.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

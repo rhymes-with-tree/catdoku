@@ -69,7 +69,7 @@ https://theravenswing.com/; the shop wants the publicity, so name it and link to
 site's colours, not the shop's), is to star
 in Crow's Drawers, dowsing for things hidden in the shop's apothecary drawers (the owner, 2026-11-13; see `IDEAS.md`).
 **Ezer** is to be Knock It Off's second cat, the one to switch to (the owner, 2026-11-21: he likes to play on beds
-especially); no pictures of him yet.
+especially), and the star of Warm Spot (the owner, 2026-12-06; the spelling may be Eezer, to check); no pictures of him yet.
 Crow looks like Ferguson (a black cat with yellow eyes) but much sleeker, not fluffy; the owner will have pictures soon.
 
 Purrfect Square puts one of 24 general cats, picked at random each visit, beside its title: those sitting up and facing out
@@ -103,6 +103,7 @@ Cross Stitch has no star cat yet: one of Purrfect Square's 24 sitting cats (the 
 Zoomies has no star cat yet: one general brown tabby does it all. `c19-31` (running flat out) sits beside the title and, at the win, drops into the middle of the floor and spins round three times, and `c20-6` (the same tabby in mid-leap) is on the gold-paw card. The same cat's `c19-13` (crouched to spring) and `c20-26` (a near twin of `c19-31`) are left for later.
 
 Bed Hog has no star cat yet: `c14-29` (a ginger cat on its back) sleeps beside its title, and `c14-28` (a tabby stretched out on its back) is on the gold-paw card. The cats on the bed are Sunbeams' sleeping cats (its `SLEEPERS` list, copied into `bedhog/index.html`, with each picture's length against its width): each gets one of the few whose shape is closest to its squares, curled-up cats in one square or a big 2 × 2, cats on their backs in two, and the long stretched-out ones (Jan Brady's `c16-…` among them) in three.
+Warm Spot's star is Ezer once his pictures are in; until then it's Smudge (the owner's placeholder name, 2026-12-06), `c14-30`, a black cat asleep on his back, on the gold blanket, beside the title and on the gold-paw card. The other cats on the bed are Sunbeams' sleeping cats as in Bed Hog (its `SLEEPERS` list, copied into `warmspot/index.html` without `c14-30`), each fitted to its squares the same way, the curled-up ones on the lavender squares that never move.
 
 - **Jan Brady** (`jan-brady-…`, fluffy black and white, long dark tail; he's a he) is a one-of-a-kind
   character. The `c16-…` pictures, the fluffy black and white cats napping in Sunbeams, are

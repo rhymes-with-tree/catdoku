@@ -64,6 +64,7 @@ const G = (() => {
     ["Pounce Up", "pounceup", "Help Rayla pounce up the tallest bookcase in the house", "#7885BA", "prowl", "doodle jump platform jumping climbing bookcase shelves action springs", "2026-11-12"],
     ["Day Light", "daylight", "Get the sun into every flat, through the windows and blinds", "#ECA818", "teasers", "lights out flip switch spots night light sun sunshine flats building windows blinds walls white cat lady nimbus", "2026-11-22"],
     ["Kit-Ten", "kitten", "Make 10s, then pair them up into 20, 40, 80…", "#ECA818", "quick", "make ten make 10 merge game merge 2 kitten kittens grow up tens add up sums chain join merge 2048 number tiles arithmetic maths math", "2026-11-22"],
+    ["Warm Spot", "warmspot", "Shuffle the cats along to claim your warm spot before it cools", "#ECA818", "teasers", "rush hour unblock me traffic jam parking lot sliding block puzzle slide warm seat warm spot bed sleeping cats", "2026-12-06"],
   ];
   // Games in beta: their pages work (open them by their address), but they're left off the front page, the games menu,
   // search, favorites and the daily challenge until they're finished. Same fields as GAMES.
@@ -1585,6 +1586,7 @@ const G = (() => {
     lmnopom: ["Left and right: move", "Up or X: turn", "Down: fall faster", "Space or Enter: drop", "P: pause", "S: swat"],
     windowledges: ["Arrow keys: pick a window", "1 to 9: put in a digit (Shift: a note)", "Backspace or 0: take it out", "N or P: notes on or off", "Escape: let go"],
     bedhog: ["Arrow keys: pick a square", "Space or Enter: pick up the cat there, then put it down", "Arrow keys, holding a cat: slide it", "Escape: put it back"],
+    warmspot: ["Arrow keys: pick a square", "Space or Enter: pick up the cat there, then put it down", "Arrow keys, holding a cat: shuffle it along", "Escape: put it back"],
     movingday: ["Arrow keys: move round the room", "Space or Enter: unpack a box, pick a thing up, then put it down on another", "A: put the thing picked up away", "E: eat it", "1 to 3: give it to a cat", "Escape: let go"],
     catshuffle: ["Arrow keys: pick a square", "Space: slide the piece there, or turn the knob (Shift turns it back)", "Shift with an arrow: shift its row or column"],
     mewhue: ["Arrow keys: pick a square", "Shift with an arrow: slide its row or column that way"],
@@ -2292,6 +2294,7 @@ const G = (() => {
     catpile: [["cats", "Cats", "Cats nap on the blanket", true, {row: "decor", at: ["catdoku.catpile.prefs.v1", "cats"]}],
       ["turns", "Turning", "Toys can be turned as well as moved; a turn costs the gold paw", false, {warn: true, paw: true, short: "Rotation OK", icon: "rotate", at: ["catdoku.catpile.prefs.v1", "turns"]}]],
     bedhog: [["cats", "Cats", "Cats nap on the bed", true, {row: "decor"}]],
+    warmspot: [["cats", "Cats", "Cats nap on the bed", true, {row: "decor"}]],
     catshuffle: [["picture", "Picture", "A cat on a patchwork quilt; off, plain numbered pieces", true, {row: "decor"}], NUMBERS("Each piece shows where it goes"),
       ["slide", "Slide", "Slide pieces into the gap", true, {icon: "slide"}], ["turn", "Turn", "Turn blocks of four round a knob", true, {icon: "rotate"}],
       ["shift", "Shift", "Shift whole rows and columns round", true, {icon: "shift"}]],
