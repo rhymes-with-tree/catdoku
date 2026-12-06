@@ -10,7 +10,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-06.9"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-06.10"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -130,7 +130,9 @@
 // the lightest whole weights that balance every rod.
 // Levels: K kinds of toy, R rods, the clue, and the reasoning: "one" needs only a rod (or the tag) with one kind
 // still unknown, "two" needs at least one step that takes two together, "any" is either. `arms`: at least that
-// many rods hang off-centre (levels 12 to 16, added after the others so saved levels and best times keep theirs).
+// many rods hang off-centre. The long-arm levels (2026-12-06) sit among the others by difficulty: each comes in on
+// a mobile no bigger than the level before it, then the even ones grow, and Lightest stays last (OLD_LEVELS says
+// where the eleven levels before then went).
 function levelSpec(n) {
   return [null,
     {K: 2, R: 1, clue: "total", step: "one"},
@@ -138,17 +140,17 @@ function levelSpec(n) {
     {K: 3, R: 2, clue: "toy", step: "one"},
     {K: 4, R: 3, clue: "total", step: "one"},
     {K: 4, R: 3, clue: "toy", step: "one"},
+    {K: 3, R: 2, clue: "total", step: "one", arms: 1},
+    {K: 4, R: 3, clue: "toy", step: "one", arms: 2},
     {K: 4, R: 3, clue: "any", step: "two"},
     {K: 5, R: 4, clue: "any", step: "one"},
     {K: 5, R: 4, clue: "any", step: "two"},
-    {K: 6, R: 5, clue: "any", step: "two"},
-    {K: 6, R: 6, clue: "toy", step: "two"},
-    {K: 5, R: 4, clue: "light", step: "any"},
-    {K: 3, R: 2, clue: "total", step: "one", arms: 1},
-    {K: 4, R: 3, clue: "toy", step: "one", arms: 2},
     {K: 4, R: 3, clue: "any", step: "two", arms: 2},
+    {K: 6, R: 5, clue: "any", step: "two"},
     {K: 5, R: 4, clue: "any", step: "two", arms: 3},
-    {K: 6, R: 5, clue: "toy", step: "two", arms: 3}][n];
+    {K: 6, R: 6, clue: "toy", step: "two"},
+    {K: 6, R: 5, clue: "toy", step: "two", arms: 3},
+    {K: 5, R: 4, clue: "light", step: "any"}][n];
 }
 // The parts of a mobile, depth first, each {node, depth, parent}: part 0 is the top rod.
 function nodesOf(tree) {
@@ -298,6 +300,23 @@ let game = state.game || null, busy = false, sel = -1;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
 const save = () => G.save(STORE, {settings, game});
+// Until 2026-12-06 there were 11 levels; the long-arm ones went in among them (levelSpec), so saves, best times, gold
+// paws, the ladder and share links from before carry old numbers. OLD_LEVELS[old] is the level it is now. A device
+// that has played before is moved over once (settings.levels: 16); a link without L: 16 is an old one.
+const OLD_LEVELS = [0, 1, 2, 3, 4, 5, 8, 9, 10, 12, 14, 16], LEVELS = 16;
+if (settings.levels !== LEVELS) {
+  if (state.settings) {
+    const to = n => OLD_LEVELS[n] || n;
+    settings.level = to(settings.level);
+    if (game && game.level) game.level = to(game.level);
+    const move = (key, get) => { const all = G.load(key), mine = get(all); if (!mine) return; const was = {...mine}; for (const n in was) delete mine[n]; for (const n in was) mine[to(+n)] = was[n]; G.save(key, all); };
+    move("catdoku.bests.v1", all => all.meowbile);
+    move("catdoku.goldpaws.v1", all => (all.levels || {}).meowbile);
+    const lad = G.load("catdoku.ladder.v1");
+    if (lad.meowbile) { lad.meowbile.l = to(lad.meowbile.l); G.save("catdoku.ladder.v1", lad); }
+  }
+  settings.levels = LEVELS; save();
+}
 const playing = () => game && !game.won && !busy && !$("overlay").classList.contains("show");
 const levelName = n => { const s = levelSpec(n); return `Level ${n} · ${s.K} toys${s.clue === "light" ? ", lightest" : s.arms ? ", long arms" : ""}`; };
 const build = G.builder([levelSpec, nodesOf, sharesOf, countsOf, equationsOf, lightest, reason, shapeOf, stringsFor, makeMobile], "makeMobile");
@@ -680,10 +699,11 @@ function treeIn(s, K) {
   return t && i === s.length && !t.toys && rods <= 8 ? t : null;
 }
 $("linkBtn").onclick = () => { if (game && !busy) G.shareCard({name: "Meowbile", won: game.won,
-  puzzle: () => ({g: "meowbile", N: game.level, t: treeOut(game.tree), w: game.w.join(""), c: game.clue.total != null ? "t" + game.clue.total : game.clue.light ? "l" : "k" + game.clue.kind, l: game.looks.map(([c, l]) => `${c}.${l}`).join(",")}),
+  puzzle: () => ({g: "meowbile", N: game.level, L: LEVELS, t: treeOut(game.tree), w: game.w.join(""), c: game.clue.total != null ? "t" + game.clue.total : game.clue.light ? "l" : "k" + game.clue.kind, l: game.looks.map(([c, l]) => `${c}.${l}`).join(",")}),
   progress: () => game.got.map(v => v == null ? "-" : v).join("")}); };
 function openShared(d) {
   const fail = () => G.note("That share link didn't work.", 5000);
+  if (d.L !== LEVELS) d = {...d, N: OLD_LEVELS[d.N]};   // a link from before the long-arm levels
   const spec = levelSpec(d.N), w = typeof d.w === "string" && /^[1-9]{2,6}$/.test(d.w) ? [...d.w].map(Number) : null;
   const K = w ? w.length : 0, tree = spec && w ? treeIn(d.t, K) : null;
   if (!tree || countsOf(tree, K).some(c => !c)) { fail(); return; }
