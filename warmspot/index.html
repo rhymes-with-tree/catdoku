@@ -72,15 +72,20 @@
 .bed.plain .pad::after,.bed.plain .pad::before{opacity:1}
 .cat.sel .pad{outline:3px solid #F7F8F3;outline-offset:2px}
 .pad.hintcell{position:absolute;z-index:0;border-color:#ECA818;outline:3px solid #ECA818} .tgt.hintcell{position:absolute;z-index:2}
-.bed.won .cat,.bed.cold .cat{cursor:default}
+.bed.won .cat,.bed.done .cat{cursor:default}
 .dot{position:absolute;width:16%;max-width:18px;aspect-ratio:1;border-radius:50%;background:#F7F8F3;box-shadow:0 0 0 2px #2A2530;transform:translate(-50%,-50%);pointer-events:none;opacity:.9;z-index:2}
 .tgt{position:absolute;border-radius:12px;outline:3px dashed #ECA818;outline-offset:-4px;pointer-events:none;z-index:2}
 .kcur{position:absolute;border-radius:6px;pointer-events:none;z-index:4}
 .card img.goldcat{display:block;width:60%;max-width:200px;height:auto;margin:0 auto 10px}
-@media (prefers-reduced-motion:reduce){.cat,.dent .glow,.meter i{transition:none}}
+/* the page itself warms and cools with the spot (the owner, 2026-12-06): a gold tint of the paper while it's warm, fading
+   to a pacific blue one as it cools (--heat, 1 to 0, set in update) */
+body.ws{--warm-tint:color-mix(in srgb,#ECA818 16%,#ECEEE7);--cool-tint:color-mix(in srgb,#73A7AE 26%,#ECEEE7);
+  --paper:color-mix(in srgb,var(--warm-tint) calc(var(--heat,1) * 100%),var(--cool-tint));transition:background-color .6s}
+@media (prefers-color-scheme:dark){body.ws{--warm-tint:color-mix(in srgb,#ECA818 12%,#1F1C24);--cool-tint:color-mix(in srgb,#73A7AE 18%,#1F1C24)}}
+@media (prefers-reduced-motion:reduce){.cat,.dent .glow,.meter i,body.ws{transition:none}}
 </style>
 </head>
-<body>
+<body class="ws">
 <main>
   <header><div class="title"><h1>Warm Spot</h1><img class="sitter" id="sitter" src="../cats/c14-30.webp" alt="A black cat asleep on his back"></div><div class="stripe"></div><p class="tagline">Shuffle the cats along to claim your warm spot before it cools</p></header>
   <nav class="games" id="games" aria-label="Games"></nav>
@@ -262,7 +267,7 @@ let settings = Object.assign({level: 1, seen: false, cats: true}, state.settings
 let game = state.game || null, busy = false, hinting = false;
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.cold);
 const save = () => G.save(STORE, {settings, game});
-const playing = () => game && !game.won && !game.cold && !busy && !$("overlay").classList.contains("show");
+const playing = () => game && !game.won && !game.done && !busy && !$("overlay").classList.contains("show");
 const MAX_LEVEL = 12;
 // Moves before the spot's cold: par and half as many again, at least 3 more.
 const warmthOf = par => par + Math.max(3, Math.ceil(par / 2));
@@ -316,7 +321,7 @@ function draw() {
   const {W, H} = game, board = $("board"), grid = $("grid"), head = $("head");
   board.style.setProperty("--W", W); board.style.setProperty("--H", H);
   board.style.setProperty("--aspect", (H + .8) / W + .02);
-  board.classList.toggle("won", !!game.won); board.classList.toggle("cold", !!game.cold);
+  board.classList.toggle("won", !!game.won); board.classList.toggle("cold", !!game.cold); board.classList.toggle("done", !!game.done);
   board.classList.toggle("plain", !settings.cats);
   head.innerHTML = "";
   const half = Math.ceil(W / 2);
@@ -365,13 +370,14 @@ function say() {
   const {W, H} = game;
   const where = (k, at) => { const [w, h] = shapeSize(k), x = at % W, y = Math.floor(at / W); return w * h === 1 ? G.at(at, W) : w > 1 ? `row ${y + 1}, columns ${x + 1} to ${x + w}` : `column ${x + 1}, rows ${y + 1} to ${y + h}`; };
   const cats = game.cats.map(([k, at]) => `${KIND[k]}${k >= 7 ? ", who wants the warm spot," : ""} on ${where(k, at)}`);
-  G.describe($("grid"), `A bed ${W} squares across and ${H} long, the pillows at the top. Your warm spot is ${where(8, game.spot)}. ${game.won ? "Smudge has it." : game.cold ? "It's gone cold." : `Cats: ${G.listed(cats, "; ")}. Arrow keys pick a square; Space picks up the cat there, the arrows shuffle it, and Space puts it down.`}`);
+  G.describe($("grid"), `A bed ${W} squares across and ${H} long, the pillows at the top. Your warm spot is ${where(8, game.spot)}. ${game.won ? "Smudge has it." : game.done ? "Smudge got there, but it had gone cold." : `${game.cold ? "It's gone cold, but you can keep going. " : ""}Cats: ${G.listed(cats, "; ")}. Arrow keys pick a square; Space picks up the cat there, the arrows shuffle it, and Space puts it down.`}`);
 }
 function update() {
   const n = movesMade(), left = Math.max(0, game.warm - n);
   const frac = game.won ? Math.max(.15, left / game.warm) : left / game.warm;
   $("count").innerHTML = `${game.won ? `Got it in ${n} · par ${game.par}` : `Par ${game.par} · ${n} so far`} <span class="warm"><span>${game.won ? "still warm" : game.cold ? "gone cold" : `warm for ${left}`}</span><span class="meter" aria-hidden="true"><i style="width:${frac * 100}%"></i></span></span>`;
   const g = document.querySelector("#grid .glow"); if (g) g.style.opacity = game.cold ? 0 : .25 + .75 * left / game.warm;
+  document.body.style.setProperty("--heat", game.cold || game.done ? 0 : game.won ? Math.max(.15, left / game.warm) : left / game.warm);
   $("hintBtn").disabled = !playing() || hinting;
   undo.sync(); marks();
 }
@@ -384,8 +390,8 @@ function slide(c, f, t) {
   game.cats[c][1] = t; undo.push({c, f, t});
   G.sound.play("ws.slide");
   placeAll(); update();
-  if (starOn()) { G.sound.play("ws.got", {}, .2); win(); return; }
-  if (movesMade() >= game.warm) { cold(); return; }
+  if (starOn()) { if (game.cold) coldFinish(); else { G.sound.play("ws.got", {}, .2); win(); } return; }
+  if (!game.cold && movesMade() >= game.warm) { cold(); return; }
   save();
 }
 function sqAt(e) { const r = $("grid").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * game.W, y = (e.clientY - r.top) / r.height * game.H; return x < 0 || y < 0 || x >= game.W || y >= game.H ? null : [x, y]; }
@@ -467,10 +473,10 @@ const keys = G.gridKeys({
 
 // Undo takes back a move (even the one that let the spot go cold), or a Restart.
 const undo = G.history({game: () => game, can: () => game && !game.won && !busy, restart: true,
-  back: h => { sel = -1; carry = null; if (h.cats) game.cats = h.cats.map(x => x.slice()); else game.cats[h.c][1] = h.f; if (game.cold && movesMade() < game.warm) { game.cold = false; draw(); } },
+  back: h => { sel = -1; carry = null; if (h.cats) game.cats = h.cats.map(x => x.slice()); else game.cats[h.c][1] = h.f; const was = game.cold || game.done; game.done = false; if (game.cold && movesMade() < game.warm) game.cold = false; if (was) draw(); },
   after: () => { placeAll(); update(); save(); }});
 $("restartBtn").onclick = () => {
-  if (game && game.cold) { game.cold = false; }
+  if (game && (game.cold || game.done)) { game.cold = false; game.done = false; }
   if (undo.restart(g => { sel = -1; carry = null; g.cats = g.start.map(x => x.slice()); }, {cats: game.cats.map(x => x.slice())})) {
     slip();
     draw(); save();
@@ -530,18 +536,26 @@ function finishCard() {
     {title: "Still warm!", gold, goldWhy: "Par, with no hints or restarts!", goldPic: [im],
      next: G.ANOTHER, after: G.otherSize($("levelSel"), next, startLevel, G.CHANGE)});
 }
-// Out of moves: the spot's gone cold. A miss toward moving down; Undo or Restart can still get it.
+// Out of moves: the spot's gone cold. That's a miss toward moving down (once a bed), but play goes on: Smudge can still
+// get there, it just doesn't count as a win (the owner, 2026-12-06). Undo past the cold move warms it again.
 function cold() {
-  game.cold = true; keys.hide(); sel = -1; carry = null;
+  game.cold = true;
   G.breakStreak(); slip(); save(); draw();
   G.track(`Warm Spot went cold on level ${game.level}`);
-  const to = game.down || game.level, g = game;
-  setTimeout(() => {
-    if (game !== g) return;
-    G.loseCard("The spot's gone cold", `Smudge didn't get there in time. It can be done in ${game.par} move${game.par === 1 ? "" : "s"}.` + (game.down ? ` That's 3 misses at level ${game.level}, so next comes level ${to}.` : ""),
-      [["Undo the last move", () => { G.closeCard(); undo.undo(); }, true], ["Restart", () => { G.closeCard(); $("restartBtn").onclick(); }], [game.down ? `Try level ${to}` : "New bed", () => { G.closeCard(); startLevel(to); }], G.homeBtn()],
-      null, G.otherSize($("levelSel"), to, startLevel, G.CHANGE), {result: {n: game.level}});
-  }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 200 : 600);
+  G.note("The spot's gone cold. Keep going if you like, but it won't count as a win.", 6000);
+}
+// Smudge got there after the spot went cold: the end of this bed, not a win.
+function coldFinish() {
+  game.done = true; keys.hide(); hints.clear(false); sel = -1; carry = null; plan = null;
+  save(); draw();
+  const g = game;
+  setTimeout(() => { if (game === g) coldCard(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 200 : 700);
+}
+function coldCard() {
+  const n = movesMade(), to = game.down || game.level;
+  G.loseCard("There, but it's cold", `Smudge got to the spot in ${n} move${n === 1 ? "" : "s"}, but it had gone cold after ${game.warm}. It can be done in ${game.par}.` + (game.down ? ` That's 3 misses at level ${game.level}, so next comes level ${to}.` : " Try again while it's warm?"),
+    [["Restart", () => { G.closeCard(); $("restartBtn").onclick(); }, true], [game.down ? `Try level ${to}` : "New bed", () => { G.closeCard(); startLevel(to); }], ["Look at the bed", G.closeCard], G.homeBtn()],
+    null, G.otherSize($("levelSel"), to, startLevel, G.CHANGE), {result: {n: game.level}});
 }
 
 /* ---------- new beds ---------- */
@@ -655,7 +669,7 @@ $("bestBtn").onclick = () => G.showBests("Best times", game ? game.level : setti
 
 G.nav("warmspot");
 G.checkClock(game);
-G.setupTimer({name: "warmspot", game: () => game, playing: g => !g.won && !g.cold, save, label: levelName, noun: "level"});
+G.setupTimer({name: "warmspot", game: () => game, playing: g => !g.won && !g.done, save, label: levelName, noun: "level"});
 
 if (!(settings.level >= 1 && settings.level <= MAX_LEVEL)) settings.level = 1;
 $("levelSel").value = settings.level;
@@ -665,7 +679,7 @@ if (hadSave) G.reopen(() => {
     const s = levelSpec(game.level);
     if (!s || s.H !== game.W || s.W !== game.H || !Array.isArray(game.cats) || !dec(enc(game.cats), game.W, game.H) || !dec(enc(game.start), game.W, game.H)) throw new Error("the saved bed doesn't fit");
     draw();
-    if (game.won) finishCard(); else if (game.cold) cold(); else helpOnFirstVisit();
+    if (game.won) finishCard(); else if (game.done) coldCard(); else helpOnFirstVisit();
     prefetch(settings.level);
   }, why => { game = null; newPuzzle().then(() => G.note(why, 0)); });
 else if (!shared) newPuzzle();
