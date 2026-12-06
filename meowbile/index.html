@@ -10,7 +10,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-06.8"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-06.9"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,8 +29,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../games.css?v=2026-12-06.7">
 <style>
-/* A cat's mobile: rods hang from their middles, with a string of toys or another rod at each end. Every rod
-   balances. Tap a toy (or its button in the key) and then a number to say what that kind of toy weighs; a rod
+/* A cat's mobile: rods hang from a point along them (the middle, or off-centre on the long-arm levels), with a
+   string of toys or another rod at each end. Every rod balances. Tap a toy (or its button in the key) and then a number to say what that kind of toy weighs; a rod
    whose toys are all weighed tips towards its heavier side. */
 .title{display:flex;align-items:flex-end;gap:8px}
 .looker{display:block;height:54px;width:auto;margin-bottom:-2px}
@@ -40,6 +40,7 @@
   overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .sky svg{display:block;width:100%;height:auto;max-height:calc(var(--tall) - 150px);min-height:160px;outline:none}
 .rod{stroke:var(--ink);stroke-width:7;stroke-linecap:round}
+.mark{stroke:var(--ink);stroke-width:4;stroke-linecap:round}
 .string{stroke:var(--ink-soft);stroke-width:2.5}
 .knot{fill:var(--ink)}
 .pivot{fill:var(--panel);stroke:var(--ink);stroke-width:4}
@@ -121,13 +122,15 @@
 <script src="../games.js?v=2026-12-06.7"></script>
 <script>
 /* ---------- mobiles (plain functions, also run in a background worker) ---------- */
-// A mobile is a tree: a rod {l, r} hangs from its middle with a branch at each end (both ends the same distance
-// out), and a branch is another rod or a string of toys {toys: [kind…]}, top to bottom. Every rod balances, so
-// its two sides weigh the same. Each kind of toy weighs a whole number from 1 to 9. The clue is the whole
+// A mobile is a tree: a rod {l, r, a} hangs with a branch at each end, and a branch is another rod or a string of
+// toys {toys: [kind…]}, top to bottom. `a` is [left, right], how many marks out from where the rod hangs each end
+// is ([1, 1], the middle, when it's left out). Every rod balances: each side's weight times its marks out is the
+// same, so on an even rod the two sides weigh the same. Each kind of toy weighs a whole number from 1 to 9. The clue is the whole
 // mobile's weight, on the tag at the hook, or one kind's weight; or, on the last level, nothing: the answer is
 // the lightest whole weights that balance every rod.
 // Levels: K kinds of toy, R rods, the clue, and the reasoning: "one" needs only a rod (or the tag) with one kind
-// still unknown, "two" needs at least one step that takes two together, "any" is either.
+// still unknown, "two" needs at least one step that takes two together, "any" is either. `arms`: at least that
+// many rods hang off-centre (levels 12 to 16, added after the others so saved levels and best times keep theirs).
 function levelSpec(n) {
   return [null,
     {K: 2, R: 1, clue: "total", step: "one"},
@@ -140,12 +143,27 @@ function levelSpec(n) {
     {K: 5, R: 4, clue: "any", step: "two"},
     {K: 6, R: 5, clue: "any", step: "two"},
     {K: 6, R: 6, clue: "toy", step: "two"},
-    {K: 5, R: 4, clue: "light", step: "any"}][n];
+    {K: 5, R: 4, clue: "light", step: "any"},
+    {K: 3, R: 2, clue: "total", step: "one", arms: 1},
+    {K: 4, R: 3, clue: "toy", step: "one", arms: 2},
+    {K: 4, R: 3, clue: "any", step: "two", arms: 2},
+    {K: 5, R: 4, clue: "any", step: "two", arms: 3},
+    {K: 6, R: 5, clue: "toy", step: "two", arms: 3}][n];
 }
 // The parts of a mobile, depth first, each {node, depth, parent}: part 0 is the top rod.
 function nodesOf(tree) {
   const out = [];
   (function walk(t, depth, parent) { const i = out.length; out.push({node: t, depth, parent}); if (!t.toys) { walk(t.l, depth + 1, i); walk(t.r, depth + 1, i); } })(tree, 0, -1);
+  return out;
+}
+// Each part's share of the whole mobile's weight, as [top, bottom] of a fraction, in nodesOf's order. A rod with
+// arms p and q passes q/(p+q) of its weight to the left and p/(p+q) to the right: the shorter arm carries more.
+function sharesOf(tree) {
+  const out = [], gcd = (a, b) => b ? gcd(b, a % b) : a;
+  (function walk(t, n, d) {
+    const g = gcd(n, d); n /= g; d /= g; out.push([n, d]);
+    if (!t.toys) { const [p, q] = t.a || [1, 1]; walk(t.l, n * q, d * (p + q)); walk(t.r, n * p, d * (p + q)); }
+  })(tree, 1, 1);
   return out;
 }
 // How many of each kind hang from a part.
@@ -155,17 +173,17 @@ function countsOf(t, K) {
   return c;
 }
 // What a mobile says, as equations over the kinds' weights, each {c (how many of each kind), v, at (the part it's
-// about, or -1 for a kind's given weight), half (true: a part weighing half of what's above it)}: the sum of
-// c[k] × weight[k] is v. Each rod's sides weigh the same (c is one side less the other); with the whole weight
-// on the tag, every part weighs its share of it.
+// about, or -1 for a kind's given weight), half (true: a part weighing its share of what's above it)}: the sum
+// of c[k] × weight[k] is v. Each rod balances (c is one side times its arm, less the other side times its arm);
+// with the whole weight on the tag, every part weighs its share of it.
 function equationsOf(p) {
   const K = p.K, nodes = nodesOf(p.tree), eqs = [];
   nodes.forEach((n, i) => {
     if (n.node.toys) return;
-    const a = countsOf(n.node.l, K), b = countsOf(n.node.r, K);
-    eqs.push({c: a.map((x, k) => x - b[k]), v: 0, at: i});
+    const a = countsOf(n.node.l, K), b = countsOf(n.node.r, K), [pl, pr] = n.node.a || [1, 1];
+    eqs.push({c: a.map((x, k) => pl * x - pr * b[k]), v: 0, at: i});
   });
-  if (p.clue.total != null) nodes.forEach((n, i) => eqs.push({c: countsOf(n.node, K), v: p.clue.total / 2 ** n.depth, at: i, half: i > 0}));
+  if (p.clue.total != null) { const sh = sharesOf(p.tree); nodes.forEach((n, i) => eqs.push({c: countsOf(n.node, K), v: p.clue.total * sh[i][0] / sh[i][1], at: i, half: i > 0})); }
   else if (p.clue.kind != null) { const c = new Array(K).fill(0); c[p.clue.kind] = 1; eqs.push({c, v: p.clue.w, at: -1}); }
   return eqs;
 }
@@ -228,18 +246,30 @@ function stringsFor(v, w, most) {
   return out;
 }
 // A mobile for level n: {K, w (each kind's weight), tree, clue ({total}, {kind, w} or {light: true})}, or null to try again.
-// Pick the weights and the whole weight, so each string must weigh its share, then pick toys for each string
-// that weigh that much. Keep it if it uses every kind, no rod has the same toys at both ends, and the weights
+// Pick the weights, the arms (on the long-arm levels) and the whole weight, so each string must weigh its share,
+// then pick toys for each string that weigh that much. Keep it if it uses every kind, no rod has the same toys at both ends, and the weights
 // can be worked out (so only one way) with reasoning as hard as the level asks.
 function makeMobile(n) {
   const spec = levelSpec(n), K = spec.K;
   const w = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5).slice(0, K);
   const tree = shapeOf(spec.R), nodes = nodesOf(tree), leaves = nodes.filter(x => x.node.toys);
-  const deep = Math.max(...leaves.map(x => x.depth)), shallow = Math.min(...leaves.map(x => x.depth));
-  // the deepest strings weigh `unit`, so the shallowest have 2^(deep - shallow) times as much
-  const total = (Math.round((3 + Math.random() * 12) / 2 ** (deep - shallow)) || 1) * 2 ** deep;
+  if (spec.arms) {
+    // that many rods off-centre (1 to 3 marks each side, never sharing a factor), and each of the rest even or
+    // off-centre at a coin toss
+    const ARMS = [[1, 2], [2, 1], [1, 3], [3, 1], [2, 3], [3, 2]];
+    const rods = nodes.filter(x => !x.node.toys).sort(() => Math.random() - 0.5);
+    rods.forEach((x, i) => { x.node.a = i >= spec.arms && Math.random() < 0.5 ? [1, 1] : ARMS[Math.floor(Math.random() * ARMS.length)]; });
+  }
+  // the whole weight is a whole number of `unit`s, the least that gives every string a whole weight; the heaviest
+  // string weighs about 3 to 15 (4 to 20 with long arms)
+  const sh = sharesOf(tree), gcd = (a, b) => b ? gcd(b, a % b) : a;
+  const unit = leaves.reduce((L, x, j) => { const d = sh[nodes.indexOf(x)][1]; return L / gcd(L, d) * d; }, 1);
+  const most = Math.max(...leaves.map(x => { const [n, d] = sh[nodes.indexOf(x)]; return unit * n / d; }));
+  const total = (Math.round((spec.arms ? 4 + Math.random() * 16 : 3 + Math.random() * 12) / most) || 1) * unit;
   for (const x of leaves) {
-    const v = total / 2 ** x.depth, opts = stringsFor(v, w, v > 18 ? 4 : 3);
+    const [sn, sd] = sh[nodes.indexOf(x)], v = total * sn / sd;
+    if (v > 30) return null;
+    const opts = stringsFor(v, w, v > 18 ? 4 : 3);
     if (!opts.length) return null;
     x.node.toys = opts[Math.floor(Math.random() * opts.length)].sort(() => Math.random() - 0.5);
   }
@@ -260,7 +290,7 @@ function makeMobile(n) {
 /* ---------- game state ---------- */
 // game: {level, K, w (the answer), tree, clue, looks (the toy picture for each kind), got (the weights put in,
 //        null where not), history, won…}
-const STORE = "catdoku.meowbile.v1", MAX_LEVEL = 11;
+const STORE = "catdoku.meowbile.v1", MAX_LEVEL = 16;
 const $ = G.$;
 let state = G.load(STORE);
 let settings = Object.assign({level: 1}, state.settings);
@@ -269,9 +299,12 @@ let game = state.game || null, busy = false, sel = -1;
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
 const save = () => G.save(STORE, {settings, game});
 const playing = () => game && !game.won && !busy && !$("overlay").classList.contains("show");
-const levelName = n => { const s = levelSpec(n); return `Level ${n} · ${s.K} toys${s.clue === "light" ? ", lightest" : ""}`; };
-const build = G.builder([levelSpec, nodesOf, countsOf, equationsOf, lightest, reason, shapeOf, stringsFor, makeMobile], "makeMobile");
+const levelName = n => { const s = levelSpec(n); return `Level ${n} · ${s.K} toys${s.clue === "light" ? ", lightest" : s.arms ? ", long arms" : ""}`; };
+const build = G.builder([levelSpec, nodesOf, sharesOf, countsOf, equationsOf, lightest, reason, shapeOf, stringsFor, makeMobile], "makeMobile");
 const given = k => game.clue.kind === k;
+const armsOf = t => t.a || [1, 1];
+// A mobile with any rod off-centre: its rods all show their marks.
+const longArms = tree => nodesOf(tree).some(x => x.node.a && x.node.a[0] !== x.node.a[1]);
 const weightOf = k => given(k) ? game.clue.w : game.got[k];
 
 // Ten kinds of toy, one per colour, as in Pounce. Each mobile picks some kinds and one picture for each.
@@ -302,28 +335,34 @@ const picOf = k => toySrc(lookOf(k)[0]);
 
 /* ---------- drawing ---------- */
 // Sizes in the drawing: a toy is TOY across, hanging STR below its rod end (or the toy above it); a rod hangs
-// STR below its own string's top. Each rod is as wide as it must be for its two branches to clear each other.
+// STR below its own string's top. Each rod is as wide as it must be for its two branches to clear each other; an
+// off-centre rod's arms are a whole number of marks, each `u` long.
 const NS = "http://www.w3.org/2000/svg", TOY = 100, STR = 38, GAP = 20, TOP = 96, PAD = 24;
 const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
-// How much room a part takes either side of where it hangs, and below: {l, r, h, a (a rod's arm)}.
+// How much room a part takes either side of where it hangs, and below: {l, r, h, la and ra (a rod's left and
+// right arms), u (one mark)}.
 function room(t) {
   if (t.toys) return {l: TOY / 2, r: TOY / 2, h: STR + t.toys.length * TOY + (t.toys.length - 1) * GAP};
-  const L = room(t.l), R = room(t.r), a = Math.max(L.r, R.l, TOY / 2) + GAP / 2 + 6;
-  // a tipped rod drops one end by up to a × sin(MAX_TIP)
-  return {l: a + L.l, r: a + R.r, h: STR + Math.max(L.h, R.h) + a * 0.22, a, L, R};
+  const L = room(t.l), R = room(t.r), [p, q] = armsOf(t);
+  const u = p === q ? Math.max(L.r, R.l, TOY / 2) + GAP / 2 + 6 : Math.max((L.r + R.l + GAP + 12) / (p + q), 46);
+  const la = u * p, ra = u * q;
+  // a tipped rod drops one end by up to its arm × sin(MAX_TIP)
+  return {l: la + L.l, r: ra + R.r, h: STR + Math.max(L.h, R.h) + Math.max(la, ra) * 0.22, la, ra, u, L, R};
 }
 let swings = [], toyEls = [];   // swings: per part, the rod's tipping group (null for strings); toyEls: [kind, element]
 // The mobile in words, for VoiceOver (G.describe): what hangs from each end of each rod, with any weights worked out.
 function say() {
   const w = k => weightOf(k) != null ? ` (${weightOf(k)})` : "";
-  const text = t => t.toys ? G.listed([...new Set(t.toys)].map(k => `${t.toys.filter(x => x === k).length} of the ${nameOf(k)}${w(k)}`)) : `a rod holding ${text(t.l)} on the left, and ${text(t.r)} on the right`;
+  const marks = longArms(game.tree), out = n => marks ? `, ${n} mark${n > 1 ? "s" : ""} out,` : "";
+  const text = t => t.toys ? G.listed([...new Set(t.toys)].map(k => `${t.toys.filter(x => x === k).length} of the ${nameOf(k)}${w(k)}`)) : `a rod holding ${text(t.l)} on the left${out(armsOf(t)[0])} and ${text(t.r)} on the right${out(armsOf(t)[1])}`;
   const clue = game.clue.total != null ? ` The whole mobile weighs ${game.clue.total}.` : game.clue.light ? " Nothing is given: find the lightest weights that balance." : "";
-  G.describe($("svg"), `A mobile: ${text(game.tree)}.${clue}${sel >= 0 ? ` Picked: ${nameOf(sel)}.` : ""} Each kind of toy weighs 1 to 9; both ends of every rod weigh the same. Arrow keys pick a toy; number keys weigh it.`);
+  G.describe($("svg"), `A mobile: ${text(game.tree)}.${clue}${sel >= 0 ? ` Picked: ${nameOf(sel)}.` : ""} Each kind of toy weighs 1 to 9; ${marks ? "on every rod, each side's weight times its marks out is the same" : "both ends of every rod weigh the same"}. Arrow keys pick a toy; number keys weigh it.`);
 }
 function draw() {
   queueMicrotask(say);   // once the drawing is done
   const svg = $("svg"), size = room(game.tree);
   svg.innerHTML = ""; swings = []; toyEls = [];
+  const marks = longArms(game.tree);
   const W = size.l + size.r + 2 * PAD, H = TOP + size.h + PAD;
   svg.setAttribute("viewBox", `${-size.l - PAD} 0 ${W} ${H}`);
   // the hook in the ceiling, and the tag with the whole weight when that's the clue (or "Lightest" when nothing's given)
@@ -357,8 +396,11 @@ function draw() {
     const sw = el("g", {class: "swing"}, g);
     sw.style.transform = `translate(0px, ${STR}px)`;
     const rod = el("g", {class: "rodtip"}, sw);
-    el("line", {x1: -size.a, y1: 0, x2: size.a, y2: 0, class: "rod"}, rod);
-    for (const s of [-1, 1]) el("circle", {cx: s * size.a, cy: 0, r: 7, class: "knot"}, rod);
+    el("line", {x1: -size.la, y1: 0, x2: size.ra, y2: 0, class: "rod"}, rod);
+    // on a long-arm mobile, a mark across every rod at each step out from where it hangs, to count
+    if (marks) for (let x = -size.la + size.u; x < size.ra - 1; x += size.u) if (Math.abs(x) > 1) el("line", {x1: x, y1: -11, x2: x, y2: 11, class: "mark"}, rod);
+    el("circle", {cx: -size.la, cy: 0, r: 7, class: "knot"}, rod);
+    el("circle", {cx: size.ra, cy: 0, r: 7, class: "knot"}, rod);
     el("circle", {cx: 0, cy: 0, r: 10, class: "pivot"}, sw);
     const kids = [];
     for (const [s, c, cs] of [[-1, t.l, size.L], [1, t.r, size.R]]) {
@@ -366,7 +408,7 @@ function draw() {
       kids.push(k);
       part(c, k, cs);
     }
-    swings[i] = {rod, kids, a: size.a};
+    swings[i] = {rod, kids, la: size.la, ra: size.ra};
   })(game.tree, el("g", {transform: `translate(0 ${TOP})`}, svg), size);
   svg.append(hint);
   update();
@@ -377,19 +419,25 @@ function weighed(t) {
   const a = weighed(t.l), b = weighed(t.r);
   return a == null || b == null ? null : a + b;
 }
-// Each rod whose toys are all weighed tips towards its heavier end, more for a bigger difference.
+// A rod's two sides as weight × marks out, from the weights put in, or null while any toy under it isn't weighed.
+function turns(t) {
+  const a = weighed(t.l), b = weighed(t.r), [p, q] = armsOf(t);
+  return a == null || b == null ? null : [a * p, b * q];
+}
+// Each rod whose toys are all weighed tips towards the end that pulls harder (weight × marks out), more for a
+// bigger difference.
 const MAX_TIP = 12;
 function tip() {
   const nodes = nodesOf(game.tree);
   nodes.forEach((x, i) => {
     const s = swings[i]; if (!s) return;
-    const a = weighed(x.node.l), b = weighed(x.node.r);
-    let deg = a == null || b == null ? 0 : Math.max(-MAX_TIP, Math.min(MAX_TIP, (b - a) / Math.max(a, b) * 30));
+    const ab = turns(x.node), [a, b] = ab || [0, 0];
+    let deg = !ab ? 0 : Math.max(-MAX_TIP, Math.min(MAX_TIP, (b - a) / Math.max(a, b) * 30));
     if (game.won) deg = 0;
-    const rad = deg * Math.PI / 180, cx = s.a * Math.cos(rad), cy = s.a * Math.sin(rad);
+    const rad = deg * Math.PI / 180, c = Math.cos(rad), sn = Math.sin(rad);
     s.rod.style.transform = `rotate(${deg}deg)`;
-    s.kids[0].style.transform = `translate(${-cx}px, ${-cy}px)`;
-    s.kids[1].style.transform = `translate(${cx}px, ${cy}px)`;
+    s.kids[0].style.transform = `translate(${-s.la * c}px, ${-s.la * sn}px)`;
+    s.kids[1].style.transform = `translate(${s.ra * c}px, ${s.ra * sn}px)`;
   });
 }
 function update() {
@@ -436,7 +484,7 @@ function update() {
 // The owner's picks from the listening page (2026-11-14), played through G.sound (games.js; on unless Settings turns it off).
 // A toy picked is every game's tap; a weight put on its put-down, taken off the logic games' pop out (erase); a rod that
 // starts to tip every game's low buzz, and one that hangs level, all weighed, the logic games' soft note (line).
-const rods = () => { let level = 0, tipping = 0; for (const x of nodesOf(game.tree)) { if (!x.node.l) continue; const a = weighed(x.node.l), b = weighed(x.node.r); if (a != null && b != null) a === b ? level++ : tipping++; } return {level, tipping}; };
+const rods = () => { let level = 0, tipping = 0; for (const x of nodesOf(game.tree)) { if (!x.node.l) continue; const ab = turns(x.node); if (ab) ab[0] === ab[1] ? level++ : tipping++; } return {level, tipping}; };
 function choose(k) {
   if (!playing()) return;
   G.sound.play("tap");
@@ -463,7 +511,7 @@ function checkWin() {
   if (ws.some(v => v == null)) return false;
   if (ws.every((v, k) => v === game.w[k])) { win(); return true; }
   const total = weighed(game.tree);
-  const level = nodesOf(game.tree).every(x => x.node.toys || weighed(x.node.l) === weighed(x.node.r));
+  const level = nodesOf(game.tree).every(x => { if (x.node.toys) return true; const [a, b] = turns(x.node); return a === b; });
   G.note(level && game.clue.total != null ? `Every rod balances, but the mobile weighs ${total}, not ${game.clue.total}.`
     : level && game.clue.light ? "Every rod balances, but the mobile can be lighter." : "Not quite: a rod is tipping.", 4500);
   return false;
@@ -548,9 +596,12 @@ $("hintBtn").onclick = () => {
     if (e.half || e.at === 0 && e.v && game.clue.total != null) { tag = true; parts.push(nodes[e.at].parent >= 0 ? nodes[e.at].parent : 0); }
     else parts.push(e.at);
   }
+  const even = s.eqs.every(e => e.at < 0 || nodes[e.at].node.toys || armsOf(nodes[e.at].node)[0] === armsOf(nodes[e.at].node)[1]);
   const say = s.how === "two" ? `Put the gold rods together to find what the ${name} weigh.`
+    : tag && longArms(game.tree) ? `The tag says what the whole mobile weighs, and every rod shares it out so weight × marks out matches on both sides. What do the ${name} weigh?`
     : tag ? `The tag says what the whole mobile weighs, and every rod's two sides share it equally. What do the ${name} weigh?`
-    : `Both ends of the gold rod weigh the same. What do the ${name} weigh?`;
+    : even ? `Both ends of the gold rod weigh the same. What do the ${name} weigh?`
+    : `On the gold rod, each side's weight times its marks out is the same. What do the ${name} weigh?`;
   mark({kinds: [s.k], parts: [...new Set(parts)], tag}, say);
 };
 
@@ -611,13 +662,17 @@ async function newPuzzle() {
 }
 
 /* ---------- sharing ---------- */
-// The mobile as text: a rod is (left,right) and a string its kinds' digits, top to bottom; the weights as digits;
+// The mobile as text: a rod is (left,right), followed by p:q when it's off-centre, and a string its kinds' digits, top to bottom; the weights as digits;
 // the clue as "t40" or "k2"; the toys as colour.look pairs. With progress, the weights put in ("-" for none).
-const treeOut = t => t.toys ? t.toys.join("") : `(${treeOut(t.l)},${treeOut(t.r)})`;
+const treeOut = t => t.toys ? t.toys.join("") : `(${treeOut(t.l)},${treeOut(t.r)})` + (t.a && t.a[0] !== t.a[1] ? t.a.join(":") : "");
 function treeIn(s, K) {
   let i = 0, rods = 0;
   function part() {
-    if (s[i] === "(") { i++; rods++; const l = part(); if (!l || s[i++] !== ",") return null; const r = part(); if (!r || s[i++] !== ")") return null; return {l, r}; }
+    if (s[i] === "(") {
+      i++; rods++; const l = part(); if (!l || s[i++] !== ",") return null; const r = part(); if (!r || s[i++] !== ")") return null;
+      const m = /^([1-4]):([1-4])/.exec(s.slice(i)); if (m) { i += 3; return {l, r, a: [+m[1], +m[2]]}; }
+      return {l, r};
+    }
     const toys = []; while (i < s.length && /[0-9]/.test(s[i])) { const k = +s[i++]; if (k >= K) return null; toys.push(k); }
     return toys.length && toys.length <= 4 ? {toys} : null;
   }
@@ -636,7 +691,7 @@ function openShared(d) {
   const clue = !m ? null : m[1] ? {total: +m[2]} : m[5] ? {light: true} : +m[4] < K ? {kind: +m[4], w: w[+m[4]]} : null;
   const p = {K, w, tree, clue};
   // it must balance, weigh what the tag says, and have only one answer (with nothing given, be the lightest)
-  const balanced = nodesOf(tree).every(x => x.node.toys || countsOf(x.node.l, K).reduce((t, c, k) => t + (c - countsOf(x.node.r, K)[k]) * w[k], 0) === 0);
+  const balanced = nodesOf(tree).every(x => { if (x.node.toys) return true; const [pl, pr] = armsOf(x.node); return countsOf(x.node.l, K).reduce((t, c, k) => t + (pl * c - pr * countsOf(x.node.r, K)[k]) * w[k], 0) === 0; });
   const sum = countsOf(tree, K).reduce((t, c, k) => t + c * w[k], 0);
   const start = w.map((_, k) => clue && clue.kind === k ? clue.w : null);
   if (!clue || !balanced || (clue.total != null && clue.total !== sum) || !(clue.light ? lightest(p) : reason(p, start).done)) { fail(); return; }
@@ -671,19 +726,26 @@ function helpOnFirstVisit() {
     {say: "No weights given here", els: [() => $("tag")]},
     {say: "Find the lightest weights that balance", els: [$("board")]},
   ];
-  const seen = () => { settings.seenHelp = true; if (game.clue.light) settings.seenLight = true; save(); };
+  // and the first with long arms gets its own too
+  const rods = () => [...$("svg").querySelectorAll(".rod")], free = [...Array(game.K).keys()].find(k => !given(k));
+  const arms = longArms(game.tree), armSteps = [
+    {say: "Some rods hang off-centre", els: [rods]},
+    {say: "Count the marks out on each side", els: [rods]},
+    {say: "Weight × marks matches on both sides", els: [$("board")]},
+  ];
+  const seen = () => { settings.seenHelp = true; if (game.clue.light) settings.seenLight = true; if (arms) settings.seenArms = true; save(); };
   if (settings.seenHelp) {
     if (game.clue.light && !settings.seenLight) G.spotlight({grid: $("svg"), w: 1, h: 1, steps: lightSteps, finish: false, done: seen});
+    else if (arms && !settings.seenArms) G.spotlight({grid: $("svg"), w: 1, h: 1, steps: armSteps, finish: false, done: seen});
     return;
   }
-  const rods = () => [...$("svg").querySelectorAll(".rod")], free = [...Array(game.K).keys()].find(k => !given(k));
   const clueStep = game.clue.total != null ? [{say: `The whole mobile weighs ${game.clue.total}`, els: [() => $("tag")]}]
     : game.clue.light ? lightSteps
     : [{say: `You're told the ${nameOf(game.clue.kind)} weigh ${game.clue.w}`, els: [() => $("key").children[game.clue.kind]]}];
   const turn = G.yourTurn(() => game, g => { game = g; }, () => { sel = -1; draw(); });
   const steps = [
     {say: "The mobile hangs level", els: [$("board")]},
-    {say: "Both ends of each rod match", els: [rods]},
+    ...(arms ? armSteps : [{say: "Both ends of each rod match", els: [rods]}]),
     {say: "Each toy weighs 1 to 9", els: [$("key")]},
     ...clueStep,
     // Your turn: weigh a toy for real (G.yourTurn takes the weight off again afterwards)
