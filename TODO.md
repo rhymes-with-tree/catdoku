@@ -57,9 +57,6 @@ Beta label and `noindex` line come out.
   the words are the player's own). Then tune the goals from the owner's play (the simulated players never swap without
   making a word, which the rules now allow), and re-run the ladder calibration. On a phone: is the soft purr too loud
   or too quiet (`purring.base`), and should Moonpie tremble a little while it's on (offered)?
-- [ ] **L-M-N-O-Pom's Trace mode looks like another game** (2026-12-06): it's still Junk Drawer, with Fridge Magnets'
-  magnets in Dottie's drawer, where the other three modes have Marmalade's pompoms (Swap has Moonpie). Should it take
-  the pompoms and Marmalade too, so the four look like one game? Not asked for yet.
 - [ ] **Pawstcards** (in beta since 2026-11-11, 42 countries): see whether the easier start of 2026-12-01 (Pick, three
   untimed warm-ups of the 20 most famous places, wrong names from other continents) is enough, or too much. The
   owner's calls still open:
