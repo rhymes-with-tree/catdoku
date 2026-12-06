@@ -1136,15 +1136,15 @@ def bedhog():
 
 
 def warmspot():
-    """The bed from Bed Hog, seen from above: you've just got up, and your warm spot glows in the sheet under the left
+    """The bed from Bed Hog by day (gold headboard, pacific blue quilt), seen from above: you've just got up, and your warm spot glows in the sheet under the left
     pillow. A ginger cat lies across it, and the black star cat (on gold) waits below to shuffle up into it."""
     SB = "#4E577D"
     x0, y0, s = 22, 30, 19   # the quilt: 3 squares across, 3.5 down (the last half under the frame's edge)
-    out = f'<rect x="18" y="10" width="64" height="24" rx="9" fill="{PERI}" stroke="{INK}" stroke-width="3"/>'
+    out = f'<rect x="18" y="10" width="64" height="24" rx="9" fill="{tint(YELLOW, .55)}" stroke="{INK}" stroke-width="3"/>'
     for px in (24, 53):
-        out += f'<rect x="{px}" y="17" width="23" height="11" rx="5.5" fill="{PAPER}" stroke="{tint(PERI, .45)}" stroke-width="1.5"/>'
-    out += f'<rect x="{x0}" y="{y0}" width="{3*s}" height="{3.5*s}" fill="{SB}" stroke="{INK}" stroke-width="3"/>'
-    out += f'<path d="M{x0+s} {y0}v{3.5*s}M{x0+2*s} {y0}v{3.5*s}M{x0} {y0+s}h{3*s}M{x0} {y0+2*s}h{3*s}M{x0} {y0+3*s}h{3*s}" stroke="{PAPER}" stroke-width="1.2" opacity=".35"/>'
+        out += f'<rect x="{px}" y="17" width="23" height="11" rx="5.5" fill="{PAPER}" stroke="{tint(YELLOW, .3)}" stroke-width="1.5"/>'
+    out += f'<rect x="{x0}" y="{y0}" width="{3*s}" height="{3.5*s}" fill="{tint(TEAL, .7)}" stroke="{INK}" stroke-width="3"/>'
+    out += f'<path d="M{x0+s} {y0}v{3.5*s}M{x0+2*s} {y0}v{3.5*s}M{x0} {y0+s}h{3*s}M{x0} {y0+2*s}h{3*s}M{x0} {y0+3*s}h{3*s}" stroke="{PAPER}" stroke-width="1.2" opacity=".55"/>'
     # the warm spot: a dent in the sheet, one square across and two down, glowing gold into coral, with steam rising
     out += (f'<defs><radialGradient id="ws-glow" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="{YELLOW}"/><stop offset=".55" stop-color="{ORANGE}"/>'
             f'<stop offset="1" stop-color="{PAPER}"/></radialGradient></defs>'
