@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>L-M-N-O-Pom · Fit</title>
+<script src="../move.js?v=2026-12-06.5"></script>
+<meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
+<script>
+// A home-screen app can keep showing an old saved copy of this page. Check for a newer
+// version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
+(function () {
+  var BUILD = "2026-12-06.5"; window.SITE_BUILD = BUILD;
+  fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
+    v = v.trim(); var tried = null;
+    try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
+    if (v && v !== BUILD && tried !== v) { try { sessionStorage.setItem("catdoku.reloadedFor", v); } catch (e) {} location.reload(); }
+  }).catch(function () {});
+})();
+</script>
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ECEEE7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1F1C24" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../games.css?v=2026-12-06.5">
+<style>
+/* Fit, a mode of L-M-N-O-Pom: Marmalade's pompoms come three at a time, to fit into a tray five across and five
+   down wherever you like, with no clock. A word spelled across or down, he pounces on and bats away. Reach the
+   level's points before nothing fits. */
+.title{display:flex;align-items:flex-end;gap:8px}
+.marm{display:block;height:58px;width:auto;margin-bottom:-4px}
+@media (max-height:760px){.marm{height:44px}}
+.hud{width:var(--board);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hud small{display:block;font-size:calc(13px*var(--ts-big));font-weight:600;line-height:1.1;opacity:.75}
+.goal{text-align:right}
+.score{display:inline-flex;align-items:center;height:26px;padding:0 10px;border:2px solid var(--ink);border-radius:999px;
+  background:var(--panel);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* the tray: 5 × 5, as wide as fits with the hand of three pieces under it */
+.wrap.stage{height:auto;display:flex;flex-direction:column;align-items:center;gap:10px;--aspect:1.5}
+.tray{position:relative;width:min(var(--board),calc((var(--tall) - 130px) * .75));min-width:160px;aspect-ratio:1;
+  touch-action:none;user-select:none;-webkit-user-select:none}
+.tray canvas{display:block;width:100%;height:100%;outline:none;border-radius:14px}
+.hand{width:min(var(--board),calc((var(--tall) - 130px) * .75));min-width:160px;aspect-ratio:3.4/1;touch-action:none;user-select:none;-webkit-user-select:none}
+.hand{position:relative}
+.hand canvas{position:absolute;inset:0;display:block;width:100%;height:100%;outline:none;border-radius:14px}
+.found{width:var(--board);margin-top:6px}
+.found h2{font-size:16px;margin:0 0 4px;text-align:center}
+.found p{margin:0;text-align:center;line-height:1.7}
+.found a{display:inline-block;margin:0 4px;color:var(--ink);text-decoration:none;border-bottom:2px solid color-mix(in srgb,#E16A4A 45%,white);font-weight:600;white-space:nowrap}
+.found a small{opacity:.7;font-weight:600;margin-left:2px}
+.found[hidden]{display:none}
+.card img.pic{display:block;width:70%;max-width:240px;height:auto;margin:0 auto 14px}
+/* A phone held sideways: the tray and the hand under it on the left, at the full height, with the rest beside them. */
+@media (orientation:landscape) and (max-height:500px){
+  body:not(.full) main > .wrap.stage{flex-direction:column;align-items:center;gap:6px;--board:auto}
+  body:not(.full) .tray{height:calc(var(--tall) - 92px);width:auto;min-width:0}
+  body:not(.full) .hand{width:calc((var(--tall) - 92px) * 1.15);min-width:0;height:auto;aspect-ratio:3/1}
+}
+</style>
+</head>
+<body>
+<main>
+  <header><div class="title"><h1>L-M-N-O-Pom</h1><img class="marm" src="../cats/marmalade-1.webp" alt="Marmalade, a fluffy orange cat, sitting"></div><div class="stripe"></div><p class="tagline">Fit the pompoms into the tray to spell words</p></header>
+  <nav class="games" id="games" aria-label="Games"></nav>
+
+  <div class="status"><span class="left"><span class="score" id="score"></span></span><button class="timer" id="timer" hidden></button><span class="msg" id="msg" aria-live="polite"></span></div>
+  <div class="hud">
+    <div><small id="goalTxt"></small></div>
+    <div class="goal"><small id="bestTxt"></small></div>
+  </div>
+
+  <div class="wrap stage">
+    <div class="tray" id="board"><canvas id="cv" tabindex="0" role="application" aria-label="A tray of pompoms with letters, five across and five down. Pick a piece with 1, 2 or 3, turn it with X, move it with the arrows, and put it in with Enter."></canvas></div>
+    <div class="hand" id="hand"><canvas id="handCv" aria-label="The three pieces to fit in"></canvas></div>
+  </div>
+  <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+
+  <div class="actions">
+    <button id="restartBtn">Restart</button>
+    <button id="swatBtn">Swat</button>
+    <button id="linkBtn">Share</button>
+    <button id="bestBtn">Best times</button>
+    <button id="helpBtn">How to play</button>
+  </div>
+  <div class="bar">
+    <label>Level <select id="levelSel" aria-label="Level"></select></label>
+    <button id="newBtn" class="primary">New tray</button>
+  </div>
+  <section class="found" id="found" hidden><h2>Marmalade pounced on</h2><p id="foundList"></p></section>
+</main>
+
+<script src="../games.js?v=2026-12-06.5"></script>
+<script>
+/* ---------- the tray ---------- */
+// The tray is COLS pompoms across and ROWS down. Pieces are L-M-N-O-Pom's (the same letters, bags and strings),
+// dealt three at a time into the hand; each goes in anywhere it fits, across or down. Nothing falls.
+const COLS = 5, ROWS = 5, MAXW = 5;
+const VAL = {a: 1, b: 3, c: 3, d: 2, e: 1, f: 4, g: 2, h: 4, i: 1, j: 8, k: 5, l: 1, m: 3, n: 1, o: 1, p: 3, qu: 10, r: 1, s: 1, t: 1, u: 1, v: 4, w: 4, x: 8, y: 4, z: 10, "?": 0};
+const BAG = {e: 12, a: 9, i: 8, o: 8, n: 6, r: 6, t: 6, l: 4, s: 6, u: 3, d: 4, g: 3, b: 2, c: 2, m: 2, p: 2, f: 2, h: 2, v: 2, w: 2, y: 2, k: 1, j: 1, x: 1, qu: 1, z: 1, "?": 2};
+// The early levels' bag: more of the letters most words are made of (the vowels and Y, C, D, L, M, N, P, R, S, T),
+// fewer of the awkward ones, and no J, X, Qu or Z. A level's bag is a mix of the two (its "easy", 1 all this one).
+const EASY_BAG = {e: 12, a: 9, i: 8, o: 8, n: 7, r: 7, t: 7, l: 5, s: 7, u: 4, d: 5, g: 2, b: 1, c: 4, m: 4, p: 4, f: 1, h: 2, v: 1, w: 1, y: 3, k: 1, j: 0, x: 0, qu: 0, z: 0, "?": 2};
+// Common beginnings and endings (Keyboard Cat's endings, and the beginnings and endings the word list has most of),
+// dealt as one piece on a string; the number is how often each comes, by how many words in the list use it.
+const CHUNKS = {ed: 6, ing: 5, es: 5, er: 5, re: 4, ers: 3, ly: 3, de: 3, al: 2, ier: 2, ies: 2, est: 2, un: 2, in: 2,
+  ex: 1, con: 1, ish: 1, ty: 1, ful: 1, ous: 1, ive: 1, ity: 1, ion: 1, ent: 1};
+const CHUNK_BAG = Object.entries(CHUNKS).flatMap(([c, n]) => Array(n).fill(c));// Ten levels: the points to reach, how long a pompom takes to fall one row (ms), how often one is 2L (gold) or 2W
+// Ten levels: the points to reach, how often a pompom is 2L (gold) or 2W (maple), how often a piece is a pair,
+// whether fluffballs come, how many pompoms are in the tray at the start (pile), how far the letters lean to the
+// common ones (easy) and how often a piece is a common beginning or ending (chunks). The goals come from a simulated player that
+// puts in, each time, the piece that spells the most points among the familiar words of up to five letters, or else
+// packs it tightest: it reaches them about 9 times in 10 at level 1, falling to about 6 in 10 at level 10.
+const LV = [null,
+  {goal: 100, gold: .08, maple: .03, pairs: .45, fluff: false, pile: 0, easy: 1, chunks: .22},
+  {goal: 120, gold: .08, maple: .03, pairs: .5, fluff: false, pile: 0, easy: 1, chunks: .2},
+  {goal: 140, gold: .07, maple: .03, pairs: .5, fluff: true, pile: 0, easy: .8, chunks: .17},
+  {goal: 160, gold: .07, maple: .03, pairs: .5, fluff: true, pile: 4, easy: .6, chunks: .14},
+  {goal: 170, gold: .07, maple: .03, pairs: .55, fluff: true, pile: 6, easy: .4, chunks: .12},
+  {goal: 180, gold: .06, maple: .03, pairs: .55, fluff: true, pile: 8, easy: .2, chunks: .1},
+  {goal: 190, gold: .06, maple: .03, pairs: .6, fluff: true, pile: 8, easy: 0, chunks: .08},
+  {goal: 200, gold: .06, maple: .03, pairs: .6, fluff: true, pile: 10, easy: 0, chunks: .07},
+  {goal: 210, gold: .05, maple: .03, pairs: .6, fluff: true, pile: 12, easy: 0, chunks: .06},
+  {goal: 220, gold: .05, maple: .03, pairs: .65, fluff: true, pile: 14, easy: 0, chunks: .05}];
+const MAX_LEVEL = LV.length - 1;
+const levelName = n => `Level ${n} · ${LV[n].goal} points` + (LV[n].pile ? `, ${LV[n].pile} in the tray` : "");
+const mulberry = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+// The pompoms for a seed, in order: {l (letter, "?" a fluffball), k (0 plain, 1 2L, 2 2W)}.
+function dealPoms(seed, n, lv) {
+  const rnd = mulberry(seed), out = [];
+  while (out.length < n) {
+    const bag = [];
+    for (const [l, c] of Object.entries(BAG)) if (l !== "?" || lv.fluff) for (let i = Math.round(c + (EASY_BAG[l] - c) * (lv.easy || 0)); i > 0; i--) bag.push(l);
+    for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+    for (const l of bag) { const r = rnd(); out.push({l, k: l === "?" ? 0 : r < lv.gold ? 1 : r < lv.gold + lv.maple ? 2 : 0}); }
+  }
+  return out.slice(0, n);
+}
+// Piece i for a seed: one pompom, a pair, or a common beginning or ending, the same every time, so Restart and a share
+// link deal the same pile.
+const dealt = {};
+function pieceOf(seed, level, i) {
+  const key = seed + ":" + level;
+  let d = dealt[key];
+  if (!d) {
+    const lv = LV[level], rnd = mulberry(seed ^ 0x51ED), crnd = mulberry(seed ^ 0xC4A2), poms = dealPoms(seed, 4000, lv), pieces = [];
+    const chunk = () => { const c = CHUNK_BAG[Math.floor(crnd() * CHUNK_BAG.length)]; return [...c].map(l => { const r = crnd(); return {l, k: r < lv.gold ? 1 : r < lv.gold + lv.maple ? 2 : 0}; }); };
+    for (let k = 0; pieces.length < 1800;) {
+      if (crnd() < lv.chunks) { pieces.push(chunk()); continue; }
+      const two = rnd() < lv.pairs; pieces.push(two ? [poms[k], poms[k + 1]] : [poms[k]]); k += two ? 2 : 1;
+    }
+    d = dealt[key] = pieces;
+  }
+  return d[i % d.length].map(t => ({...t}));
+}
+// A piece's cells for its spot and turn: r 0 across (a, b), 1 down (a over b), 2 across (b, a), 3 down (b over a).
+// Three on a string stay in order, across or down, about the middle one.
+function cellsOf(p, x, y, r) {
+  if (p.length === 1) return [[x, y, p[0]]];
+  if (p.length === 3) return p.map((t, k) => r % 2 ? [x, y - 1 + k, t] : [x - 1 + k, y, t]);
+  const [a, b] = r >= 2 ? [p[1], p[0]] : p;
+  return r % 2 ? [[x, y, a], [x, y + 1, b]] : [[x, y, a], [x + 1, y, b]];
+}
+const turns = p => p.length === 1 ? 1 : p.length === 3 ? 2 : 4;
+const fits = (board, cells) => cells.every(([x, y]) => x >= 0 && x < COLS && y >= 0 && y < ROWS && !board[y * COLS + x]);
+// Whether a piece fits anywhere in the tray, any way round.
+function fitsSomewhere(board, p) {
+  for (let r = 0; r < turns(p); r++) for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (fits(board, cellsOf(p, x, y, r))) return true;
+  return false;
+}
+// Every run of three or more pompoms across (left to right) and down (top to bottom), as lists of cells.
+function runs(board) {
+  const out = [];
+  for (let y = 0; y < ROWS; y++) { let cur = []; for (let x = 0; x <= COLS; x++) { if (x < COLS && board[y * COLS + x]) cur.push(y * COLS + x); else { if (cur.length >= 3) out.push(cur); cur = []; } } }
+  for (let x = 0; x < COLS; x++) { let cur = []; for (let y = 0; y <= ROWS; y++) { if (y < ROWS && board[y * COLS + x]) cur.push(y * COLS + x); else { if (cur.length >= 3) out.push(cur); cur = []; } } }
+  return out;
+}
+// Whether the pompoms spell a word, a fluffball standing for any letter; returns the word or null.
+function spells(tiles, dict) {
+  if (!tiles.some(t => t.l === "?")) { const w = tiles.map(t => t.l).join(""); return dict.has(w) ? w : null; }
+  if (tiles.filter(t => t.l === "?").length > 2) return null;
+  const go = (i, acc) => {
+    if (i === tiles.length) return dict.has(acc) ? acc : null;
+    if (tiles[i].l !== "?") return go(i + 1, acc + tiles[i].l);
+    for (const c of "eariotnslcudpmhgbfywkvxzjq") { const r = go(i + 1, acc + c); if (r) return r; }
+    return null;
+  };
+  return go(0, "");
+}
+// A word's points, Scrabble style: its letters (a 2L pompom's twice), doubled for each 2W pompom, times
+// (length - 2), so a longer word is worth much more.
+function wordScore(tiles) {
+  let s = 0, m = 1;
+  for (const t of tiles) { s += VAL[t.l] * (t.k === 1 ? 2 : 1); if (t.k === 2) m *= 2; }
+  return s * m * Math.max(1, tiles.length - 2);
+}
+// The words on the board: in each run, the set of words that don't overlap worth the most points.
+// A pompom can be in a word across and a word down at once, and counts in both.
+function findWords(board, dict) {
+  const found = [];
+  for (const run of runs(board)) {
+    const n = run.length, best = Array(n + 1).fill(null); best[n] = {pts: 0, words: []};
+    for (let i = n - 1; i >= 0; i--) {
+      let b = best[i + 1];
+      for (let j = i + 3; j <= Math.min(n, i + MAXW); j++) {
+        const tiles = run.slice(i, j).map(c => board[c]), w = spells(tiles, dict);
+        if (!w) continue;
+        const pts = wordScore(tiles), cand = {pts: pts + best[j].pts, words: [{cells: run.slice(i, j), word: w, pts}, ...best[j].words]};
+        if (cand.pts > b.pts) b = cand;
+      }
+      best[i] = b;
+    }
+    found.push(...best[0].words);
+  }
+  return found;
+}
+// The pompoms already in the tray at the start of a level: a few, scattered, with no words among them.
+function startTray(seed, level, dict) {
+  const lv = LV[level], board = Array(COLS * ROWS).fill(null);
+  if (!lv.pile) return board;
+  const rnd = mulberry(seed ^ 0xBEEF);
+  for (let tries = 0; tries < 400; tries++) {
+    board.fill(null);
+    const poms = dealPoms((seed ^ 0xC0FFEE) + tries, lv.pile, {...lv, fluff: false}), cells = [...Array(COLS * ROWS).keys()];
+    for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
+    cells.slice(0, lv.pile).forEach((c, k) => { board[c] = {...poms[k], k: 0}; });
+    if (!findWords(board, dict).length) return board;
+  }
+  return Array(COLS * ROWS).fill(null);
+}
+</script>
+<script>
+/* ---------- words ---------- */
+// The shared word list's familiar and common words, three to seven letters, less a few nobody wants to see
+// spelled out by chance.
+const NOT = new Set("cock fags hos hoes prick rapes rapist semen boobs penis vagina scrotum slag pimp retards spastic gyp gypsy redskin squaw bimbo hooker horny nude nudes orgasm sperm erotic bitchy pussy bastard incest molest".split(" "));
+let DICT = null;
+const wordsReady = (async () => {
+  const w = window.WORDS_INLINE || await fetch(`../words/words.json?v=${window.SITE_BUILD || ""}`).then(r => { if (!r.ok) throw new Error("couldn't load the word list"); return r.json(); });
+  DICT = new Set([w.familiar, w.common].join(" ").split(" ").filter(x => /^[a-z]{3,7}$/.test(x) && !NOT.has(x)));
+})();
+
+/* ---------- pictures ---------- */
+const catSrc = f => (window.CAT_SRC && window.CAT_SRC[f]) || `../cats/${f}.webp`;
+const picCache = {};
+const pic = src => picCache[src] || (picCache[src] = Object.assign(new Image(), {src}));
+const GOLD = "#ECA818", MAPLE = "#BD5538", INK = "#2A2530";
+const W = COLS * 50, H = ROWS * 50, CELL = 50;
+// Pompoms, as in Spelling String: its pompom photo tinted to one of the site's colours (the photo's light times the
+// colour), plain letters in pacific blue, plum, sage, lime, lavender and periwinkle, a 2L pompom gold and a 2W pompom
+// brick; the blank is Wind Up's grey fluffball with googly eyes.
+const POM_SRC = window.POM_SRC || "../fuzzyspelling/pompom.webp", EYE_SRC = window.EYE_SRC || "../fuzzyspelling/eye.webp";
+const POM_PLAIN = ["#73A7AE", "#B94588", "#6AA673", "#B3B94B", "#8D78AD", "#7885BA"];
+const tints = {};
+function tinted(hex) {
+  if (tints[hex]) return tints[hex];
+  const im = pic(POM_SRC); if (!(im.complete && im.naturalWidth)) return null;
+  const c = document.createElement("canvas"); c.width = c.height = 160; const x = c.getContext("2d"); x.drawImage(im, 0, 0, 160, 160);
+  if (hex) {
+    const d = x.getImageData(0, 0, 160, 160), m = [1, 3, 5].map(i => Math.min(1, parseInt(hex.slice(i, i + 2), 16) / 255 * 1.22));
+    for (let i = 0; i < d.data.length; i += 4) for (let k = 0; k < 3; k++) d.data[i + k] *= m[k];
+    x.putImageData(d, 0, 0);
+  }
+  return tints[hex] = c;
+}
+// One pompom at x, y (its middle), s across, turned its own way.
+function drawPom(c, t, x, y, s, alpha = 1, glow = false) {
+  c.save(); c.globalAlpha = alpha; c.translate(x, y);
+  if (glow) { c.beginPath(); c.roundRect(-s * .5, -s * .5, s, s, s * .2); c.fillStyle = "rgba(236,168,24,.45)"; c.fill(); }
+  const blank = t.l === "?", im = tinted(blank ? "" : t.k === 1 ? GOLD : t.k === 2 ? MAPLE : POM_PLAIN[(t.id || 0) % POM_PLAIN.length]);
+  if (im) { c.save(); c.rotate(((t.id || 0) * 47 % 360) * Math.PI / 180 + (t.spin || 0)); c.drawImage(im, -s * .56, -s * .56, s * 1.12, s * 1.12); c.restore(); }
+  if (blank) {
+    const eye = pic(EYE_SRC);
+    if (eye.complete && eye.naturalWidth) for (const dx of [-1, 1]) { c.save(); c.translate(dx * s * .18, -s * .04); c.rotate(((t.id || 0) * 97 + dx * 13) % 360 * Math.PI / 180); c.drawImage(eye, -s * .15, -s * .15, s * .3, s * .3); c.restore(); }
+  } else {
+    const L = t.l === "qu" ? "Qu" : t.l.toUpperCase();
+    c.font = `800 ${s * (t.l === "qu" ? .46 : .54)}px "Baloo 2", sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
+    c.lineJoin = "round"; c.lineWidth = s * .08; c.strokeStyle = "rgba(255,255,255,.55)"; c.strokeText(L, 0, s * .04);
+    c.fillStyle = INK; c.fillText(L, 0, s * .04);
+    c.font = `800 ${s * .22}px "Baloo 2", sans-serif`; c.lineWidth = s * .06; c.strokeText(VAL[t.l], s * .3, s * .32); c.fillText(VAL[t.l], s * .3, s * .32);
+    if (t.k) {
+      c.font = `800 ${s * .2}px "Baloo 2", sans-serif`; c.lineWidth = s * .04; c.strokeStyle = INK;
+      c.beginPath(); c.roundRect(-s * .5, -s * .5, s * .36, s * .24, s * .08); c.fillStyle = "#fff"; c.fill(); c.stroke();
+      c.fillStyle = INK; c.fillText(t.k === 1 ? "2L" : "2W", -s * .32, -s * .37);
+    }
+  }
+  c.restore();
+}
+/* ---------- game ---------- */
+// game: {level, seed, i (pieces dealt), board [COLS*ROWS of {l, k, id} or null], hand [{p, r} or null] × 3, pick (the
+//        hand slot picked, or -1), at [x, y] (where the picked piece would go, for the keys), score, words [[word, pts]],
+//        state ("ready" | "running" | "lost" | "won")}
+const STORE = "catdoku.lmnofit.v1";
+const $ = G.$;
+let state = G.load(STORE);
+let settings = Object.assign({level: 1, tries: {}}, state.settings);
+let game = null, nextId = 1, fx = [], drag = null;
+// The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
+G.pawLost(() => !game || !!settings.tries[game.level] || game.swatted);
+const cv = $("cv"), ctx = cv.getContext("2d"), hcv = $("handCv"), hctx = hcv.getContext("2d");
+const tile = t => ({l: t.l, k: t.k, id: nextId++});
+const save = () => G.save(STORE, {settings, game: game && ["ready", "running"].includes(game.state) ? {
+  level: game.level, seed: game.seed, i: game.i, score: game.score, words: game.words, ms: game.ms, started: game.started, timed: game.timed, swatted: !!game.swatted,
+  board: game.board.map(t => t ? t.l + t.k : ""), hand: game.hand.map(h => h ? h.r : -1)} : null});
+
+function newGame(n, seed) {
+  closeCard();
+  seed = seed || (Math.random() * 2 ** 31) | 0;
+  game = {level: n, seed, i: 0, board: startTray(seed, n, DICT).map(t => t && tile(t)), hand: [null, null, null], pick: -1, at: [2, 2],
+    score: 0, words: [], state: "ready", ...G.freshClock()};
+  deal();
+  status(); listWords(); save();
+  setTimeout(newThings, 400);
+}
+const closeCard = () => G.closeCard();
+// Three new pieces once the hand's empty.
+function deal() {
+  const g = game;
+  if (g.hand.some(Boolean)) return;
+  g.hand = [0, 1, 2].map(k => ({p: pieceOf(g.seed, g.level, g.i + k).map(tile), r: 0}));
+  g.i += 3; g.pick = -1;
+}
+function status() {
+  const g = game;
+  $("score").textContent = `${g.score} / ${LV[g.level].goal} points`;
+  $("goalTxt").textContent = `Goal: ${LV[g.level].goal} points`;
+  const best = g.words.reduce((b, w) => w[1] > b[1] ? w : b, ["", 0]);
+  $("bestTxt").textContent = best[1] ? `Best word: ${best[0].toUpperCase()} (${best[1]})` : "";
+  $("swatBtn").disabled = !["running", "ready"].includes(g.state) || !!g.swatted || !g.board.some(Boolean);
+}
+function listWords() {
+  const ws = game.words;
+  $("found").hidden = !ws.length;
+  $("foundList").replaceChildren(...ws.slice().reverse().map(([w, p]) => {
+    const a = document.createElement("a"); a.href = `https://en.wiktionary.org/wiki/${w}#English`; a.target = "_blank"; a.rel = "noopener";
+    a.append(w.toUpperCase()); const s = document.createElement("small"); s.textContent = p; a.append(s); return a;
+  }));
+}
+
+/* ---------- fitting pieces in ---------- */
+const busy = () => $("overlay").classList.contains("show") || !!document.querySelector(".spot");
+const playing = () => game && !busy() && ["ready", "running"].includes(game.state);
+function begin() {
+  if (game.state === "ready") { if (!game.started) G.track(`L-M-N-O-Pom Fit started level ${game.level}`); game.state = "running"; game.started = true; status(); }
+}
+G.sound.define({"pom.move": t => G.sound.kit.tick(t, .1, 2200), "pom.land": t => G.sound.kit.tone({fs: [[0, 600], [.08, 250]], t, dur: .08, vol: .2})});
+// Where a piece goes when its middle is at fx, fy (in squares): its top-left spot, rounded.
+function spotFor(h, fx, fy) {
+  const c0 = cellsOf(h.p, 0, 0, h.r), mx = c0.reduce((s, c) => s + c[0], 0) / c0.length + .5, my = c0.reduce((s, c) => s + c[1], 0) / c0.length + .5;
+  return [Math.round(fx - mx), Math.round(fy - my)];
+}
+function pick(k) {
+  if (!playing() || !game.hand[k]) return;
+  game.pick = k;
+  if (game.hand[k].p.length > 1) turn(k); else G.sound.play("pom.move");   // a tap turns it (one tap, 2026-12-06)
+  // keep the keys' spot where the piece fits, if it can
+  const h = game.hand[k]; if (!fits(game.board, cellsOf(h.p, ...game.at, h.r))) { const s = firstFit(h); if (s) game.at = s; }
+}
+function firstFit(h) { for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (fits(game.board, cellsOf(h.p, x, y, h.r))) return [x, y]; return null; }
+function turn(k = game.pick) {
+  if (!playing() || k < 0 || !game.hand[k]) return;
+  const h = game.hand[k]; if (h.p.length < 2) return;
+  h.r = (h.r + 1) % turns(h.p); G.sound.play("pom.move"); save();
+}
+// Put the hand's piece k in at x, y: words are pounced on, and a new hand comes once all three are in.
+function place(k, x, y) {
+  const g = game, h = g.hand[k];
+  if (!playing() || !h) return false;
+  const cells = cellsOf(h.p, x, y, h.r);
+  if (!fits(g.board, cells)) return false;
+  begin();
+  for (const [cx, cy, t] of cells) g.board[cy * COLS + cx] = t;
+  g.hand[k] = null; g.pick = -1; G.sound.play("pom.land");
+  const words = findWords(g.board, DICT);
+  if (words.length) {
+    const hit = new Set(); let pts = 0;
+    for (const w of words) { pts += w.pts; g.words.push([w.word, w.pts]); for (const c of w.cells) hit.add(c); }
+    g.score += pts; G.sound.play("word");
+    const [x0, y0] = mid(words[0].cells); fx.push({face: true, x: x0, y: y0, t: 0, T: .75});
+    for (const w of words) { const [wx, wy] = mid(w.cells); fx.push({text: `+${w.pts}`, x: wx, y: wy, t: 0, T: 1.1}); }
+    for (const c of hit) { const t = g.board[c]; fx.push({pom: {...t}, x: (c % COLS + .5) * CELL, y: (Math.floor(c / COLS) + .5) * CELL, vx: (Math.random() - .5) * 260, vy: -160 - Math.random() * 200, w: (Math.random() - .5) * 9, t: .0, T: .9, wait: .35}); }
+    // the pompoms glow a moment before they're batted away
+    for (const c of hit) g.board[c].hit = true;
+    setTimeout(() => { if (game === g) { for (const c of hit) if (g.board[c] && g.board[c].hit) g.board[c] = null; afterPlace(); } }, 350);
+    G.note(`${words.map(w => w.word.toUpperCase()).join(", ")}: ${pts} points` + (words.some(w => w.word.length >= 5) ? " Pounce!" : ""), 2600);
+    status(); listWords(); save();
+    return true;
+  }
+  afterPlace();
+  return true;
+}
+function afterPlace() {
+  const g = game;
+  if (g.score >= LV[g.level].goal) { status(); return win(); }
+  deal();
+  if (!g.hand.some(h => h && fitsSomewhere(g.board, h.p))) { status(); return lose(); }
+  status(); save();
+}
+const mid = cells => { const xs = cells.map(c => c % COLS), ys = cells.map(c => Math.floor(c / COLS)); return [(Math.min(...xs) + Math.max(...xs) + 1) / 2 * CELL, (Math.min(...ys) + Math.max(...ys) + 1) / 2 * CELL]; };
+
+/* ---------- drawing ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  for (const f of fx) { f.t += dt; if (f.pom && f.t > f.wait) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 900 * dt; f.pom.spin = (f.pom.spin || 0) + f.w * dt; } }
+  fx = fx.filter(f => f.t < f.T + (f.wait || 0));
+  paint(); paintHand();
+  requestAnimationFrame(frame);
+}
+function fitCanvas(c, w) {
+  const r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), cw = Math.round(r.width * dpr), ch = Math.round(r.height * dpr);
+  if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+  return c.width / w;
+}
+// Where the piece being dragged (or picked, for the keys) would go, and whether it fits there.
+function ghost() {
+  const g = game;
+  if (drag && drag.at) { const h = g.hand[drag.k]; return {h, cells: cellsOf(h.p, ...drag.at, h.r)}; }
+  if (g.pick >= 0 && g.hand[g.pick] && g.keys) { const h = g.hand[g.pick]; return {h, cells: cellsOf(h.p, ...g.at, h.r)}; }
+  return null;
+}
+function paint() {
+  if (!game) return;
+  const k = fitCanvas(cv, W), g = game;
+  ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, W, H);
+  // the tray: lavender at 12% on white, a round well for each pompom
+  ctx.fillStyle = "#F1EFF5"; ctx.fillRect(0, 0, W, H);
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { ctx.beginPath(); ctx.arc((x + .5) * CELL, (y + .5) * CELL, CELL * .42, 0, 2 * Math.PI); ctx.fillStyle = "rgba(42,37,48,.06)"; ctx.fill(); }
+  const gh = ghost();
+  if (gh) {
+    const ok = fits(g.board, gh.cells);
+    for (const [x, y] of gh.cells) if (x >= 0 && x < COLS && y >= 0 && y < ROWS) { ctx.beginPath(); ctx.roundRect(x * CELL + 3, y * CELL + 3, CELL - 6, CELL - 6, 10); ctx.fillStyle = ok ? "rgba(106,166,115,.28)" : "rgba(189,85,56,.22)"; ctx.fill(); }
+  }
+  for (let c = 0; c < g.board.length; c++) {
+    const t = g.board[c]; if (!t) continue;
+    drawPom(ctx, t, (c % COLS + .5) * CELL, (Math.floor(c / COLS) + .5) * CELL, CELL * .96, 1, t.hit);
+  }
+  if (gh && fits(g.board, gh.cells)) drawPiece(ctx, gh.h, gh.cells, CELL, .55);
+  for (const f of fx) {
+    const u = Math.max(0, f.t - (f.wait || 0)) / f.T;
+    if (f.pom) { if (f.t > f.wait) drawPom(ctx, f.pom, f.x, f.y, CELL * .94, 1 - u); }
+    else if (f.face) { const im = pic(catSrc("marmalade-7")); if (im.complete && im.naturalWidth) { const s = CELL * 1.7 * (u < .2 ? u / .2 : 1), a = u > .7 ? (1 - u) / .3 : 1; ctx.save(); ctx.globalAlpha = a; ctx.drawImage(im, f.x - s / 2, f.y - s * .55, s, s * im.naturalHeight / im.naturalWidth); ctx.restore(); } }
+    else if (f.text) { ctx.save(); ctx.globalAlpha = 1 - Math.max(0, u - .5) * 2; ctx.font = `800 26px "Baloo 2", sans-serif`; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = "#fff"; ctx.fillStyle = INK; const y = f.y - 30 - u * 40; ctx.strokeText(f.text, f.x, y); ctx.fillText(f.text, f.x, y); ctx.restore(); }
+  }
+}
+// A piece's pompoms at the given cells, with the gold string that joins them.
+function drawPiece(c, h, cells, s, alpha = 1) {
+  if (cells.length > 1) {
+    const xs = cells.map(q => (q[0] + .5) * s), ys = cells.map(q => (q[1] + .5) * s);
+    c.save(); c.globalAlpha = alpha; c.strokeStyle = GOLD; c.lineWidth = s * .08; c.lineCap = "round"; c.beginPath(); c.moveTo(Math.min(...xs), Math.min(...ys)); c.lineTo(Math.max(...xs), Math.max(...ys)); c.stroke(); c.restore();
+  }
+  for (const [x, y, t] of cells) drawPom(c, t, (x + .5) * s, (y + .5) * s, s * .94, alpha);
+}
+// The hand: three slots, each piece drawn in the middle of its own, the picked one on a gold patch.
+const HW = 300;
+let HH = 100;   // the hand's height in the same units, from its shape on the page
+function slotRect(k) { return [k * HW / 3, 0, HW / 3, HH]; }
+function paintHand() {
+  if (!game) return;
+  const k = fitCanvas(hcv, HW), g = game; HH = hcv.height / k;
+  hctx.setTransform(k, 0, 0, k, 0, 0); hctx.clearRect(0, 0, HW, HH);
+  for (let s = 0; s < 3; s++) {
+    const h = g.hand[s], [sx, sy, sw, sh] = slotRect(s);
+    hctx.beginPath(); hctx.roundRect(sx + 4, sy + 4, sw - 8, sh - 8, 14); hctx.fillStyle = g.pick === s ? "rgba(236,168,24,.3)" : "rgba(42,37,48,.05)"; hctx.fill();
+    if (!h || (drag && drag.k === s && drag.at)) continue;
+    const cells = cellsOf(h.p, 0, 0, h.r), xs = cells.map(c => c[0]), ys = cells.map(c => c[1]), w = Math.max(...xs) - Math.min(...xs) + 1, hh = Math.max(...ys) - Math.min(...ys) + 1;
+    const size = Math.min(42, (sw - 14) / w, (sh - 14) / hh), fitsNow = fitsSomewhere(g.board, h.p);
+    hctx.save(); hctx.translate(sx + sw / 2 - (Math.min(...xs) + w / 2) * size, sy + sh / 2 - (Math.min(...ys) + hh / 2) * size);
+    drawPiece(hctx, h, cells, size, fitsNow ? 1 : .35); hctx.restore();
+    if (h.p.length > 1) {   // a turn arrow in the slot's corner: tap the piece to turn it
+      const cx = sx + sw - 17, cy = sy + 17, r = 7;
+      hctx.save(); hctx.strokeStyle = INK; hctx.globalAlpha = .55; hctx.lineWidth = 2.2; hctx.lineCap = "round"; hctx.lineJoin = "round";
+      hctx.beginPath(); hctx.arc(cx, cy, r, -Math.PI * .1, Math.PI * 1.45); hctx.stroke();
+      hctx.beginPath(); hctx.moveTo(cx + r + 3, cy - 4); hctx.lineTo(cx + r, cy - .5); hctx.lineTo(cx + r - 4, cy - 3.5); hctx.stroke(); hctx.restore();
+    }
+  }
+}
+addEventListener("resize", () => { paint(); paintHand(); });
+
+/* ---------- controls ---------- */
+// Drag a piece from the hand into the tray (it rides a little above a finger, so the finger doesn't hide it). A tap on a
+// piece turns it (and picks it, so a tap on a square in the tray puts it there). The keys: 1, 2, 3 pick, X (or Up) turns,
+// the arrows move, Enter puts it in.
+function trayAt(e, lift) {
+  const r = cv.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width * COLS, (e.clientY - r.top) / r.height * ROWS - lift];
+}
+hcv.addEventListener("pointerdown", e => {
+  if (!playing()) return;
+  const r = hcv.getBoundingClientRect(), landscape = r.height > r.width, k = Math.min(2, Math.floor(landscape ? (e.clientY - r.top) / r.height * 3 : (e.clientX - r.left) / r.width * 3));
+  if (!game.hand[k]) return;
+  drag = {k, id: e.pointerId, x0: e.clientX, y0: e.clientY, at: null, lift: e.pointerType === "mouse" ? 0 : 1.3};
+  hcv.setPointerCapture(e.pointerId); game.keys = false;
+});
+hcv.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.at && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 12) return;
+  const [fx, fy] = trayAt(e, drag.lift), h = game.hand[drag.k];
+  drag.at = fy > -1.5 && fy < ROWS + .5 && fx > -1 && fx < COLS + 1 ? spotFor(h, fx, fy) : [-9, -9];
+});
+hcv.addEventListener("pointerup", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  if (!d.at) { pick(d.k); return; }   // a tap: turn it (and pick it, for a tap in the tray)
+  if (!place(d.k, ...d.at)) G.sound.play("pom.move");
+});
+hcv.addEventListener("pointercancel", () => { drag = null; });
+// with a piece picked, a tap in the tray puts it in there (its middle on the square tapped)
+cv.addEventListener("pointerdown", e => {
+  if (!playing() || game.pick < 0) return;
+  const [fx, fy] = trayAt(e, 0), at = spotFor(game.hand[game.pick], fx, fy);
+  if (!place(game.pick, ...at)) G.note("It doesn't fit there.", 1500);
+});
+addEventListener("keydown", e => {
+  if (!game || e.target.closest("select,input,textarea") || e.ctrlKey || e.metaKey || e.altKey || !playing()) return;
+  const k = e.key, g = game, mv = (dx, dy) => { g.keys = true; if (g.pick < 0) { const s = g.hand.findIndex(Boolean); if (s >= 0) pick(s); } g.at = [Math.max(-1, Math.min(COLS - 1, g.at[0] + dx)), Math.max(-1, Math.min(ROWS - 1, g.at[1] + dy))]; };
+  if ("123".includes(k) && k.length === 1) { g.keys = true; if (g.hand[+k - 1]) { g.pick = +k - 1; G.sound.play("pom.move"); } }
+  else if (k === "x" || k === "X" || k === "ArrowUp" && e.shiftKey) { g.keys = true; turn(); }
+  else if (k === "ArrowLeft") { e.preventDefault(); mv(-1, 0); }
+  else if (k === "ArrowRight") { e.preventDefault(); mv(1, 0); }
+  else if (k === "ArrowUp") { e.preventDefault(); mv(0, -1); }
+  else if (k === "ArrowDown") { e.preventDefault(); mv(0, 1); }
+  else if ((k === "Enter" || k === " ") && !e.target.closest("button") && g.pick >= 0) { e.preventDefault(); if (!place(g.pick, ...g.at)) G.note("It doesn't fit there.", 1500); }
+  else if (k === "s" || k === "S") swat();
+});
+// Swat: once a level, Marmalade bats away the bottom two rows. It costs the gold paw.
+function swat() {
+  const g = game;
+  if (!g || g.swatted || busy() || !["ready", "running", "lost"].includes(g.state)) return;
+  if (!g.board.some(Boolean)) { G.note("Nothing to swat yet. You only get one go, so save it.", 3000); return; }
+  if (g.state === "lost") g.state = "running"; else begin();
+  for (let c = (ROWS - 2) * COLS; c < ROWS * COLS; c++) { const t = g.board[c]; if (!t) continue;
+    fx.push({pom: {...t}, x: (c % COLS + .5) * CELL, y: (Math.floor(c / COLS) + .5) * CELL, vx: (Math.random() - .5) * 300, vy: -120 - Math.random() * 160, w: (Math.random() - .5) * 9, t: 0, T: .9, wait: 0}); g.board[c] = null; }
+  fx.push({face: true, x: W / 2, y: H - CELL, t: 0, T: .75});
+  g.swatted = true;
+  G.note("Swat! That costs the gold paw this time.", 3500);
+  status(); save();
+}
+$("swatBtn").onclick = () => swat();
+
+/* ---------- endings ---------- */
+// Nothing in the hand fits: a card offers Swat to keep going (once, and it costs the gold paw), or starting again.
+// Three clean wins at a level move you up and three that weren't (stuck, or a swat) move you down: G.ladder,
+// counted once a tray as it ends.
+const steps = G.ladder("lmnofit", MAX_LEVEL);
+function lose() {
+  const g = game; g.state = "lost";
+  const c = steps.end(g, g.level, true); settings.level = c.next; $("levelSel").value = c.next; status(); save();
+  G.track(`L-M-N-O-Pom Fit stuck on level ${g.level}`);
+  setTimeout(() => {
+    if (game !== g) return;
+    const keepOn = g.swatted ? [] : [["Swat and keep going", () => { closeCard(); swat(); afterPlace(); }, true]];
+    G.loseCard("No room!", `Nothing fits in the tray, with ${g.score} of ${LV[g.level].goal} points.` + (g.swatted ? " Start again?" : " Swat the bottom two rows to keep going, or start again.") + (c.down ? " " + c.line : ""),
+      [...keepOn, ["Try again", () => { closeCard(); giveUp(g); newGame(g.level, g.seed); }, !keepOn.length], [c.down ? `Level ${c.next}` : "New tray", () => { closeCard(); giveUp(g); newGame(c.next); }],
+       ["Admire the tray", () => { closeCard(); giveUp(g); G.breakStreak(); G.note("Tap Restart to try again.", 0); }], G.homeBtn()],
+      null, G.otherSize($("levelSel"), c.next, n => { giveUp(g); startLevel(n); }, G.CHANGE), {result: {n: g.level}});
+  }, 700);
+}
+function giveUp(g) { if (!g.counted) { g.counted = true; settings.tries[g.level] = (settings.tries[g.level] || 0) + 1; save(); } }
+function win() {
+  const g = game; g.state = "won"; G.finishClock(g);
+  const first = !settings.tries[g.level], c = steps.end(g, g.level, g.swatted, {none: "You swatted, so it doesn't count toward moving up."}), next = c.next;
+  settings.tries[g.level] = 0; settings.level = next; $("levelSel").value = next; save(); status();
+  G.track(`L-M-N-O-Pom Fit won level ${g.level}`);
+  setTimeout(() => {
+    if (game !== g) return;
+    const im = new Image(); im.className = "pic"; im.src = catSrc("marmalade-6"); im.alt = "Marmalade rolling on his back, batting at a pompom";
+    const best = g.words.reduce((b, w) => w[1] > b[1] ? w : b, ["", 0]);
+    const text = `${g.score} points from ${g.words.length} word${g.words.length === 1 ? "" : "s"}` + (best[1] ? `, best of all ${best[0].toUpperCase()} for ${best[1]}.` : ".") + " " + c.line;
+    G.winCard(text, () => { closeCard(); startLevel(next); }, "Admire the tray", g.result,
+      {title: "Pounced!", gold: first && !g.swatted, goldWhy: "First try, no swat!", goldTitle: "Marmalade rolls in the pompoms!", goldPic: [im], next: G.ANOTHER,
+       after: G.otherSize($("levelSel"), next, startLevel, G.CHANGE)});
+  }, 900);
+}
+function startLevel(n) { settings.level = n; $("levelSel").value = n; save(); closeCard(); newGame(n); }
+const leave = () => { if (game.state === "running" && game.started) { settings.tries[game.level] = (settings.tries[game.level] || 0) + 1; save(); } else if (game.state === "lost") giveUp(game); closeCard(); };
+$("restartBtn").onclick = () => { if (game) { leave(); newGame(game.level, game.seed); } };
+$("newBtn").onclick = () => { if (game) { leave(); newGame(game.level); } };
+// Share: the level and the order the pieces come in, as dealt.
+$("linkBtn").onclick = () => { if (game) G.shareCard({name: "L-M-N-O-Pom", what: "tray", won: game.state === "won", puzzle: () => ({g: "lmnofit", N: game.level, s: game.seed})}); };
+function openShared(d) {
+  if (!(d.N >= 1 && d.N <= MAX_LEVEL) || !Number.isInteger(d.s)) throw new Error("the shared tray doesn't fit the game");
+  settings.level = d.N; $("levelSel").value = d.N; save(); newGame(d.N, d.s);
+}
+
+/* ---------- how to play ---------- */
+function showHelp() { settings.seenHelp = false; helpOnFirstVisit(); if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); } }
+function helpOnFirstVisit() {
+  if (settings.seenHelp || !game || !["ready", "running"].includes(game.state) || document.querySelector(".spot")) return;
+  const row = y => Array.from({length: COLS}, (_, x) => [x, y]);
+  const steps = [
+    {say: "Drag a piece into the tray", els: [$("handCv")]},
+    {say: "Tap a piece to turn it", els: [$("handCv")]},
+    {say: "Spell words across or down", lit: row(2), tone: "ok"},
+    {say: "Long words, rare letters: more points", els: [$("handCv")], later: true},
+    {say: "2L doubles a letter, 2W a word", els: [$("handCv")], later: true},
+    ...(LV[game.level].fluff ? [{say: "A fluffball is any letter", els: [$("handCv")], key: "fluff"}] : []),
+    {say: `Get ${LV[game.level].goal} points before nothing fits`, els: [$("score")]},
+    {say: "Stuck? Swat the bottom rows (once)", els: [$("swatBtn")]},
+  ];
+  G.spotlight({grid: cv, w: COLS, h: ROWS, steps, done: () => { settings.seenHelp = true; markMet(steps); }});
+}
+// One new thing a level: after the first visit, fluffballs and pompoms already in the tray each get a one-line
+// lesson the first time they turn up (`settings.met`).
+const markMet = steps => { const met = settings.met || (settings.met = {}); for (const s of steps) if (s.key) met[s.key] = true; save(); };
+function newThings() {
+  if (!settings.seenHelp || !game || game.state !== "ready" || document.querySelector(".spot")) return;
+  const met = settings.met || {}, lv = LV[game.level], steps = [];
+  if (lv.fluff && !met.fluff) steps.push({say: "A fluffball is any letter", els: [$("handCv")], key: "fluff"});
+  if (lv.pile && !met.pile) steps.push({say: "Some pompoms start in the tray", lit: game.board.flatMap((t, c) => t ? [[c % COLS, Math.floor(c / COLS)]] : []), key: "pile"});
+  if (steps.length) G.spotlight({grid: cv, w: COLS, h: ROWS, steps, lesson: true, done: () => markMet(steps)});
+}
+$("helpBtn").onclick = showHelp;
+
+/* ---------- start ---------- */
+for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", "") + (n === MAX_LEVEL ? " (hardest)" : ""), n));
+$("levelSel").onchange = e => { startLevel(+e.target.value); $("levelSel").blur(); };
+G.nav("lmnofit");
+G.setupTimer({name: "lmnofit", game: () => game, playing: g => g.state === "running", save, label: levelName, noun: "level",
+  emptyText: "Reach a level's points and your times will show up here. They're kept on this device only."});
+$("bestBtn").onclick = () => G.showBests("Best times", game ? game.level : settings.level);
+if (!(settings.level >= 1 && settings.level <= MAX_LEVEL)) settings.level = 1;
+$("levelSel").value = settings.level;
+wordsReady.then(() => {
+  const shared = G.readShare("lmnofit");
+  let openedShare = false;
+  if (shared) try { openShared(shared); openedShare = true; G.note("Here's the shared tray. Good luck!", 6000); } catch (e) { G.note("That share link didn't work.", 5000); }
+  if (!openedShare) G.reopen(() => {
+    const s = state.game;
+    if (!(s && s.level === settings.level && Array.isArray(s.board) && s.board.length === COLS * ROWS && Array.isArray(s.hand))) return newGame(settings.level);
+    newGame(s.level, s.seed);
+    const board = s.board.map(v => { if (!v) return null; const m = /^([a-z?]|qu)([012])$/.exec(v); if (!m) throw new Error("bad pompom"); return tile({l: m[1], k: +m[2]}); });
+    const i = Math.max(3, s.i | 0), hand = s.hand.map((r, k) => r < 0 ? null : {p: pieceOf(s.seed, s.level, i - 3 + k).map(tile), r: r % 4});
+    Object.assign(game, {i, hand, score: s.score | 0, words: Array.isArray(s.words) ? s.words : [], ms: s.ms || 0, started: s.started, timed: s.timed !== false, swatted: !!s.swatted, board, state: s.started ? "running" : "ready"});
+    deal();
+    G.checkClock && G.checkClock(game);
+    status(); listWords();
+  }, msg => { newGame(settings.level); G.note(msg, 5000); });
+  requestAnimationFrame(frame);
+  setTimeout(helpOnFirstVisit, 300);
+}).catch(() => G.note("The word list wouldn't load. Check the connection and reload.", 0));
+</script>
+<!-- Visit counts (GoatCounter: no cookies, nothing personal) -->
+<script data-goatcounter="https://rhymes-with-tree.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

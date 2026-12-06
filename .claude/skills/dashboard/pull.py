@@ -208,7 +208,7 @@ def games_list():
     """[(name, slug, colour, shelf, beta)] from games.js, so the names match the site's."""
     src = open(os.path.join(REPO, "games.js"), encoding="utf-8").read()
     out = []
-    for block, beta in (("GAMES", False), ("BETA", True)):
+    for block, beta in (("GAMES", False), ("BETA", True), ("MODE_PAGES", False)):   # MODE_PAGES: L-M-N-O-Pom's other modes
         m = re.search(r"const %s = \[(.*?)\n  \];" % block, src, re.S)
         for g in re.finditer(r'\[\s*"([^"]+)",\s*"([^"]+)",\s*"[^"]*",\s*"(#[0-9A-Fa-f]{6})",\s*"([a-z]+)"', m.group(1)):
             out.append((g.group(1), g.group(2), g.group(3), g.group(4), beta))

@@ -17,7 +17,7 @@ is described in `README.md`, not here; git keeps the history.
 
 ### Betas: play them and say what's not there yet
 
-Seven games are in beta (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
+Six games are in beta (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
 Beta label and `noindex` line come out.
 
 - [ ] **Moving Day** (in beta again since 2026-11-24 while it's reworked; README "Moving Day", simulated players in
@@ -52,11 +52,14 @@ Beta label and `noindex` line come out.
   Then tune the levels from the owner's play and how many goes and hints each level takes (it can't be lost, so the
   simulated-player calibration doesn't fit). Unused so far: the arc pose on the spring sheet. The cut springs
   (`boing/springs/`) show a faint light edge in Dark Mode; if it shows, cut them again from `springs-grey.webp`.
-- [ ] **Swap-a-Pom** (in beta since 2026-11-13): the owner (2026-11-22) found it wild: people take a while to find a
+- [ ] **L-M-N-O-Pom's Swap mode** (Swap-a-Pom, in beta from 2026-11-13 until it joined L-M-N-O-Pom on 2026-12-06): the owner (2026-11-22) found it wild: people take a while to find a
   swap, then the game finds lots of words at once and cascades. Rethink the pace (fewer chain reactions, or none, so
   the words are the player's own). Then tune the goals from the owner's play (the simulated players never swap without
   making a word, which the rules now allow), and re-run the ladder calibration. On a phone: is the soft purr too loud
   or too quiet (`purring.base`), and should Moonpie tremble a little while it's on (offered)?
+- [ ] **L-M-N-O-Pom's Trace mode looks like another game** (2026-12-06): it's still Junk Drawer, with Fridge Magnets'
+  magnets in Dottie's drawer, where the other three modes have Marmalade's pompoms (Swap has Moonpie). Should it take
+  the pompoms and Marmalade too, so the four look like one game? Not asked for yet.
 - [ ] **Pawstcards** (in beta since 2026-11-11, 42 countries): see whether the easier start of 2026-12-01 (Pick, three
   untimed warm-ups of the 20 most famous places, wrong names from other continents) is enough, or too much. The
   owner's calls still open:
@@ -139,7 +142,7 @@ Beta label and `noindex` line come out.
   - Toy Box: measured 2026-12-05 (README): 22 to 27 reordered easiest first, and the track's drop to 7 moved from 13
     to 15. Still to look at: picture baskets (level 27) are nearly impossible for a plain player (0 to 2%, 8% with
     one picture basket), and 14 to 15 is still a jump of about 20 points;
-  - Swap-a-Pom: once the owner has played it (under "Your calls").
+  - L-M-N-O-Pom's Swap mode (was Swap-a-Pom): once the owner has played it (under "Your calls").
 - [ ] **Knock It Off past level 23** (the owner's picks, 2026-11-15), one new thing a level: the spray bottle is level
   21, the lazy Susan 22 and the robot vacuum 23 (all 2026-12-05). Still being considered: the tray (it carries what's on it). Not picked: the puddle, laundry basket,
   sleeping dog, stack of cups, the human coming home. (Ezer as a second cat is under "Waiting on pictures".)
