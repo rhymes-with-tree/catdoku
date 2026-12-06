@@ -197,6 +197,8 @@ they're signs, not rates. Look again with a few more weeks of data; update the n
   `ARTWORK.md`, "Stars decided"): put each into its game once their pictures are in `cats/`.
 - [ ] **Ezer** as Knock It Off's second cat (the owner, 2026-11-21): he likes to play on beds, so perhaps a bed to
   knock things off.
+- [ ] **Ezer** stars in Warm Spot (the owner, 2026-12-06; Ezer or Eezer, to check): swap him in for Smudge (`c14-30`,
+  `STAR` and the words in `warmspot/index.html`) beside the title, on the gold blanket and on the gold-paw card.
 - [ ] **Crow** stars in Crow's Drawers (`IDEAS.md`); add Crow's poses to `ARTWORK.md` when they come.
 - [ ] **Pinecone** (she/her) for Pawstcards: beside the title, on the win and gold-paw cards, and the front-page icon.
   A general black cat (`c18-27`, `c19-15`) stands in.

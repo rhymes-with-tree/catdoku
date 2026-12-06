@@ -1135,6 +1135,45 @@ def bedhog():
     return frame(tint(PERI, .12), out)
 
 
+def warmspot():
+    """The bed from Bed Hog, seen from above: you've just got up, and your warm spot glows in the sheet under the left
+    pillow. A ginger cat lies across it, and the black star cat (on gold) waits below to shuffle up into it."""
+    SB = "#4E577D"
+    x0, y0, s = 22, 30, 19   # the quilt: 3 squares across, 3.5 down (the last half under the frame's edge)
+    out = f'<rect x="18" y="10" width="64" height="24" rx="9" fill="{PERI}" stroke="{INK}" stroke-width="3"/>'
+    for px in (24, 53):
+        out += f'<rect x="{px}" y="17" width="23" height="11" rx="5.5" fill="{PAPER}" stroke="{tint(PERI, .45)}" stroke-width="1.5"/>'
+    out += f'<rect x="{x0}" y="{y0}" width="{3*s}" height="{3.5*s}" fill="{SB}" stroke="{INK}" stroke-width="3"/>'
+    out += f'<path d="M{x0+s} {y0}v{3.5*s}M{x0+2*s} {y0}v{3.5*s}M{x0} {y0+s}h{3*s}M{x0} {y0+2*s}h{3*s}M{x0} {y0+3*s}h{3*s}" stroke="{PAPER}" stroke-width="1.2" opacity=".35"/>'
+    # the warm spot: a dent in the sheet, one square across and two down, glowing gold into coral, with steam rising
+    out += (f'<defs><radialGradient id="ws-glow" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="{YELLOW}"/><stop offset=".55" stop-color="{ORANGE}"/>'
+            f'<stop offset="1" stop-color="{PAPER}"/></radialGradient></defs>'
+            f'<rect x="{x0+1.5}" y="{y0+1.5}" width="{s-3}" height="{2*s-3}" rx="4" fill="url(#ws-glow)" stroke="{RED}" stroke-width="1.6" stroke-dasharray="3.2 2.4"/>'
+            f'<path d="M{x0+s/2-3} {y0+s+4}q-2.5 -3 0 -6t0 -6M{x0+s/2+3} {y0+s+4}q-2.5 -3 0 -6t0 -6" fill="none" stroke="{PAPER}" stroke-width="1.6" stroke-linecap="round"/>')
+    def pad(c, r, w, h, col):
+        return f'<rect x="{x0+c*s+1.6}" y="{y0+r*s+1.6}" width="{w*s-3.2}" height="{h*s-3.2}" rx="3.5" fill="{col}" stroke="{INK}" stroke-width="1.6"/>'
+    # a ginger cat on its back, across row 2, columns 1 and 2 (over the warm spot's lower half): in the way
+    out += pad(0, 1, 2, 1, tint(ORANGE, .25))
+    cy = y0 + 1.5 * s
+    out += (f'<rect x="{x0+6}" y="{cy-5}" width="{s+6}" height="10" rx="5" fill="{ORANGE}" stroke="{INK}" stroke-width="1.6"/>'
+            f'<path d="M{x0+13} {cy-4.6}v9.2M{x0+17} {cy-4.6}v9.2M{x0+21} {cy-4.6}v9.2" stroke="{RED}" stroke-width="1.4"/>'
+            f'<circle cx="{x0+6.5}" cy="{cy}" r="5" fill="{ORANGE}" stroke="{INK}" stroke-width="1.6"/>')
+    # the star: a black cat on gold, lying along column 1, rows 3 and 4, ready to shuffle up into the warm spot
+    cx = x0 + .5 * s
+    out += pad(0, 2, 1, 2, YELLOW)
+    out += (f'<path d="M{cx-4} {y0+2*s+7}l-3.4 -2.4l1 4.2Z M{cx+4} {y0+2*s+7}l3.4 -2.4l-1 4.2Z" fill="{INK}" stroke="{INK}" stroke-width="1.2" stroke-linejoin="round"/>'
+            f'<rect x="{cx-5.5}" y="{y0+2*s+8}" width="11" height="{s+8}" rx="5.5" fill="{INK}"/>'
+            f'<circle cx="{cx}" cy="{y0+2*s+9}" r="5.4" fill="{INK}"/>'
+            f'<path d="M{cx-3} {y0+2*s+5.4}l.9 -2.6M{cx+3} {y0+2*s+5.4}l-.9 -2.6" stroke="{tint(ORANGE, .4)}" stroke-width="1.2" stroke-linecap="round"/>')
+    # a long grey tabby stretched along column 3
+    G2 = tint("#5E5866", .62)
+    ax = x0 + 2.5 * s
+    out += pad(2, 2, 1, 2, tint(LIME, .25))
+    out += (f'<rect x="{ax-5}" y="{y0+2*s+5}" width="10" height="{s+12}" rx="5" fill="{G2}" stroke="{INK}" stroke-width="1.6"/>'
+            f'<path d="M{ax-4.6} {y0+2*s+14}h9.2M{ax-4.6} {y0+2*s+19}h9.2M{ax-4.6} {y0+2*s+24}h9.2" stroke="#5E5866" stroke-width="1.4"/>')
+    return frame(tint(YELLOW, .14), out)
+
+
 def pounceup():
     """The bookcase from the game: shelves up its back wall, Rayla (a pale silver tabby) mid-pounce, nose up, from one
     to the top with her path dotted behind her, a gold spring on the low shelf, and her basket on top."""
@@ -1256,7 +1295,7 @@ def kitten():
 ICONS = {"catdoku": catdoku, "pounceup": pounceup, "yarn": yarn, "patches": patches, "sunbeams": sunbeams, "toybox": toybox, "pounce": pounce,
          "twirl": twirl, "toebeans": toebeans, "knockitoff": knockitoff, "hideseek": hideseek, "pawlette": pawlette,
          "tangle": tangle, "catwalk": catwalk, "tango": tango, "bubbles": bubbles,
-         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten}
+         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "warmspot": warmspot, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten}
 
 if __name__ == "__main__":
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "icons")
