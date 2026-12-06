@@ -43,8 +43,8 @@ Rows are sorted by shelf, in the site's order (Cat Logic, Cat Math, Cat Trails, 
 
 The order the owner agreed on 2026-11-02 for building the shortlist. It's a plan, not a request: a game is still made
 only when the owner asks for it, and the order can bend around which new cats are drawn (each game's star cat is
-picked when it's made). The order puts games that reuse code or art already on the site first and builds two action
-games early so Kitten Play can be split. Shelves take turns so the New badge doesn't show the same shelf twice in a
+picked when it's made). The order puts games that reuse code or art already on the site first and built two action
+games early so Kitten Play could be split (it was, on 2026-11-12: On the Prowl). Shelves take turns so the New badge doesn't show the same shelf twice in a
 row, and the games needing new physics or new data come last. Take a game out of this list when it's built.
 
 | # | Game | Shelf | Why here |
