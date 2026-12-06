@@ -85,7 +85,7 @@ const G = (() => {
   const MODE_PAGES = [
     ["L-M-N-O-Pom Fit", "lmnofit", "Fit the pompoms into the tray to spell words", "#B94588", "words", "blockdoku block puzzle", "2026-12-06"],
     ["Swap-a-Pom", "swapapom", "Swap the pompoms to spell words, with Moonpie for company", "#B94588", "words", "gram jam match 3 three words swap letters scrabble pompoms pom poms moonpie purr", "2026-11-13"],
-    ["Junk Drawer", "junkdrawer", "Connect the pompoms in Dottie's junk drawer to spell words", "#E16A4A", "words", "boggle squaredle word grid word hunt find words letter grid", "2026-11-06"],
+    ["Junk Drawer", "junkdrawer", "Connect the pompoms on Dottie's tray to spell words", "#E16A4A", "words", "boggle squaredle word grid word hunt find words letter grid", "2026-11-06"],
   ];
   const rowOf = slug => GAMES.find(g => g[1] === slug) || BETA.find(g => g[1] === slug) || MODE_PAGES.find(g => g[1] === slug);
   // The name a page goes by: a mode's is its game's, with the mode ("L-M-N-O-Pom · Swap") where it says which.
@@ -1616,7 +1616,7 @@ const G = (() => {
     fishbones: ["Arrow keys: go from bone to bone", "Space or Enter: pick one up, then put it down on another", "Escape: let go"],
     stash: ["Tab: move between the cats, toys, rooms and notes", "Space or Enter on a cat or toy: pick it up; on a room's name: put it there", "Space or Enter on a note: cross it off, or back"],
     knitpick: ["Arrow keys: pick a letter", "Space or Enter: the first letter, then the last"],
-    junkdrawer: ["Letters: type a word", "Backspace: take a letter off", "Arrow keys: move round the drawer", "Enter: add the magnet there to your word", "Space (or Enter after typing): try the word", "Escape: let go"],
+    junkdrawer: ["Letters: type a word", "Backspace: take a letter off", "Arrow keys: move round the tray", "Enter: add the letter there to your word", "Space (or Enter after typing): try the word", "Escape: let go"],
     birdwatch: ["1 to 9: tap that pane (laid out like a keypad)", "Arrow keys and Space: pick a pane and tap it", "P: pause"],
     shelflife: ["Arrow keys: pick a cubby", "Space: pick a ball, swap, or spin"],
     meowbile: ["Arrow keys: pick a kind of toy", "1 to 9: weigh it", "Backspace or 0: take the weight away", "Escape: let go"],
@@ -2331,9 +2331,8 @@ const G = (() => {
     highperch: [CHECK, NOTES], opendoor: [NOTES], windowledges: [["house", "Building", "Brick, roof and sky round the windows", true, {row: "decor"}], ["sets", "Show sets", "The digits that can make each ledge's total", true, {icon: "sets"}], NOTES],
     toydoku: [GRADE("toy"), CHECK, ["numbers", "Numbers", "Digits in place of toys", false, {icon: "digits", words: ["Show toys", "Show numbers"]}], NOTES],
     // L-M-N-O-Pom's modes have their settings here, with the game (MODE_OF): Pompoms for all four (off, fridge magnets:
-    // the owner, 2026-12-06), and Trace's own two, kept in its page's store
+    // the owner, 2026-12-06), and Trace's Dim used-up letters, kept in its page's store
     lmnopom: [["poms", "Pompoms", "Fuzzy pompoms; off, plain fridge magnets", true, {row: "decor", at: [POMS, "poms"]}],
-      ["junk", "Junk", "Batteries, keys and coins in Trace's drawer", true, {row: "decor", at: ["catdoku.junkdrawer.v1", "settings.junk"]}],
       ["autoNotes", "Dim used-up letters", "In Trace, letters no word left to find needs fade", false, {row: "decor", inv: true, at: ["catdoku.junkdrawer.v1", "settings.autoNotes"]}]],
     blanket: [["autoCheck", "Auto check", "Slots that don't fit your lumps turn red", true, {row: "check"}],
       ["autoNotes", "Auto Notes 🔢", "A dot on every square the feathers prove has no cat; costs the gold paw", false, {row: "notes", warn: true, paw: true}]],
@@ -2396,7 +2395,7 @@ const G = (() => {
   }
   const pendingOf = e => { const p = load(PENDING)[e.slug]; return p && e.key in p ? p[e.key] : undefined; };
   // A row's games, and which of its three it's on: what was chosen, unless a game's been changed since (By game).
-  const rowGames = id => GAMES.flatMap(g => (SETTINGS[g[1]] || []).filter(e => e.row === id));   // (L-M-N-O-Pom has three in Reduce visual clutter)
+  const rowGames = id => GAMES.flatMap(g => (SETTINGS[g[1]] || []).filter(e => e.row === id));   // (L-M-N-O-Pom has two in Reduce visual clutter)
   function rowMode(id) {
     const r = ROWS.find(x => x.id === id), vals = rowGames(id).map(e => { const p = pendingOf(e); return (p === undefined ? !!readSetting(e) : !!p) !== !!e.inv; });
     const all = vals.every(v => v), none = !vals.some(v => v), m = load(COMFORT)[id];
