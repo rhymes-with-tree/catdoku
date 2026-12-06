@@ -33,7 +33,7 @@ def games():
     """[(name, slug)] from games.js (both shelves and beta)."""
     src = open(os.path.join(REPO, "games.js"), encoding="utf-8").read()
     out = []
-    for block in ("GAMES", "BETA"):
+    for block in ("GAMES", "BETA", "MODE_PAGES"):
         m = re.search(r"const %s = \[(.*?)\n  \];" % block, src, re.S)
         if m: out += re.findall(r'\[\s*"([^"]+)",\s*"([^"]+)",', m.group(1))
     return out

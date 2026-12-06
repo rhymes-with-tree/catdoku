@@ -47,13 +47,12 @@ const G = (() => {
     ["Cat Pile", "catpile", "Pile napping cats on the blanket and clear the lines", "#E16A4A", "quick", "blockudoku block blast woodoku 1010 blocks shapes tetris polyomino sudoku lines", "2026-10-23"],
     ["Fish Bones", "fishbones", "Swap the bones until Bowtie's fish spells words again", "#73A7AE", "words", "waffle swap letters crossword word puzzle fish skeleton", "2026-10-25"],
     ["Knit Pick", "knitpick", "Help Laya find the words knitted into her blanket", "#8D78AD", "words", "word search wordsearch wonderword find a word hidden word puzzle", "2026-10-26"],
-    ["Junk Drawer", "junkdrawer", "Connect the fridge magnets in Dottie's junk drawer to spell words", "#E16A4A", "words", "boggle squaredle word grid word hunt find words letter grid", "2026-11-06"],
     ["Bird Watch", "birdwatch", "Help Bugsy and Bowtie spot the birds without waking the human", "#73A7AE", "prowl", "whack-a-mole whack a mole birds window tapping action reflexes", "2026-10-26"],
     ["Shelf Life", "shelflife", "Help Fred put the yarn back in order", "#B94588", "quick", "i love hue gradient colour color sort shades swap yarn", "2026-10-26"],
     ["Meowbile", "meowbile", "Weigh the toys on the cat's mobile", "#7885BA", "numbers", "solveme mobiles mobile balance scales weights weigh algebra equations maths math", "2026-10-27"],
     ["Kitten Caboodle", "kittencaboodle", "Wake the kittens. Spell the words made from the mother's root word.", "#B3B94B", "words", "rootonym word roots prefixes suffixes etymology greek latin vocabulary definitions clues kittens", "2026-10-29"],
     ["Wind Up", "windup", "Drop yarn for Gus and wind two of a kind into a bigger ball", "#B94588", "quick", "suika watermelon game merge drop physics 2048 yarn balls fluffballs pompoms", "2026-10-30"],
-    ["L-M-N-O-Pom", "lmnopom", "Spell words in the falling pompoms for Marmalade to pounce on", "#B94588", "words", "tetris letris falling letters words scrabble blocks drop pompoms pom poms alphabet lmnop", "2026-10-31"],
+    ["L-M-N-O-Pom", "lmnopom", "Spell words with Marmalade's pompoms: drop them, fit them, swap them or trace them", "#B94588", "words", "tetris letris falling letters words scrabble blocks drop pompoms pom poms alphabet lmnop blockdoku block puzzle fit gram jam match 3 swap boggle squaredle word hunt word grid trace junk drawer swap-a-pom", "2026-10-31"],
     ["Window Ledges", "windowledges", "Add up the windows to match every total", "#B3B94B", "numbers", "kakuro cross sums sums arithmetic maths math", "2026-10-31"],
     ["Purrmutation", "catshuffle", "Put the cat's picture back together", "#9874CA", "teasers", "cat shuffle fifteen 15 puzzle sixteen twiddle sliding tiles slide puzzle picture shuffle scramble rotate turn", "2026-11-01"],
     ["Mew Hue", "mewhue", "Slide paint together and line up the colours", "#B94588", "quick", "colour color mixing paint swipe slide merge lines rows columns 2048 hue pawlette", "2026-11-01"],
@@ -70,13 +69,30 @@ const G = (() => {
   const BETA = [
     ["Case Clawsed", "stash", "Hear what the cats say, and work out who did it", "#7885BA", "logic", "clue cluedo whodunnit mystery logic grid puzzle einstein zebra deduction elimination notebook case detective toys rooms cats", "2026-11-22"],
     ["Under the Blanket", "blanket", "Find the cats with a feather", "#8D78AD", "logic", "black box blackbox rays atoms deflection reflection hidden balls feather wand blanket bugsy", "2026-11-09"],
-    ["Swap-a-Pom", "swapapom", "Swap the pompoms to spell words, with Moonpie for company", "#B94588", "words", "gram jam match 3 three words swap letters scrabble pompoms pom poms moonpie purr", "2026-11-13"],
     ["Tape Trap", "tapetrap", "Lay a square of tape for every cat to sit in", "#ECA818", "logic", "cat trap tape masking tape nearest distance steps voronoi marmalade", "2026-11-20"],
     ["Boing!", "boing", "Place springs to bounce the ball to Ferguson", "#7885BA", "teasers", "incredible machine physics springs bounce ball boing trajectory ferguson", "2026-11-20"],
     ["Pawstcards", "pawstcards", "Guess where Pinecone is from her postcards", "#73A7AE", "prowl", "geography countries wikipedia postcards guess the country clues redacted trivia travel pinecone", "2026-11-11"],
     ["Moving Day", "movingday", "Unpack the boxes and put everything away", "#ECA818", "quick", "merge game merge mansion travel town gossip harbor merge 2 combine moving boxes unpack put away tidy energy nap cats mischief", "2026-11-20"],
   ];
-  const rowOf = slug => GAMES.find(g => g[1] === slug) || BETA.find(g => g[1] === slug);
+  // A game in modes (L-M-N-O-Pom, 2026-12-06, the owner's call: it took in Swap-a-Pom and Junk Drawer and gained Fit):
+  // each mode is a page of its own with its own saves, levels and best times, switched by a row of tabs under the
+  // title (modeBar). Only the first mode's page is on the shelves, as the game; the others are in MODE_PAGES (same
+  // fields as GAMES; the names are the ones each page sends to GoatCounter, so Pawprints keeps them apart), and show
+  // the game's name. [slug, mode, what kind of game it is].
+  const MODES = {lmnopom: [["lmnopom", "Drop", "falling blocks"], ["lmnofit", "Fit", "block puzzle"], ["swapapom", "Swap", "match-3"], ["junkdrawer", "Trace", "word hunt"]]};
+  const MODE_OF = {}; for (const [game, list] of Object.entries(MODES)) for (const [slug] of list) MODE_OF[slug] = game;
+  const MODE_PAGES = [
+    ["L-M-N-O-Pom Fit", "lmnofit", "Fit the pompoms into the tray to spell words", "#B94588", "words", "blockdoku block puzzle", "2026-12-06"],
+    ["Swap-a-Pom", "swapapom", "Swap the pompoms to spell words, with Moonpie for company", "#B94588", "words", "gram jam match 3 three words swap letters scrabble pompoms pom poms moonpie purr", "2026-11-13"],
+    ["Junk Drawer", "junkdrawer", "Connect the fridge magnets in Dottie's junk drawer to spell words", "#E16A4A", "words", "boggle squaredle word grid word hunt find words letter grid", "2026-11-06"],
+  ];
+  const rowOf = slug => GAMES.find(g => g[1] === slug) || BETA.find(g => g[1] === slug) || MODE_PAGES.find(g => g[1] === slug);
+  // The name a page goes by: a mode's is its game's, with the mode ("L-M-N-O-Pom · Swap") where it says which.
+  const shownName = (slug, withMode) => {
+    const game = MODE_OF[slug]; if (!game) return (rowOf(slug) || [slug])[0];
+    const m = MODES[game].find(x => x[0] === slug);
+    return (rowOf(game) || [game])[0] + (withMode ? ` · ${m[1]}` : "");
+  };
   // The shelves the front page and the games menu sort the games onto, in order: key (also a plain name for it,
   // for search), heading, one line.
   const GROUPS = [
@@ -255,8 +271,22 @@ const G = (() => {
   // game's own things: Favorite, Share, Best times, How to play, Keys (on a computer) and Settings, which opens the
   // game's switches and pickers (moved here from under the board). Share, Best times and How to play are the page's
   // own buttons, kept out of sight (pageTools), so a row here just presses one.
+  // A game in modes: a row of tabs under the title, one for each mode (its name, and the kind of game it is, small
+  // under it), the one you're on lit. Each is a link to that mode's page.
+  function modeBar(head, current, base) {
+    const game = MODE_OF[current]; if (!game) return;
+    const bar = document.createElement("nav"); bar.className = "modeBar"; bar.setAttribute("aria-label", `${shownName(current)} modes`);
+    for (const [slug, mode, kind] of MODES[game]) {
+      const a = document.createElement("a"); a.className = "modeTab"; a.href = `${base}${slug}/`;
+      if (slug === current) { a.setAttribute("aria-current", "page"); a.classList.add("on"); }
+      const b = document.createElement("b"), sm = document.createElement("small"); b.textContent = mode; sm.textContent = kind;
+      a.append(b, sm); bar.append(a);
+    }
+    // under the cat and the game's line (which gameMenu moves under the title)
+    setTimeout(() => { const after = head.nextElementSibling && head.nextElementSibling.classList.contains("blurb") ? head.nextElementSibling : head; after.after(bar); });
+  }
   function gameMenu(head, current, base, o) {
-    const name = (rowOf(current) || [current])[0], beta = BETA.some(g => g[1] === current);
+    const name = shownName(current), beta = BETA.some(g => g[1] === current), favSlug = MODE_OF[current] || current;
     head.classList.add("withMenu");
     // the cat (or cats) beside the title and the game's line go on a row of their own under the title, and scroll
     const title = head.querySelector(".title"), pics = title ? [...title.querySelectorAll(":scope > img")] : [];
@@ -299,8 +329,8 @@ const G = (() => {
     }, "The toys every game uses");
     heading(beta ? `${name} (beta)` : name);
     const fav = item("star", "", () => {
-      const on = toggleFavorite(current);
-      document.querySelectorAll(".favStar").forEach(x => x.dataset.slug === current && x.refresh());
+      const on = toggleFavorite(favSlug);
+      document.querySelectorAll(".favStar").forEach(x => x.dataset.slug === favSlug && x.refresh());
       o.drawFavs(); note(on ? `${name} is in your favorites, at the top of the front page.` : `${name} is out of your favorites.`, 3500);
     });
     // the page's own buttons, pressed from here (and kept in step with them: hidden or not, ready or not)
@@ -332,7 +362,7 @@ const G = (() => {
       set(daily, o.dslug === current ? "Today's challenge: this one" : `Today's challenge: ${o.dgame[0]}`,
         done ? `Done today${k > 1 ? `: a ${k}-day streak` : ""}` : k ? `Solve one for a ${k + 1}-day streak` : "Can you solve one today?");
       daily.classList.toggle("done", done);
-      const on = favorites().includes(current);
+      const on = favorites().includes(favSlug);
       set(fav, on ? "In your favorites" : "Add to favorites", on ? "Tap to take it off" : "");
       fav.hidden = beta;   // a beta game can't be a favorite yet: it isn't on the front page
       fav.querySelector(".ic").classList.toggle("on", on);
@@ -381,9 +411,9 @@ const G = (() => {
       const [name, slug, blurb, color] = g, a = document.createElement("a");
       a.className = "gameTile"; a.style.setProperty("--tile", SHELF_COLOUR[g[4]] || color);
       a.href = `${base}${slug}/`; a.dataset.slug = slug;
-      if (slug === current) a.setAttribute("aria-current", "page");
+      if (slug === (MODE_OF[current] || current)) a.setAttribute("aria-current", "page");
       const b = document.createElement("b"); b.textContent = name;
-      const sm = document.createElement("small"); sm.textContent = slug === current ? "You're here" : blurb;
+      const sm = document.createElement("small"); sm.textContent = slug === (MODE_OF[current] || current) ? "You're here" : blurb;
       a.append(b, sm);   // (Mastered shows on the front page only)
       // the star sits beside the link, not in it, so tapping it doesn't open the game
       const w = document.createElement("div"); w.className = "favWrap"; w.dataset.slug = slug;
@@ -433,6 +463,7 @@ const G = (() => {
     const row = document.createElement("div"); row.className = "gamesRow";
     const head = current && document.querySelector("main header");
     if (head) {
+      modeBar(head, current, base);
       gameMenu(head, current, base, {shut: () => { const was = !panel.hidden; show(false); return was; }, open: () => { show(true); el.scrollIntoView({block: "nearest"}); search.focus({preventScroll: true}); }, drawFavs, dslug, dgame});
       // a long name gets a little smaller rather than going onto two lines, unless even that won't do
       const h1 = head.querySelector("h1"), fit = () => {
@@ -960,7 +991,7 @@ const G = (() => {
   // already counts as one (a name with "new …" or "started"). Nothing about the player goes with it.
   const VISIT = "catdoku.visit.v1", VISIT_GAP = 30 * 60e3;
   const START_RE = /\b(started|new (puzzle|tangle|table|trip|board|floor|tower|round|skein|keyboard|game|case))\b/i;
-  const gameName = slug => (GAMES.find(g => g[1] === slug) || BETA.find(g => g[1] === slug) || [slug])[0];
+  const gameName = slug => shownName(slug);
   const runs = n => n >= 10 ? "10+" : n >= 6 ? "6-9" : String(n);
   const lasted = ms => { const m = ms / 60e3; return m < 1 ? "under 1 min" : m < 5 ? "1-5 min" : m < 15 ? "5-15 min" : m < 30 ? "15-30 min" : m < 60 ? "30-60 min" : "1 hour or more"; };
   function visit() {   // this visit's record, starting a new one (and sending what's left of the last one) after a gap
@@ -1285,7 +1316,7 @@ const G = (() => {
     return {url: shareUrl(puzzle)};
   }
   function feedbackInfo() {
-    const slug = CURRENT, name = (rowOf(slug) || [document.querySelector("header h1") ? document.querySelector("header h1").textContent.replace(/\u00AD/g, "") : slug])[0];
+    const slug = CURRENT, name = MODE_OF[slug] ? shownName(slug, true) : (rowOf(slug) || [document.querySelector("header h1") ? document.querySelector("header h1").textContent.replace(/\u00AD/g, "") : slug])[0];
     const sel = $("levelSel") || $("size");
     let details = "";
     try {   // the page's own line, else its level or size picker's choice
@@ -1583,6 +1614,7 @@ const G = (() => {
     kittencaboodle: ["Letters: type the word", "Backspace: take a letter off", "Enter, Tab or Down: the next kitten still asleep", "Up or Shift+Tab: back one"],
     windup: ["Arrow keys: move", "Down, Space or Enter: drop", "P: pause", "S: shake", "L: de-fluff", "N: drop the floor"],
     lmnopom: ["Left and right: move", "Up or X: turn", "Down: fall faster", "Space or Enter: drop", "P: pause", "S: swat"],
+    lmnofit: ["1, 2, 3: pick a piece", "X: turn it", "Arrow keys: move it", "Enter: put it in", "S: swat"],
     windowledges: ["Arrow keys: pick a window", "1 to 9: put in a digit (Shift: a note)", "Backspace or 0: take it out", "N or P: notes on or off", "Escape: let go"],
     bedhog: ["Arrow keys: pick a square", "Space or Enter: pick up the cat there, then put it down", "Arrow keys, holding a cat: slide it", "Escape: put it back"],
     movingday: ["Arrow keys: move round the room", "Space or Enter: unpack a box, pick a thing up, then put it down on another", "A: put the thing picked up away", "E: eat it", "1 to 3: give it to a cat", "Escape: let go"],
@@ -2740,7 +2772,7 @@ const G = (() => {
     restartFree: "zoomies boing",
     hints: {junkdrawer: "leftBtn"},   // hints by another name: in the red group beside Hint
     helpers: {toybox: "shakeBtn shuffleBtn rainbowBtn basketBtn", bubbles: "sightBtn nipBtn shakeBtn liftBtn", pickpile: "shuffleBtn", mewhue: "shuffleBtn",
-      windup: "shakeBtn fluffBtn netBtn", lmnopom: "swatBtn", birdwatch: "wipeBtn", magnets: "fillBtn"},
+      windup: "shakeBtn fluffBtn netBtn", lmnopom: "swatBtn", lmnofit: "swatBtn", birdwatch: "wipeBtn", magnets: "fillBtn"},
   };
   const has = (list, slug) => (list || "").split(" ").includes(slug);
   const costsPaw = (id, slug = SLUG) => id === "hintBtn" ? !has(PAW_COST.hintFree, slug) : id === "auditBtn" || (id === "restartBtn" && !has(PAW_COST.restartFree, slug)) || has(PAW_COST.hints[slug], id) ||
@@ -3323,6 +3355,6 @@ const G = (() => {
     }
   }
 
-  return {COFFEE, coffeeLink, sound, ladder, ANOTHER, CHANGE, MAGNET, tally, emoText, radios, pawLost, pieces, GAMES, BETA, GROUPS, SHELF_COLOUR, onShelf, favorites, favStar, matches, $, nav, daily, dailyStreak, dailyDoneToday, dailyWon, dailyLine, load, save, builder, openCard, closeCard, winCard, loseCard, homeBtn, sizeUp, otherSize, levelMenu, note, helpLater, cellAt, hinter, HINT, HINT_MS, gridKeys, nearestThatWay, CURSOR, track, reopen, fullScreen, zoom: zoomer, lives, history: undoList, pad: digitPad, admire, uses, sideways, relabel, icon: iconSVG, guesser, yourTurn, describe, at, listed, andMore, slower, switch: makeSwitch, SETTINGS, ROWS, readSetting, writeSetting, pendingOf, rowMode, setRow, rowGames, meaning, plainText, breakable,
+  return {COFFEE, coffeeLink, sound, ladder, ANOTHER, CHANGE, MAGNET, tally, emoText, radios, pawLost, pieces, GAMES, BETA, MODES, MODE_OF, MODE_PAGES, shownName, GROUPS, SHELF_COLOUR, onShelf, favorites, favStar, matches, $, nav, daily, dailyStreak, dailyDoneToday, dailyWon, dailyLine, load, save, builder, openCard, closeCard, winCard, loseCard, homeBtn, sizeUp, otherSize, levelMenu, note, helpLater, cellAt, hinter, HINT, HINT_MS, gridKeys, nearestThatWay, CURSOR, track, reopen, fullScreen, zoom: zoomer, lives, history: undoList, pad: digitPad, admire, uses, sideways, relabel, icon: iconSVG, guesser, yourTurn, describe, at, listed, andMore, slower, switch: makeSwitch, SETTINGS, ROWS, readSetting, writeSetting, pendingOf, rowMode, setRow, rowGames, meaning, plainText, breakable,
           setupTimer, freshClock, streak, breakStreak, spotlight, toysOff, saveToys, needToys, numbers, goldPaw, goldPaws, mastered, masterPill, bestName, shareResult, checkClock, finishClock, timeLineEl, showBests, readShare, offerShare, shareCard, sendLink, feedbackCard, feedbackFor, toyPicker, pickLook};
 })();
