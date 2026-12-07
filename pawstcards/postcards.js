@@ -4,7 +4,7 @@
 // in cards/XXX.json, loaded as a trip is dealt: each kind's postcards, hardest first, with the words her paw
 // prints cover in [[double brackets]].
 const POST = {
-"KEN": {"title": "Kenya", "more": ["Sokoke", "Tsavo Man-Eaters", "Cheetah"], "region": "East Africa", "iso": "KE"},
+"KEN": {"title": "Kenya", "more": ["Sokoke", "Cheetah", "Tsavo Man-Eaters"], "region": "East Africa", "iso": "KE"},
 "JPN": {"title": "Japan", "more": ["Aoshima, Ehime", "Maneki-neko", "Japanese Bobtail"], "region": "East Asia", "iso": "JP"},
 "BRA": {"title": "Brazil", "more": ["Ocelot", "Brazilian Shorthair", "Jaguar"], "region": "South America", "iso": "BR"},
 "CAN": {"title": "Canada", "more": ["Cougar", "Canada lynx", "Sphynx cat"], "region": "North America", "iso": "CA"},
@@ -32,7 +32,7 @@ const POST = {
 "ESP": {"title": "Spain", "more": ["Iberian lynx"], "region": "Southern Europe", "iso": "ES"},
 "CHN": {"title": "China", "more": ["Dragon Li", "Snow leopard", "South China tiger"], "region": "East Asia", "iso": "CN"},
 "ZAF": {"title": "South Africa", "more": ["Black-footed cat", "Cape lion", "White lion"], "region": "Southern Africa", "iso": "ZA"},
-"MDG": {"title": "Madagascar", "more": ["Fossa (animal)", "Fitoaty", "Malagasy forest cat"], "region": "East Africa", "iso": "MG"},
+"MDG": {"title": "Madagascar", "more": ["Malagasy forest cat", "Fossa (animal)"], "region": "East Africa", "iso": "MG"},
 "UKR": {"title": "Ukraine", "more": ["European wildcat", "Ukrainian Levkoy", "Stepan (cat)"], "region": "Eastern Europe", "iso": "UA"},
 "CHL": {"title": "Chile", "more": ["Geoffroy's cat", "Andean mountain cat", "Cougar", "Kodkod"], "region": "South America", "iso": "CL"},
 "SAU": {"title": "Saudi Arabia", "more": ["Sand cat", "Asiatic cheetah", "Arabian leopard", "Arabian Mau"], "region": "Western Asia", "iso": "SA"},
@@ -50,8 +50,8 @@ const POST = {
 "IRL": {"title": "Republic of Ireland", "more": ["Kilkenny cats"], "region": "Northwestern Europe", "iso": "IE"},
 "KOR": {"title": "South Korea", "more": ["Amur leopard", "Tiger in Korean culture", "Siberian tiger"], "region": "East Asia", "iso": "KR"},
 "NLD": {"title": "Netherlands", "more": ["European wildcat", "KattenKabinet"], "region": "Western Europe", "iso": "NL"},
-"IRQ": {"title": "Iraq", "more": ["Persian leopard", "Asiatic lion", "Lion of Babylon (statue)"], "region": "Western Asia", "iso": "IQ"},
+"IRQ": {"title": "Iraq", "more": ["Persian leopard", "Asiatic lion"], "region": "Western Asia", "iso": "IQ"},
 "MMR": {"title": "Myanmar", "more": ["Indochinese tiger", "Birman", "Burmese cat"], "region": "Southeast Asia", "iso": "MM"},
 "MYS": {"title": "Malaysia", "more": ["Flat-headed cat", "Kuching Cat Museum", "Malayan tiger"], "region": "Southeast Asia", "iso": "MY"},
-"LKA": {"title": "Sri Lanka", "more": ["Fishing cat", "Rusty-spotted cat", "Sri Lankan leopard"], "region": "South Asia", "iso": "LK"}
+"LKA": {"title": "Sri Lanka", "more": ["Rusty-spotted cat", "Sri Lankan leopard"], "region": "South Asia", "iso": "LK"}
 };

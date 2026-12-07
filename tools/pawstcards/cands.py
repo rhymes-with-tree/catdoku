@@ -22,16 +22,18 @@ for code in PLACES:
     if (only and code not in only) or (not only and os.path.exists(f"cand/{code}.json")): continue
     wt, (terms, stems, caps) = terms_for(code)
     c = build.postcards(build.sections(wt), terms, stems)
-    with open(f"cand/{code}.txt", "w") as f:
-        for k, v in c.items():
-            f.write(f"## {k}\n")
-            for i, sc, t in v: f.write(f"{i} [{sc}] {t}\n")
-    json.dump(c, open(f"cand/{code}.json", "w"), ensure_ascii=False)
+    build.WIDE = True; w = build.postcards(build.sections(wt), terms, stems); build.WIDE = False
+    for path, cs in ((f"cand/{code}.txt", c), (f"cand/wide_{code}.txt", w)):
+        with open(path, "w") as f:
+            for k, v in cs.items():
+                f.write(f"## {k}\n")
+                for i, sc, t in v: f.write(f"{i} [{sc}] {t}\n")
+    json.dump(w, open(f"cand/{code}.json", "w"), ensure_ascii=False)   # every passage, so a pick can come from either list
     print(code, {k: len(v) for k, v in c.items()})
 
 # Cats: 1 or 2 sentences from an article about the place's cats. An article marked * in catsrc.py is all about that
 # place's cats, so any sentence may do; from any other, only sentences that name the place.
-out, lines = {}, []
+out, lines, wide = {}, [], {}
 for code, arts in SRC.items():
     wt, (terms, stems, caps) = terms_for(code)
     out[code] = []
@@ -62,9 +64,11 @@ for code, arts in SRC.items():
             if pi in seen: continue
             seen.add(pi); keep.append((cid, cov))
             if len(keep) >= 12: break
-        lines.append(f"# {title}")
-        for cid, cov in keep:
-            out[code].append((cid, cov)); lines.append(f"{cid} {cov}")
+        lines.append(f"# {title}"); wide.setdefault(code, []).append(f"# {title}")
+        for cid, cov in keep: lines.append(f"{cid} {cov}")
+        for sc, pi, cid, cov in cands:   # every one goes in the json and the wide list, so a pick can come from either
+            out[code].append((cid, cov)); wide[code].append(f"{cid} {cov}")
 json.dump(out, open("cand/catcards.json", "w"), ensure_ascii=False)
+for code, ls in wide.items(): open(f"cand/wide_cats_{code}.txt", "w").write("\n".join(ls) + "\n")
 open("cand/catcards.txt", "w").write("\n".join(lines))
 print("cats:", sum(len(v) for v in out.values()))

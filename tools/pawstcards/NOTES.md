@@ -13,7 +13,9 @@ Run these from `tools/pawstcards/`. `raw/`, `rawcats/` and `cand/` are working f
    a cloud session (Wikipedia's APIs answer 429 there, as Wiktionary's do), so `build.py` turns wikitext into plain
    text itself, with `mwparserfromhell` (`pip install mwparserfromhell`).
 3. `python3 cands.py` writes the candidates: `cand/CODE.txt` for each new place (the 24 best of each kind) and
-   `cand/catcards.txt` (Cats, for every place).
+   `cand/catcards.txt` (Cats, for every place), and every passage that passes, single sentences too, in
+   `cand/wide_CODE.txt` and `cand/wide_cats_CODE.txt`. The short lists miss most of what people know a place for
+   (pizza, Machu Picchu, ABBA): list those things first, then search the wide lists for them.
 4. Read them and choose, by hand: add the place to `picks.py` and `catpicks.py`. This is the step that makes the
    postcards good; see below.
 5. `python3 make.py` writes `pawstcards/postcards.js` (every place's credits, postmark and flag, 6 KB for 42) and

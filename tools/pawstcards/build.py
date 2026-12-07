@@ -334,11 +334,11 @@ def postcards(paragraphs, terms, stems, per_cat=5):
         if not cat: continue
         sents = split_sentences(para)
         for i in range(len(sents)):
-            for n in (2, 3):
+            for n in ((1, 2, 3) if WIDE else (2, 3)):
                 win = sents[i:i + n]
                 if len(win) < n: break
                 text = " ".join(win)
-                if not (130 <= len(text) <= 340): continue
+                if not ((70 if n == 1 else 130) <= len(text) <= 340): continue
                 if n == 3 and len(" ".join(win[:2])) >= 150: continue   # two were long enough
                 if any(len(re.findall(r"[\w'’-]+", x)) < 6 for x in win): continue
                 if DANGLING.match(win[0]) or bad_text(text) or points_back(win[0], sents[i - 1] if i else ""): continue
@@ -349,6 +349,8 @@ def postcards(paragraphs, terms, stems, per_cat=5):
                 if re.search(r"\]\][\w]", covered): continue
                 cands[cat].append({"id": f"{pi}.{i}.{n}", "t": covered, "p": pi, "i": i, "n": n, "pn": proper_nouns(covered), "b": nblank,
                                    "h": h3 or h2, "len": len(text), "score": interest(covered)})
+    if WIDE:   # every passage that passes, one sentence too, for searching by what it names (cands.py)
+        return {cat: [(c["id"], c["score"], c["t"]) for c in sorted(cs, key=lambda c: -c["score"])] for cat, cs in cands.items()}
     if CANDIDATES:
         out = {}
         for cat, cs in cands.items():
@@ -449,3 +451,4 @@ AKA = {"VNM": ["Viet Nam"], "NZL": ["Aotearoa"], "USA": ["United States of Ameri
        "GBR": ["Great Britain", "Britain"]}
 
 CANDIDATES = 0
+WIDE = False
