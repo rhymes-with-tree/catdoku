@@ -78,4 +78,5 @@ there (Madagascar's forest cats came with settlers from Arabia). Breed names are
 `catpicks.py` start with the article's place in its list, so do that before picking.
 
 The owner compared picks made on two models (the first 12 places on Opus, the next 10 on Fable) and preferred Fable's.
-The batches since are picked on Fable.
+The batches since are picked on Fable. The famous-name cards added on 2026-12-07 (the Eiffel Tower, tango, Samsung)
+were picked on Opus, with the owner's go, while Fable's limit was used up.
