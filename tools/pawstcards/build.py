@@ -334,11 +334,11 @@ def postcards(paragraphs, terms, stems, per_cat=5):
         if not cat: continue
         sents = split_sentences(para)
         for i in range(len(sents)):
-            for n in (2, 3):
+            for n in ((1, 2, 3) if WIDE else (2, 3)):
                 win = sents[i:i + n]
                 if len(win) < n: break
                 text = " ".join(win)
-                if not (130 <= len(text) <= 340): continue
+                if not ((70 if n == 1 else 130) <= len(text) <= 340): continue
                 if n == 3 and len(" ".join(win[:2])) >= 150: continue   # two were long enough
                 if any(len(re.findall(r"[\w'’-]+", x)) < 6 for x in win): continue
                 if DANGLING.match(win[0]) or bad_text(text) or points_back(win[0], sents[i - 1] if i else ""): continue
@@ -349,6 +349,8 @@ def postcards(paragraphs, terms, stems, per_cat=5):
                 if re.search(r"\]\][\w]", covered): continue
                 cands[cat].append({"id": f"{pi}.{i}.{n}", "t": covered, "p": pi, "i": i, "n": n, "pn": proper_nouns(covered), "b": nblank,
                                    "h": h3 or h2, "len": len(text), "score": interest(covered)})
+    if WIDE:   # every passage that passes, one sentence too, for searching by what it names (cands.py)
+        return {cat: [(c["id"], c["score"], c["t"]) for c in sorted(cs, key=lambda c: -c["score"])] for cat, cs in cands.items()}
     if CANDIDATES:
         out = {}
         for cat, cs in cands.items():
@@ -434,8 +436,19 @@ EXTRA = {
     "FIN": {"names": ["Suomi", "Suomen"], "capital": ["Helsingfors"]},
     # "Polish" and "Pole" with their capitals only (not "polish" or "the North Pole"... which has one: mind it)
     "POL": {"names": ["Polska", "Polonia"], "case": ["Polish", "Pole"], "capital": ["Warszawa"]},
+    "SWE": {"names": ["Sverige", "Swede"], "demonyms": ["Swedish"], "capital": ["Stockholm"]},
+    # Northern Ireland goes under too ("Northern [[Ireland]]"): it isn't the answer, but it would give it away
+    "IRL": {"names": ["Ireland", "Éire", "Eire", "hÉireann", "Hibernia"], "demonyms": ["Irish"], "capital": ["Dublin"]},
+    "KOR": {"names": ["Korea", "Hanguk", "Daehan"], "words": ["ROK", "ROKA", "ROKN", "ROKAF", "ROKMC"], "capital": ["Seoul"], "show": ["south"]},
+    "NLD": {"names": ["Holland", "Nederland", "Dutch"], "capital": ["Amsterdam"]},
+    # Mesopotamia is left showing (the owner's call, as Prussia is for Germany)
+    "IRQ": {"names": ["Iraq"], "capital": ["Baghdad"]},
+    "MMR": {"names": ["Burma", "Burmese", "Burmilla", "Myanma", "Birman", "Bamar"], "capital": ["Naypyidaw", "Nay Pyi Taw", "Yangon", "Rangoon"]},
+    "MYS": {"names": ["Malay"], "capital": ["Kuala Lumpur"]},
+    "LKA": {"names": ["Lanka", "Ceylon", "Sinhal"], "capital": ["Colombo", "Sri Jayawardenepura Kotte"]},
 }
 AKA = {"VNM": ["Viet Nam"], "NZL": ["Aotearoa"], "USA": ["United States of America", "America"], "RUS": ["Russian Federation"],
        "GBR": ["Great Britain", "Britain"]}
 
 CANDIDATES = 0
+WIDE = False

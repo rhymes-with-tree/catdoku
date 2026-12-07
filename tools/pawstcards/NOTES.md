@@ -12,13 +12,17 @@ Run these from `tools/pawstcards/`. `raw/`, `rawcats/` and `cand/` are working f
 2. `python3 fetch.py` fetches the articles. It needs `en.wikipedia.org` allowed. Only raw wikitext comes through from
    a cloud session (Wikipedia's APIs answer 429 there, as Wiktionary's do), so `build.py` turns wikitext into plain
    text itself, with `mwparserfromhell` (`pip install mwparserfromhell`).
-3. `python3 cands.py` writes the candidates: `cand/CODE.txt` for each new place (the 12 best of each kind) and
-   `cand/catcards.txt` (Cats, for every place).
+3. `python3 cands.py` writes the candidates: `cand/CODE.txt` for each new place (the 24 best of each kind) and
+   `cand/catcards.txt` (Cats, for every place), and every passage that passes, single sentences too, in
+   `cand/wide_CODE.txt` and `cand/wide_cats_CODE.txt`. The short lists miss most of what people know a place for
+   (pizza, Machu Picchu, ABBA): list those things first, then search the wide lists for them.
 4. Read them and choose, by hand: add the place to `picks.py` and `catpicks.py`. This is the step that makes the
    postcards good; see below.
 5. `python3 make.py` writes `pawstcards/postcards.js` (every place's credits, postmark and flag, 6 KB for 42) and
    `pawstcards/cards/XXX.json` (each place's postcards, about 7 KB, which the page loads as a trip is dealt). Bump the
-   build. (The places a guess can name are the site's `places.js`, shared with Catlas.)
+   build. `python3 make.py CODE ...` rebuilds only those places and keeps every other place's postcards as they are in
+   `cards/`: a batch needs this, as older places' articles change after they're picked (their ids stop matching).
+   (The places a guess can name are the site's `places.js`, shared with Catlas.)
 
 To rebuild everything from nothing, fetch, then `python3 cands.py` and `python3 make.py`: the ids in `picks.py` are
 paragraph.sentence.count in the article as fetched, so an article that has changed since may need its picks redone
@@ -27,6 +31,8 @@ paragraph.sentence.count in the article as fetched, so an article that has chang
 ## What the script does (build.py)
 
 - **Sections to kinds:** History, Geography, Politics, Economy, People and Culture, by the section's heading
+  (Politics and Economy are picked apart but share one stamp in the game, Politics & Economy: `make.py` puts them
+  together, in turn from the most telling)
   (a subsection's own heading first). The lead, Etymology and the reference sections are left out.
 - **Covering the name:** the place's names (Catlas's other names too), its people (the infobox's demonym), its
   capital, and anything in `EXTRA`, each with whatever letters follow ("Kenya" covers Kenyan and Kenyatta; "Mongol"
@@ -47,12 +53,18 @@ paragraph.sentence.count in the article as fetched, so an article that has chang
 
 The script's own choices were tried first and the owner found them "a little off". From each kind's candidates, keep
 3 or 4 that:
+- name something an ordinary player has heard of: a famous landmark, food or drink, festival, sport or team, film,
+  writer, singer or brand, a well-known event or leader, an animal the place is known for (the owner, 2026-12-07:
+  "my priority is that the clues are less obscure"). A card that only makes sense to a geography or history buff
+  (dynasties, treaties, minor politicians, how parliament works, figures and percentages) is out, however true;
 - make sense with nothing before them;
-- say something particular to the place (a landmark, a food, an event, a custom, a record), not a figure anyone
-  could have;
+- say something particular to the place, not a figure anyone could have;
 - read like something Pinecone might write home about.
 
-Order them hardest first, so the postcard that nearly gives it away comes last. A candidate may be cut down (drop a
+Order them hardest first, so the postcard that nearly gives it away comes last. Hard means a familiar thing that's
+less obviously this place (a famous person or event you might place in a neighbour), never an obscure one: a card
+about trade blocs, acronyms or treaties (the owner, 2026-12-07, of Argentina's OEI, CELAC and Mercosur card) is out
+wherever it would go. Fewer cards (even one or two in a kind) beat a dry one. A candidate may be cut down (drop a
 sentence, or an opening that points back), never added to: write it as `[id, text]`, and `make.py` checks that every
 word is from the candidate.
 

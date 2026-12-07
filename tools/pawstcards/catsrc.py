@@ -42,4 +42,12 @@ SRC = {
  "PRK": ["Siberian tiger", "Amur leopard", "Tiger in Korean culture"],
  "FIN": ["Eurasian lynx", "Fauna of Finland", "Lynx"],
  "POL": ["Eurasian lynx", "European wildcat", "*Gacek", "*The Adventures of Filemon the Cat"],
+ "SWE": ["*Pelle Svanslös", "Eurasian lynx"],
+ "IRL": ["*Kilkenny cats"],
+ "KOR": ["Leopard cat", "Amur leopard", "Tiger in Korean culture", "Siberian tiger"],
+ "NLD": ["*KattenKabinet", "European wildcat"],
+ "IRQ": ["Persian leopard", "*Lion of Babylon", "*Lion of Babylon (statue)", "Ishtar Gate", "Asiatic lion"],
+ "MMR": ["*Burmese cat", "*Burmilla", "Birman", "Clouded leopard", "Indochinese tiger"],
+ "MYS": ["*Kuching Cat Museum", "Kuching", "*Malayan tiger", "Flat-headed cat", "Bay cat"],
+ "LKA": ["Rusty-spotted cat", "*Sri Lankan leopard", "Fishing cat", "Jungle cat"],
 }
