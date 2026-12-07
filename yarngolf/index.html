@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yarn Golf</title>
+<script src="../move.js?v=2026-12-07.1"></script>
+<meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
+<!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
+<meta name="robots" content="noindex">
+<script>
+// A home-screen app can keep showing an old saved copy of this page. Check for a newer
+// version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
+(function () {
+  var BUILD = "2026-12-07.1"; window.SITE_BUILD = BUILD;
+  fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
+    v = v.trim(); var tried = null;
+    try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
+    if (v && v !== BUILD && tried !== v) { try { sessionStorage.setItem("catdoku.reloadedFor", v); } catch (e) {} location.reload(); }
+  }).catch(function () {});
+})();
+</script>
+
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ECEEE7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1F1C24" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../games.css?v=2026-12-07.1">
+<style>
+/* A course of holes round the house, seen from above: flick a ball of yarn from the tee into Lady Nimbus's basket in
+   as few shots as you can, banking it off the skirting boards and whatever's on the floor. */
+.title{display:flex;align-items:flex-end;gap:8px}
+.nimbus{display:block;height:64px;width:auto;margin-bottom:-4px}
+@media (max-height:760px){.nimbus{height:48px}}
+.status .info{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
+.chip{display:inline-flex;align-items:center;height:26px;padding:0 10px;border:2px solid var(--ink);border-radius:999px;
+  background:var(--panel);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip.over{color:var(--bad-text);border-color:var(--bad-text)}
+.wrap.room{height:calc(var(--board) * 1.2);--aspect:1.2}
+/* on a laptop the board would run off the bottom of the screen: narrower, so all of it shows with the scorecard */
+@media (min-width:601px) and (min-height:501px){ .wrap.room{width:min(100%, calc((100svh - 190px) / 1.2));height:auto;aspect-ratio:1/1.2;margin-inline:auto} }
+.wrap canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;outline:none;border-radius:12px}
+/* the scorecard: a column for each hole, then the round's total against par */
+.scores{width:var(--board);border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums;font-size:calc(14px*var(--ts));text-align:center}
+.scores th,.scores td{border:1.5px solid var(--line);padding:2px 0;height:26px}
+.scores th{font-weight:600;color:var(--ink-soft);font-size:calc(12px*var(--ts))}
+.scores th:first-child,.scores td:first-child{width:3.2em;text-align:left;padding-left:6px;font-weight:600;color:var(--ink-soft)}
+.scores .tot{width:3em;font-weight:800}
+.scores .now{background:color-mix(in srgb, var(--star) 22%, transparent)}
+.scores .under{color:var(--gold-text);font-weight:800}
+.scores .over{color:var(--bad-text)}
+.card .scores{width:100%;margin:0 0 12px}
+.card img.pic{display:block;width:60%;max-width:200px;height:auto;margin:0 auto 14px}
+</style>
+</head>
+<body>
+<main>
+  <header><div class="title"><h1>Yarn Golf</h1><span class="beta" title="Still being made: things may change">Beta</span><img class="nimbus" src="../cats/c18-29.webp" alt="Lady Nimbus, a fluffy white cat with blue eyes, sitting"></div><div class="stripe"></div><p class="tagline">Roll the yarn round the house into Lady Nimbus's basket</p></header>
+  <nav class="games" id="games" aria-label="Games"></nav>
+
+  <div class="status">
+    <span class="info"><span class="chip" id="holeNo"></span><span class="chip" id="shots"></span><button class="timer" id="timer" hidden></button></span>
+    <span class="msg" id="msg" aria-live="polite"></span>
+  </div>
+
+  <div class="wrap room stage">
+    <canvas id="board" tabindex="0" aria-label="A room seen from above"></canvas>
+    <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+  </div>
+  <table class="scores" id="scores" aria-label="Scorecard"></table>
+
+  <div class="actions">
+    <button id="hintBtn">Hint</button>
+    <button id="restartBtn">Restart</button>
+    <button id="linkBtn">Share</button>
+    <button id="bestBtn">Best times</button>
+    <button id="helpBtn">How to play</button>
+  </div>
+  <div class="bar">
+    <label>Course <select id="levelSel" aria-label="Course"></select></label>
+    <button id="newBtn" class="primary">New round</button>
+  </div>
+</main>
+
+<script src="../games.js?v=2026-12-07.1"></script>
+<script src="../colorways.js?v=2026-12-07.1"></script>
+<script src="../cattower.js?v=2026-12-07.1"></script>
+<script id="rules">
+/* ---------- the hole and the ball (plain functions, no drawing) ---------- */
+// A hole is a room seen from above, RW × RH units, y downwards, laid out on a grid of C-unit squares (floor or not).
+// A ball of yarn is flicked from the tee and rolls, slowing as it goes, bouncing off the skirting boards and whatever
+// stands on the floor, until it stops or drops into Lady Nimbus's basket. Everything is worked out in fixed steps, so
+// the same shot from the same place always goes the same way (the hole maker, Hint and the page agree).
+const C = 40, GW = 10, GH = 12, RW = GW * C, RH = GH * C, R = 7, DT = 1 / 120, TMAX = 16;
+const FRICTION = 150, VMAX = 600, KR = 20, CATCH = 11, CAP = 190, BUMP = 330;
+// What can be on the floor:
+//  legs (of a table or chair: round, hard), cats (napping: round, soft), rings (springs lying on their side, seen end-on:
+//  a bumper that sends the ball off faster), bowls (water: the ball splashes in and goes back where it was hit from),
+//  rugs (slow the ball), stairs (a slope: speeds it up one way), sofas (a big soft block), tables (a top the ball rolls
+//  under, with legs) and chairs (the same, smaller).
+const mulberry = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const isFloor = (h, cx, cy) => cx >= 0 && cy >= 0 && cx < GW && cy < GH && h.floor[cy * GW + cx] === 1;
+// The skirting boards: every edge between floor and not-floor, joined into long straight segments [x1, y1, x2, y2].
+function wallsOf(h) {
+  const s = [];
+  for (let y = 0; y <= GH; y++) {   // across
+    let run = null;
+    for (let x = 0; x <= GW; x++) {
+      const e = x < GW && isFloor(h, x, y - 1) !== isFloor(h, x, y), side = e ? (isFloor(h, x, y) ? 1 : -1) : 0;
+      if (run && run.side !== side) { s.push([run.x * C, y * C, x * C, y * C]); run = null; }
+      if (side && !run) run = {x, side};
+    }
+  }
+  for (let x = 0; x <= GW; x++) {   // down
+    let run = null;
+    for (let y = 0; y <= GH; y++) {
+      const e = y < GH && isFloor(h, x - 1, y) !== isFloor(h, x, y), side = e ? (isFloor(h, x, y) ? 1 : -1) : 0;
+      if (run && run.side !== side) { s.push([x * C, run.y * C, x * C, y * C]); run = null; }
+      if (side && !run) run = {y, side};
+    }
+  }
+  return s;
+}
+// Everything the ball can hit, as segments [x1, y1, x2, y2, bounce] and circles [x, y, r, kind], sorted into buckets
+// of the grid so each step only looks at what's near; and the patches of floor that change how it rolls.
+function physOf(h) {
+  if (h._phys) return h._phys;
+  const segs = wallsOf(h).map(s => [...s, .72]), circles = [], zones = [];
+  for (const o of h.things) {
+    if (o.kind === "table" || o.kind === "chair") for (const [lx, ly] of legsOf(o)) circles.push([lx, ly, o.kind === "table" ? 5 : 3.5, "leg"]);
+    else if (o.kind === "cat") circles.push([o.x, o.y, o.r, "cat"]);
+    else if (o.kind === "ring") circles.push([o.x, o.y, 11, "ring"]);
+    else if (o.kind === "bowl") circles.push([o.x, o.y, o.r, "bowl"]);
+    else if (o.kind === "sofa") { const {x, y, w, h: hh} = o; segs.push([x, y, x + w, y, .3], [x + w, y, x + w, y + hh, .3], [x + w, y + hh, x, y + hh, .3], [x, y + hh, x, y, .3]); }
+    else if (o.kind === "rug") zones.push({x: o.x, y: o.y, w: o.w, h: o.h, fr: 3.2});
+    else if (o.kind === "stairs") zones.push({x: o.x, y: o.y, w: o.w, h: o.h, fr: 1, ax: o.dx * 200, ay: o.dy * 200});
+  }
+  const BX = GW, BY = GH, near = Array.from({length: BX * BY}, () => ({s: [], c: []})), pad = R + 6;
+  const into = (x1, y1, x2, y2, f) => { for (let by = Math.max(0, Math.floor((y1 - pad) / C)); by <= Math.min(BY - 1, Math.floor((y2 + pad) / C)); by++) for (let bx = Math.max(0, Math.floor((x1 - pad) / C)); bx <= Math.min(BX - 1, Math.floor((x2 + pad) / C)); bx++) f(near[by * BX + bx]); };
+  for (const s of segs) into(Math.min(s[0], s[2]), Math.min(s[1], s[3]), Math.max(s[0], s[2]), Math.max(s[1], s[3]), b => b.s.push(s));
+  for (const c of circles) into(c[0] - c[2], c[1] - c[2], c[0] + c[2], c[1] + c[2], b => b.c.push(c));
+  return h._phys = {segs, circles, zones, near};
+}
+// A table's or chair's legs, just inside its corners.
+function legsOf(o) { const i = o.kind === "table" ? 7 : 5; return [[o.x + i, o.y + i], [o.x + o.w - i, o.y + i], [o.x + i, o.y + o.h - i], [o.x + o.w - i, o.y + o.h - i]]; }
+// One shot: from (x, y), at angle a (radians, 0 = right, y down) and power p (0 to 1). Returns how it ended: "in" (the
+// basket), "splash" (a water bowl: it goes back to where it was hit from) or "stop"; where; its path (every few steps,
+// if asked) and what it hit, when ([t, what, how hard]) for the sounds.
+function roll(h, x, y, a, p, keepPath = true, firstLeg = false) {
+  const {zones, near} = physOf(h), k = h.basket, path = keepPath ? [[x, y]] : null, hits = [];
+  let vx = Math.cos(a) * p * VMAX, vy = Math.sin(a) * p * VMAX, t = 0, still = 0, ringCool = -1;
+  for (let n = 0; t < TMAX; n++, t += DT) {
+    // the floor: friction (more on a rug or in the basket), and the stairs' slope
+    let fr = FRICTION, ax = 0, ay = 0;
+    for (const z of zones) if (x > z.x && x < z.x + z.w && y > z.y && y < z.y + z.h) { fr *= z.fr; if (z.ax !== undefined) { ax += z.ax; ay += z.ay; } }
+    // the basket is a dip: inside its rim the ball is drawn toward the middle
+    const dk = Math.hypot(x - k.x, y - k.y);
+    if (dk < KR && dk > .5) { ax += (k.x - x) / dk * 420; ay += (k.y - y) / dk * 420; }
+    vx += ax * DT; vy += ay * DT;
+    let sp = Math.hypot(vx, vy);
+    if (sp > 0) { const ns = Math.max(0, sp - fr * DT); vx *= ns / sp; vy *= ns / sp; sp = ns; }
+    x += vx * DT; y += vy * DT;
+    if (Math.hypot(x - k.x, y - k.y) < CATCH && sp < CAP) { if (path) path.push([x, y]); hits.push([t, "in", sp]); return {end: "in", x: k.x, y: k.y, path, hits, t}; }
+    const b = near[Math.max(0, Math.min(GH - 1, Math.floor(y / C))) * GW + Math.max(0, Math.min(GW - 1, Math.floor(x / C)))];
+    let hit = false;
+    for (const [x1, y1, x2, y2, e] of b.s) {
+      const ex = x2 - x1, ey = y2 - y1, L2 = ex * ex + ey * ey, u = Math.max(0, Math.min(1, ((x - x1) * ex + (y - y1) * ey) / L2));
+      const cx = x1 + ex * u, cy = y1 + ey * u, dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+      if (d >= R || d === 0) continue;
+      const nx = dx / d, ny = dy / d, vn = vx * nx + vy * ny;
+      x = cx + nx * R; y = cy + ny * R;
+      if (vn < 0) { vx -= (1 + e) * vn * nx; vy -= (1 + e) * vn * ny; vx *= .98; vy *= .98; if (-vn > 40) hits.push([t, e < .5 ? "soft" : "wall", -vn]); hit = true; }
+    }
+    for (const c of b.c) {
+      const [cx, cy, cr, kind] = c, dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+      if (kind === "bowl") { if (d < cr - 3) { if (path) path.push([x, y]); hits.push([t, "splash", sp]); return {end: "splash", x, y, path, hits, t}; } continue; }
+      if (d >= cr + R || d === 0) continue;
+      const nx = dx / d, ny = dy / d, vn = vx * nx + vy * ny;
+      x = cx + nx * (cr + R); y = cy + ny * (cr + R);
+      if (vn >= 0) continue;
+      hit = true;
+      if (kind === "ring") {   // a spring: off it, faster
+        vx -= 2 * vn * nx; vy -= 2 * vn * ny;
+        const s0 = Math.hypot(vx, vy) || 1, want = Math.max(s0, BUMP); vx *= want / s0; vy *= want / s0;
+        if (t - ringCool > .15) { hits.push([t, "ring", want]); ringCool = t; }
+      } else {
+        const e = kind === "cat" ? .3 : .7;
+        vx -= (1 + e) * vn * nx; vy -= (1 + e) * vn * ny;
+        if (-vn > 40) hits.push([t, kind === "cat" ? "cat" : "wall", -vn]);
+      }
+    }
+    if (firstLeg && hit) { path.push([x, y]); return {end: "hit", x, y, path, hits, t}; }
+    if (path && n % 3 === 2) path.push([x, y]);
+    still = Math.hypot(vx, vy) < 3 ? still + DT : 0;
+    if (still > .2) break;
+  }
+  if (path) path.push([x, y]);
+  return {end: "stop", x, y, path, hits, t};
+}
+
+/* ---------- how far from the basket ---------- */
+// How far the ball would have to roll to the basket from each point of a fine grid (S units apart), going round the
+// walls and whatever's in the way (a bowl counts as in the way). Used to judge where a shot ends up.
+const S = 8, MW = RW / S, MH = RH / S;
+function clearAt(h, x, y, margin) {
+  if (!isFloor(h, Math.floor(x / C), Math.floor(y / C))) return false;
+  const {segs, circles} = physOf(h);
+  for (const [x1, y1, x2, y2] of segs) {
+    const ex = x2 - x1, ey = y2 - y1, u = Math.max(0, Math.min(1, ((x - x1) * ex + (y - y1) * ey) / (ex * ex + ey * ey)));
+    if (Math.hypot(x - x1 - ex * u, y - y1 - ey * u) < margin) return false;
+  }
+  for (const [cx, cy, cr] of circles) if (Math.hypot(x - cx, y - cy) < cr + margin) return false;
+  for (const o of h.things) if (o.kind === "sofa" && x > o.x - margin && x < o.x + o.w + margin && y > o.y - margin && y < o.y + o.h + margin) return false;
+  return true;
+}
+function distMap(h) {
+  if (h._dist) return h._dist;
+  const free = new Uint8Array(MW * MH), dist = new Float64Array(MW * MH).fill(1e9);
+  for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++) free[j * MW + i] = clearAt(h, (i + .5) * S, (j + .5) * S, R) ? 1 : 0;
+  // slopes count: rolling down them is cheap, up them dear
+  const slope = (x, y) => { for (const o of h.things) if (o.kind === "stairs" && x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) return [o.dx, o.dy]; return null; };
+  const k = h.basket, start = Math.floor(k.y / S) * MW + Math.floor(k.x / S);
+  // Dijkstra on 8 neighbours, with a simple binary heap
+  const heap = [], push = (d, i) => { heap.push([d, i]); let c = heap.length - 1; while (c) { const p = (c - 1) >> 1; if (heap[p][0] <= heap[c][0]) break; [heap[p], heap[c]] = [heap[c], heap[p]]; c = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let c = 0; for (;;) { const l = 2 * c + 1, r = l + 1; let m = c; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === c) break; [heap[m], heap[c]] = [heap[c], heap[m]]; c = m; } } return top; };
+  dist[start] = 0; push(0, start);
+  while (heap.length) {
+    const [d, i] = pop(); if (d > dist[i]) continue;
+    const ci = i % MW, cj = (i - ci) / MW;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (!di && !dj) continue;
+      const ni = ci + di, nj = cj + dj; if (ni < 0 || nj < 0 || ni >= MW || nj >= MH) continue;
+      const n = nj * MW + ni; if (!free[n]) continue;
+      if (di && dj && (!free[cj * MW + ni] || !free[nj * MW + ci])) continue;
+      // moving from n to i (toward the basket): downhill on stairs is cheaper
+      let step = (di && dj ? Math.SQRT2 : 1) * S;
+      const sl = slope((ni + .5) * S, (nj + .5) * S);
+      if (sl) { const along = (-di * sl[0] - dj * sl[1]) / Math.hypot(di, dj); step *= 1 - .6 * along; }
+      if (d + step < dist[n]) { dist[n] = d + step; push(d + step, n); }
+    }
+  }
+  h._free = free;
+  return h._dist = dist;
+}
+// How far a resting ball at (x, y) is from the basket (rounding to the nearest open point of the grid).
+function farness(h, x, y) {
+  const dist = distMap(h), i0 = Math.floor(x / S), j0 = Math.floor(y / S);
+  let best = 1e9;
+  for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const i = i0 + di, j = j0 + dj; if (i >= 0 && j >= 0 && i < MW && j < MH) best = Math.min(best, dist[j * MW + i]); }
+  return best;
+}
+
+/* ---------- the best shots ---------- */
+// Every shot from (x, y) on a fan of angles and powers, judged by where it ends (in the basket best, then nearest by
+// the roll). A shot into the basket only counts if it still goes in a little either side (half a degree, 3% of
+// power), so the answer isn't a lucky hair's breadth. Returns the shots best first: [{a, p, end, x, y, far}].
+const ANGLES = 144, POWERS = [.16, .24, .32, .4, .5, .6, .72, .86, 1];
+function shotsFrom(h, x, y, fine = false) {
+  const out = [], na = fine ? 288 : ANGLES;
+  for (let i = 0; i < na; i++) for (const p of POWERS) {
+    const a = i / na * 2 * Math.PI, r = roll(h, x, y, a, p, false);
+    let far = r.end === "in" ? -1 : r.end === "splash" ? 1e8 : farness(h, r.x, r.y);
+    if (r.end === "in") {
+      const firm = [[-.009, 0], [.009, 0], [0, -.03], [0, .03]].filter(([da, dp]) => roll(h, x, y, a + da, Math.min(1, p + dp), false).end === "in").length;
+      far = firm >= 3 ? -2 : firm >= 1 ? -1 : 30;   // a shot that only just goes in is a shot that ends near
+    }
+    out.push({a, p, end: r.end, x: r.x, y: r.y, far});
+  }
+  return out.sort((u, v) => u.far - v.far);
+}
+// The fewest shots from the tee to the basket, looking a few shots ahead: from each place, the shots that end
+// nearest (by the roll) are tried next, a handful at a time. Returns the number of shots, or 0 if none within `most`.
+function fewestShots(h, x, y, most = 4, keep = 6) {
+  let layer = [[x, y]];
+  for (let n = 1; n <= most; n++) {
+    const next = [];
+    for (const [px, py] of layer) {
+      const shots = shotsFrom(h, px, py);
+      if (shots[0].far <= -2) return n;
+      for (const s of shots) {
+        if (s.end !== "stop" || s.far >= 1e8) continue;
+        if (next.some(q => Math.hypot(q[0] - s.x, q[1] - s.y) < 25)) continue;
+        next.push([s.x, s.y, s.far]);
+        if (next.length >= keep * 3) break;
+      }
+    }
+    layer = next.sort((u, v) => u[2] - v[2]).slice(0, keep);
+  }
+  return 0;
+}
+
+/* ---------- making holes ---------- */
+// A hole's floor is a corridor of rooms on the grid: straight, round a corner (L), a dogleg (Z) or there and back (U),
+// w squares wide, with a nook or two in the walls. The tee is at one end, the basket at the other.
+function carve(h, x0, y0, x1, y1) { for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) if (x >= 0 && y >= 0 && x < GW && y < GH) h.floor[y * GW + x] = 1; }
+function layout(shape, w, rnd) {
+  const h = {floor: new Uint8Array(GW * GH), things: [], shape}, ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  let tee, basket;
+  const mid = (a, b) => (a + b + 1) / 2 * C;
+  if (shape === "straight") {
+    const x0 = ri(0, GW - w); carve(h, x0, 0, x0 + w - 1, GH - 1);
+    tee = [mid(x0, x0 + w - 1), RH - 1.5 * C]; basket = [mid(x0, x0 + w - 1) + (rnd() - .5) * (w - 2) * C, 1.5 * C];
+  } else if (shape === "wide") {
+    const x0 = ri(0, GW - w), x1 = x0 + w - 1; carve(h, x0, 0, x1, GH - 1);
+    tee = [(x0 + 1 + rnd() * (w - 2)) * C, RH - 1.2 * C]; basket = [(x0 + 1 + rnd() * (w - 2)) * C, 1.3 * C];
+  } else if (shape === "L") {
+    const left = rnd() < .5, top = ri(0, 2);
+    const xa = left ? ri(0, 1) : GW - w - ri(0, 1), xb = left ? GW - 1 - ri(0, 1) : ri(0, 1);
+    carve(h, xa, top, xa + w - 1, GH - 1); carve(h, Math.min(xa, xb), top, Math.max(xa + w - 1, xb), top + w - 1);
+    tee = [mid(xa, xa + w - 1), RH - 1.5 * C]; basket = [(left ? xb - .5 : xb + 1.5) * C, (top + w / 2) * C];
+  } else if (shape === "Z") {
+    const left = rnd() < .5, ym = ri(4, GH - 5 - w + 1);
+    const xa = left ? ri(0, 1) : GW - w - ri(0, 1), xb = left ? GW - w - ri(0, 1) : ri(0, 1);
+    carve(h, xa, ym, xa + w - 1, GH - 1); carve(h, Math.min(xa, xb), ym, Math.max(xa, xb) + w - 1, ym + w - 1); carve(h, xb, 0, xb + w - 1, ym + w - 1);
+    tee = [mid(xa, xa + w - 1), RH - 1.5 * C]; basket = [mid(xb, xb + w - 1), 1.5 * C];
+  } else {   // U
+    const top = ri(0, 1), wa = w, xa = ri(0, 1), xb = GW - wa - ri(0, 1);
+    carve(h, xa, top, xa + wa - 1, GH - 1); carve(h, xb, top, xb + wa - 1, GH - 1); carve(h, xa, top, xb + wa - 1, top + w - 1);
+    const flip = rnd() < .5;
+    tee = [mid(flip ? xb : xa, (flip ? xb : xa) + wa - 1), RH - 1.5 * C]; basket = [mid(flip ? xa : xb, (flip ? xa : xb) + wa - 1), RH - 1.8 * C];
+  }
+  // nooks: a square or two cut into the side of the floor
+  return {h, tee, basket};
+}
+function nooks(h, n, rnd, keep) {
+  for (let k = 0, tries = 0; k < n && tries < 60; tries++) {
+    const x = Math.floor(rnd() * GW), y = Math.floor(rnd() * GH);
+    if (isFloor(h, x, y)) continue;
+    const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => isFloor(h, x + dx, y + dy)).length;
+    if (nb !== 1 || keep.some(([px, py]) => Math.abs((x + .5) * C - px) < 1.6 * C && Math.abs((y + .5) * C - py) < 1.6 * C)) continue;
+    h.floor[y * GW + x] = 1; k++;
+  }
+}
+// Whether a thing fits: on the floor all over, clear of the walls, the tee, the basket and the other things.
+function fits(h, o, tee, basket) {
+  const box = boxOf(o), m = o.kind === "rug" || o.kind === "stairs" ? -2 : R * 2 + 4;
+  for (let y = Math.floor(box[1] / C); y <= Math.floor((box[3] - .01) / C); y++) for (let x = Math.floor(box[0] / C); x <= Math.floor((box[2] - .01) / C); x++) if (!isFloor(h, x, y)) return false;
+  // clear of the walls (not needed for a rug or the stairs, which lie flat)
+  if (m > 0) { const probe = {...h, things: [], _phys: null}; for (let x = box[0] - m; x <= box[2] + m; x += 8) for (let y = box[1] - m; y <= box[3] + m; y += 8) if (!isFloor(h, Math.floor(x / C), Math.floor(y / C))) return false; }
+  for (const [px, py, r] of [[...tee, 26], [...basket, KR + 14]]) if (px > box[0] - r && px < box[2] + r && py > box[1] - r && py < box[3] + r) return false;
+  const flat = o.kind === "rug" || o.kind === "stairs";
+  for (const q of h.things) {
+    const b = boxOf(q), qflat = q.kind === "rug" || q.kind === "stairs";
+    if (flat && qflat) { if (box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]) return false; continue; }
+    if (flat || qflat) { if (flat && (q.kind === "sofa" || q.kind === "bowl")) { if (box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]) return false; } else if (qflat && (o.kind === "sofa" || o.kind === "bowl")) { if (box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]) return false; } continue; }
+    const g = 2 * R + 6;
+    if (box[0] < b[2] + g && box[2] > b[0] - g && box[1] < b[3] + g && box[3] > b[1] - g) return false;
+  }
+  return true;
+}
+function boxOf(o) { return o.r !== undefined ? [o.x - o.r, o.y - o.r, o.x + o.r, o.y + o.r] : [o.x, o.y, o.x + o.w, o.y + o.h]; }
+// A thing of a kind, somewhere on the floor (a few tries); false if it won't fit.
+function place(h, kind, rnd, tee, basket) {
+  for (let t = 0; t < 40; t++) {
+    const px = rnd() * RW, py = rnd() * RH;
+    let o;
+    if (kind === "table") { const w = 80 + Math.floor(rnd() * 3) * 10, hh = 60 + Math.floor(rnd() * 3) * 10; o = {kind, x: px - w / 2, y: py - hh / 2, w, h: hh}; }
+    else if (kind === "chair") {   // pulled up to a side of the table, if there is one, with room for the ball between
+      const tb = h.things.find(q => q.kind === "table"), side = Math.floor(rnd() * 4), g = 24;
+      if (tb && t < 30) { const along = .2 + rnd() * .6; o = {kind, w: 34, h: 34, x: side < 2 ? tb.x + along * tb.w - 17 : side === 2 ? tb.x - g - 34 : tb.x + tb.w + g, y: side === 0 ? tb.y - g - 34 : side === 1 ? tb.y + tb.h + g : tb.y + along * tb.h - 17}; }
+      else o = {kind, x: px - 17, y: py - 17, w: 34, h: 34};
+    }
+    else if (kind === "cat") o = {kind, x: px, y: py, r: 22 + Math.floor(rnd() * 3) * 2, pic: Math.floor(rnd() * 7)};
+    else if (kind === "ring") o = {kind, x: px, y: py, r: 11, colour: Math.floor(rnd() * 8)};
+    else if (kind === "bowl") o = {kind, x: px, y: py, r: 15};
+    else if (kind === "rug") { const w = 80 + Math.floor(rnd() * 5) * 10, hh = 60 + Math.floor(rnd() * 5) * 10; o = {kind, x: px - w / 2, y: py - hh / 2, w, h: hh, colour: Math.floor(rnd() * 4)}; }
+    else if (kind === "sofa") { const along = rnd() < .5, w = along ? 110 : 44, hh = along ? 44 : 110; o = {kind, x: px - w / 2, y: py - hh / 2, w, h: hh, colour: Math.floor(rnd() * 4)}; }
+    else if (kind === "stairs") { const across = rnd() < .5, w = across ? 120 : 80, hh = across ? 80 : 120, d = rnd() < .5 ? 1 : -1; o = {kind, x: Math.round((px - w / 2) / C) * C, y: Math.round((py - hh / 2) / C) * C, w, h: hh, dx: across ? 0 : d, dy: across ? d : 0}; }
+    o.x = Math.round(o.x); o.y = Math.round(o.y);
+    if (!fits(h, o, tee, basket)) continue;
+    h.things.push(o); h._phys = null; h._dist = null;
+    return true;
+  }
+  return false;
+}
+// A hole for a level: lv {shapes, w: [min, max], nooks, things: {kind: n}, shots: [fewest, most] (by the solver)}.
+// Par is the solver's fewest shots plus one (at least lv.par, where the recipe has one). Returns {hole, par} or null if this seed won't do.
+function makeHole(seed, lv) {
+  const rnd = mulberry(seed), pick = a => a[Math.floor(rnd() * a.length)];
+  for (let tries = 0; tries < 12; tries++) {
+    const shape = pick(lv.shapes), w = lv.w[0] + Math.floor(rnd() * (lv.w[1] - lv.w[0] + 1));
+    const {h, tee, basket} = layout(shape, w, rnd);
+    nooks(h, lv.nooks || 0, rnd, [tee, basket]);
+    h.tee = {x: Math.round(tee[0]), y: Math.round(tee[1])}; h.basket = {x: Math.round(basket[0]), y: Math.round(basket[1])};
+    let ok = true;
+    for (const [kind, n] of Object.entries(lv.things || {})) for (let i = 0; i < n && ok; i++) ok = place(h, kind, rnd, tee, basket);
+    if (!ok) continue;
+    // the tee and the basket must be on open floor
+    if (!clearAt(h, h.tee.x, h.tee.y, R + 2) || !clearAt(h, h.basket.x, h.basket.y, R + 2) || farness(h, h.tee.x, h.tee.y) > 1e8) continue;
+    // each thing must be in play: somewhere the ball goes on the way (near the straight-line route, or the roll's)
+    const fewest = fewestShots(h, h.tee.x, h.tee.y, lv.shots[1]);
+    if (!fewest || fewest < lv.shots[0]) continue;
+    return {hole: {floor: Array.from(h.floor), things: h.things, tee: h.tee, basket: h.basket, shape}, par: Math.max(lv.par || 0, fewest + 1)};
+  }
+  return null;
+}
+// A round is nine holes through the house, one room each, every one bringing something new; there are three courses,
+// the same rooms made harder (more in the way, tighter bends). hole(course, i) is the recipe for hole i (0 to 8):
+// {name, floor, shapes, w: [min, max] squares wide, nooks, things: {kind: n}, shots: [fewest, most] by the solver}.
+const ROOMS = [
+  {name: "Hall", floor: "boards", c: [{shapes: ["L"], w: [3, 3], shots: [1, 3], par: 3}, {shapes: ["L", "Z"], w: [3, 3], nooks: 1, shots: [2, 3]}, {shapes: ["Z"], w: [3, 3], nooks: 2, things: {cat: 1}, shots: [2, 4]}]},
+  {name: "Kitchen table", floor: "tiles", c: [{shapes: ["wide"], w: [6, 9], things: {table: 1, chair: 2}, shots: [1, 3], par: 3}, {shapes: ["wide", "L"], w: [5, 7], things: {table: 1, chair: 3}, shots: [2, 3]}, {shapes: ["L", "Z"], w: [4, 5], things: {table: 1, chair: 2, bowl: 1}, shots: [2, 4]}]},
+  {name: "Napping cats", floor: "carpet", c: [{shapes: ["wide", "L"], w: [5, 8], things: {cat: 2}, shots: [1, 3], par: 2}, {shapes: ["wide", "L"], w: [4, 6], things: {cat: 3}, shots: [2, 3]}, {shapes: ["Z", "U"], w: [4, 5], things: {cat: 4}, shots: [2, 4]}]},
+  {name: "Stairs", floor: "boards", c: [{shapes: ["L"], w: [4, 4], things: {stairs: 1}, shots: [1, 3], par: 3}, {shapes: ["Z", "L"], w: [3, 4], things: {stairs: 1}, nooks: 1, shots: [2, 4]}, {shapes: ["Z", "U"], w: [3, 4], things: {stairs: 1, rug: 1}, nooks: 1, shots: [2, 4]}]},
+  {name: "The rug", floor: "boards", c: [{shapes: ["L", "wide"], w: [4, 6], things: {rug: 1}, shots: [1, 3], par: 3}, {shapes: ["L", "Z"], w: [3, 5], things: {rug: 1, cat: 1}, nooks: 1, shots: [2, 4]}, {shapes: ["Z", "U"], w: [3, 4], things: {rug: 1, cat: 2}, nooks: 1, shots: [2, 4]}]},
+  {name: "Water bowl", floor: "tiles", c: [{shapes: ["wide", "L"], w: [4, 6], things: {bowl: 1}, shots: [1, 3], par: 2}, {shapes: ["Z", "wide"], w: [3, 6], things: {bowl: 2}, nooks: 1, shots: [2, 4]}, {shapes: ["Z", "L"], w: [3, 5], things: {bowl: 3}, nooks: 1, shots: [2, 4]}]},
+  {name: "Springs", floor: "carpet", c: [{shapes: ["L", "Z"], w: [3, 4], things: {ring: 1}, shots: [1, 3], par: 3}, {shapes: ["Z", "U"], w: [3, 3], things: {ring: 2}, nooks: 1, shots: [2, 4]}, {shapes: ["Z", "U"], w: [3, 4], things: {ring: 3, cat: 1}, nooks: 1, shots: [2, 4]}]},
+  {name: "Sofa", floor: "carpet", c: [{shapes: ["wide"], w: [5, 8], things: {sofa: 1, cat: 1}, shots: [1, 3], par: 3}, {shapes: ["wide", "L"], w: [4, 7], things: {sofa: 1, ring: 1}, shots: [2, 4]}, {shapes: ["wide", "U"], w: [3, 7], things: {sofa: 1, cat: 1, ring: 1, rug: 1}, shots: [2, 4]}]},
+  {name: "The whole house", floor: "boards", c: [{shapes: ["L", "Z"], w: [3, 4], things: {table: 1, bowl: 1, cat: 1}, shots: [1, 4], par: 3}, {shapes: ["L", "Z"], w: [3, 4], things: {table: 1, bowl: 1, cat: 1, rug: 1}, nooks: 1, shots: [2, 4]}, {shapes: ["U", "Z"], w: [3, 4], things: {table: 1, bowl: 1, cat: 1, ring: 1, stairs: 1}, nooks: 2, shots: [2, 4]}]},
+];
+const HOLES = ROOMS.length;
+const COURSES = [null, {name: "Cottage"}, {name: "Town house"}, {name: "Manor"}];
+const hole = (course, i) => ({name: ROOMS[i].name, floor: ROOMS[i].floor, ...ROOMS[i].c[course - 1]});
+// Each hole of a round has a seed of its own, from the round's.
+const holeSeed = (seed, i) => (seed + Math.imul(i + 1, 0x9E3779B1)) | 0;
+// A hole from its stored form (a share link or a save): floor as an array of 0s and 1s.
+function holeOf(d) { return {floor: Uint8Array.from(d.floor), things: d.things, tee: d.tee, basket: d.basket, shape: d.shape}; }
+
+/* ---------- a plain player (for setting the levels) ---------- */
+// The obvious shot each time, with no looking ahead: of a fan of shots, the one that ends nearest the basket by the
+// roll, hit a little off (aim about 3 degrees out, power about 8% out), as a careless person would.
+// It only plays straight: at the basket if it can see it, otherwise at the open point it can see that's furthest
+// along the way, as hard as it takes to stop there on bare floor (it doesn't think about banks, springs, rugs or
+// slopes). Then it hits it a little off.
+function seen(h, x, y, tx, ty) {
+  distMap(h); const free = h._free, n = Math.ceil(Math.hypot(tx - x, ty - y) / 4);
+  for (let i = 1; i < n; i++) { const px = x + (tx - x) * i / n, py = y + (ty - y) * i / n, c = Math.floor(py / S) * MW + Math.floor(px / S); if (!free[c]) return false; }
+  return true;
+}
+function plainShot(h, x, y, rnd, aim = .05, pow = .1) {
+  const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return (u - 3) * Math.SQRT2; };
+  const dist = distMap(h), k = h.basket;
+  let tx = k.x, ty = k.y, d;
+  if (seen(h, x, y, k.x, k.y)) d = Math.hypot(k.x - x, k.y - y);
+  else {
+    let best = 1e9;
+    for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++) {
+      const v = dist[j * MW + i]; if (v >= best || !h._free[j * MW + i]) continue;
+      const px = (i + .5) * S, py = (j + .5) * S; if (!seen(h, x, y, px, py)) continue;
+      best = v; tx = px; ty = py;
+    }
+    d = Math.hypot(tx - x, ty - y);
+  }
+  const a = Math.atan2(ty - y, tx - x), p = Math.sqrt(2 * FRICTION * d) / VMAX;
+  return roll(h, x, y, a + gauss() * aim, Math.max(.05, Math.min(1, p * (1 + gauss() * pow))), false);
+}
+// Plays a hole to the end: the shots taken (a splash costs one more), or 0 if it ran out (more than `most`).
+function plainPlay(h, rnd, most) {
+  let x = h.tee.x, y = h.tee.y, n = 0;
+  while (n < most) {
+    const r = plainShot(h, x, y, rnd); n++;
+    if (r.end === "in") return n;
+    if (r.end === "splash") { n++; continue; }
+    x = r.x; y = r.y;
+  }
+  return 0;
+}
+// Plays a whole round: [shots, par] for each hole (a hole it can't finish counts as par and three).
+function plainRound(course, seed, rnd) {
+  const out = [];
+  for (let i = 0; i < HOLES; i++) {
+    let s = holeSeed(seed, i), L = null; while (!(L = makeHole(s, hole(course, i)))) s++;
+    const n = plainPlay(holeOf(L.hole), rnd, L.par + 3);
+    out.push([n || L.par + 3, L.par]);
+  }
+  return out;
+}
+</script>
+<script>
+const $ = G.$;
+const MAX_LEVEL = COURSES.length - 1;
+
+/* ---------- making holes, and hints, in the background ---------- */
+// Holes are made in a Web Worker from the rules above (the script itself, so nothing's listed twice), and so is the
+// search behind Hint; if a worker can't run, here instead. Each hole of a round has its own seed (holeSeed); one that
+// makes no hole moves on to the next, so a round's holes come out the same every time (for shares and saves).
+let worker = null, jobs = 0;
+const waiting = {};
+try {
+  worker = new Worker(URL.createObjectURL(new Blob([$("rules").textContent + `
+    onmessage = e => { const d = e.data;
+      if (d.hint) { const h = holeOf(d.hint.hole); postMessage({id: d.id, shots: shotsFrom(h, d.hint.x, d.hint.y).slice(0, 12)}); return; }
+      let s = holeSeed(d.seed, d.i), L = null; while (!(L = makeHole(s, hole(d.course, d.i)))) s++; postMessage({id: d.id, L}); };`], {type: "text/javascript"})));
+  worker.onmessage = e => { const w = waiting[e.data.id]; delete waiting[e.data.id]; if (w) w(e.data); };
+  worker.onerror = () => { worker = null; };
+} catch (e) { worker = null; }
+const made = {};   // holes already made or on their way, by course, round seed and hole
+function holeFor(course, seed, i) {
+  const key = `${course}.${seed}.${i}`;
+  if (made[key]) return made[key];
+  if (worker) return made[key] = new Promise(res => { const id = ++jobs; waiting[id] = d => res(d.L); worker.postMessage({id, course, seed, i}); });
+  let s = holeSeed(seed, i), L = null; while (!(L = makeHole(s, hole(course, i)))) s++;
+  return made[key] = Promise.resolve(L);
+}
+function bestShots(stored, x, y) {
+  if (worker) return new Promise(res => { const id = ++jobs; waiting[id] = d => res(d.shots); worker.postMessage({id, hint: {hole: stored, x, y}}); });
+  return Promise.resolve(shotsFrom(holeOf(stored), x, y).slice(0, 12));
+}
+
+/* ---------- pictures ---------- */
+const catSrc = f => (window.CAT_SRC && window.CAT_SRC[f]) || `../cats/${f}.webp`;
+const springSrc = f => (window.SPRING_SRC && window.SPRING_SRC[f]) || `../boing/springs/${f}.webp`;
+const picCache = {};
+const pic = src => picCache[src] || (picCache[src] = Object.assign(new Image(), {src}));
+const ok = im => im && (im.ok || (im.complete && im.naturalWidth));
+const tint = (hex, f) => "#" + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - f) + 255 * f).toString(16).padStart(2, "0")).join("");
+const shade = (hex, f) => "#" + [1, 3, 5].map((i, k) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - f) + [42, 37, 48][k] * f).toString(16).padStart(2, "0")).join("");
+const P = {brick: "#BD5538", coral: "#E16A4A", gold: "#ECA818", lime: "#B3B94B", sage: "#6AA673", teal: "#73A7AE", plum: "#B94588", peri: "#7885BA", spring: "#4E577D", lavender: "#8D78AD"};
+// The ball of yarn: drawn as Yarn's balls are (colorways.js), in a palette colour for each hole, turned as it rolls.
+const YARNS = [["coral", P.coral], ["plum", P.plum], ["teal", P.teal], ["periwinkle", P.peri], ["gold", P.gold], ["lavender", P.lavender], ["sage", P.sage], ["brick", P.brick]];
+const yarnPics = {};
+function yarnPic(c) {
+  if (yarnPics[c]) return yarnPics[c];
+  const svg = ballEl("svg", {viewBox: "-1.05 -1.05 2.1 2.1", width: 96, height: 96}); svg.append(ballDefs());
+  const g = yarnBall(c, 1); g.removeChild(g.firstChild); svg.append(g);
+  const im = new Image(); im.onload = () => { im.ok = true; };
+  im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  return yarnPics[c] = im;
+}
+// Springs lying on their side are seen end-on from above: Boing!'s rings.
+const RING_COLOURS = ["gold", "coral", "teal", "plum", "periwinkle", "sage", "lime", "lavender"];
+
+/* ---------- sounds ---------- */
+// The shared ones where they fit (games.js), and Yarn Golf's own: a soft tock off the skirting, a softer one off a cat.
+G.sound.define({
+  "golf.tock": (t, o = {}) => G.sound.kit.thump(t, .32 * (o.k ?? 1), 210),
+  "golf.fur": (t, o = {}) => G.sound.kit.thump(t, .2 * (o.k ?? 1), 120),
+});
+
+/* ---------- game ---------- */
+// A round: {level (the course), seed, i (the hole being played, 0 to 8), card (shots taken at each finished hole), pars,
+//   hinted, restarted, slipped, picked (a hole picked up), over}, and the hole in play: {stored (as made, for hints),
+//   hole, room (its recipe), par, shots [[angle, power]…], strokes, strands (where the yarn's rolled), x, y (the ball),
+//   colour, done ("in", or "up" once out of shots)}.
+const STORE = "catdoku.yarngolf.v1", INTRO = "catdoku.yarngolf.intro.v1";
+let game = null, anim = null, aim = null, press = null, now = 0, dealing = 0;
+// The gold paw's gone once there's been a hint or a Restart (games.js shows Hint as costing it); being over par
+// partway through isn't final, as a later hole can make it back.
+G.pawLost(() => !game || game.over || game.hinted || game.restarted);
+const MOST = () => game.par + 3;   // shots at a hole before Lady Nimbus fetches the yarn herself
+const round = (v, k) => Math.round(v * k) / k;
+const sum = a => a.reduce((x, y) => x + y, 0);
+const save = () => { if (!game) return; G.save(STORE, {level: game.down || game.level, game: game.over ? null : {level: game.level, seed: game.seed, i: game.i, card: game.card, pars: game.pars,
+  shots: game.shots, hinted: game.hinted, restarted: game.restarted, slipped: game.slipped, picked: game.picked, down: game.down, ms: game.ms, started: game.started, timed: game.timed}}); };
+
+async function newGame(level, seed, keep = {}) {
+  G.closeCard();
+  level = Math.min(MAX_LEVEL, Math.max(1, level));
+  seed = seed || (Math.random() * 2 ** 31) | 0;
+  $("levelSel").value = level;
+  game = {level, N: level, seed, i: 0, card: [], pars: [], hinted: false, restarted: false, slipped: false, picked: false, over: false, loading: true, shots: [], strokes: 0, strands: [], ...G.freshClock()};
+  if (keep.saved) {
+    const k = keep.saved;
+    if (!(k.i >= 0 && k.i < HOLES) || !Array.isArray(k.card) || k.card.length !== k.i || !Array.isArray(k.shots)) throw new Error("the saved round is from another version of the game");
+    Object.assign(game, {i: k.i, card: k.card, pars: k.pars || [], hinted: !!k.hinted, restarted: !!k.restarted, slipped: !!k.slipped, picked: !!k.picked, down: k.down});
+    if (k.ms) { game.ms = k.ms; game.started = true; } if (k.timed === false) game.timed = false;
+    G.checkClock(game);
+  } else G.track(`Yarn Golf course ${level} started`);
+  await toHole(game.i, keep.saved ? keep.saved.shots : []);
+  if (keep.then) keep.then();
+}
+// Sets up hole i of the round (with any shots already played on it, from a save), and starts making the next.
+async function toHole(i, shots = []) {
+  const g = game, my = ++dealing;
+  anim = null; aim = null; g.loading = true; hud();
+  G.note(`Setting up hole ${i + 1}…`, 0);
+  const L = await holeFor(g.level, g.seed, i);
+  if (my !== dealing || game !== g) return;
+  const rnd = mulberry(holeSeed(g.seed, i) ^ 0x601F);
+  Object.assign(g, {i, stored: L.hole, hole: holeOf(L.hole), room: hole(g.level, i), par: L.par, colour: YARNS[Math.floor(rnd() * YARNS.length)], loading: false});
+  g.pars[i] = L.par; g.walls = null;
+  replay(shots);
+  hints.clear(false); G.note(""); hud(); save();
+  if (i + 1 < HOLES) holeFor(g.level, g.seed, i + 1);
+  setTimeout(() => { intro(); meet(); }, 300);
+}
+// Plays the hole's shots again from the tee (a save, or after the walkthrough), with no animation.
+function replay(shots) {
+  Object.assign(game, {x: game.hole.tee.x, y: game.hole.tee.y, strokes: 0, strands: [], shots: [], done: null});
+  for (const [a, p] of shots) { const r = roll(game.hole, game.x, game.y, a, p); game.shots.push([a, p]); after(r); }
+}
+// What a shot did: a stroke (two for a splash, which puts the ball back where it was hit from), where the ball is now.
+function after(r) {
+  game.strokes += r.end === "splash" ? 2 : 1;
+  game.strands.push(r.path.map(([x, y]) => [round(x, 10), round(y, 10)]));
+  if (r.end !== "splash") { game.x = r.x; game.y = r.y; }
+  if (r.end === "in") game.done = "in";
+  else if (game.strokes >= MOST()) game.done = "up";
+}
+const vsPar = n => n === 0 ? "E" : n > 0 ? `+${n}` : `${n}`;
+function hud() {
+  if (!game) return;
+  const c = $("shots"), played = sum(game.card) - sum(game.pars.slice(0, game.card.length));
+  $("holeNo").textContent = `Hole ${game.i + 1} of ${HOLES}`;
+  c.textContent = game.loading ? "Par …" : `Shots ${game.strokes} · Par ${game.par}`;
+  c.classList.toggle("over", !game.loading && game.strokes > game.par);
+  c.setAttribute("aria-label", game.loading ? "Setting up the hole" : `${game.strokes} ${game.strokes === 1 ? "shot" : "shots"} so far; par is ${game.par}`);
+  $("hintBtn").disabled = !ready();
+  scorecard($("scores"), game, !game.over);
+}
+// The scorecard: hole numbers, par and your shots, a column a hole, and the round so far against par.
+function scorecard(t, g, live) {
+  const n = g.card.length, tot = sum(g.card), par = sum(g.pars.slice(0, n));
+  const cell = (tag, txt, cls = "") => `<${tag}${cls ? ` class="${cls}"` : ""}>${txt}</${tag}>`;
+  let h = "<tr>" + cell("th", "Hole");
+  for (let i = 0; i < HOLES; i++) h += cell("th", i + 1, live && i === g.i ? "now" : "");
+  h += cell("th", "", "tot") + "</tr><tr>" + cell("td", "Par");
+  for (let i = 0; i < HOLES; i++) h += cell("td", g.pars[i] ?? "", live && i === g.i ? "now" : "");
+  h += cell("td", g.pars.length === HOLES ? sum(g.pars) : "", "tot") + "</tr><tr>" + cell("td", "Shots");
+  for (let i = 0; i < HOLES; i++) { const s = g.card[i]; h += cell("td", s ?? (live && i === g.i && g.strokes ? `<span aria-hidden="true">·</span>` : ""), (live && i === g.i ? "now " : "") + (s == null ? "" : s < g.pars[i] ? "under" : s > g.pars[i] ? "over" : "")); }
+  h += cell("td", n ? vsPar(tot - par) : "", "tot " + (tot < par ? "under" : tot > par ? "over" : "")) + "</tr>";
+  t.innerHTML = h;
+  t.setAttribute("aria-label", n ? `Scorecard: ${n} ${n === 1 ? "hole" : "holes"} played, ${tot} shots, ${tot === par ? "level with par" : tot < par ? `${par - tot} under par` : `${tot - par} over par`}` : "Scorecard: no holes played yet");
+}
+
+/* ---------- shooting ---------- */
+const ready = () => game && !game.loading && !game.done && !game.over && !anim;
+function shoot(a, p) {
+  if (!ready()) return;
+  a = round(((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), 1e4); p = round(Math.max(.03, Math.min(1, p)), 1e3);
+  if (!game.started && game.timed !== false) game.started = true;
+  hints.clear(false); aim = null;
+  const r = roll(game.hole, game.x, game.y, a, p);
+  anim = {r, t0: now, hi: 0};
+  game.shots.push([a, p]);
+  G.sound.play("swish");
+}
+function shotDone() {
+  const r = anim.r; anim = null;
+  after(r); hud(); save();
+  if (document.querySelector(".spot")) return;   // a shot in the walkthrough: it's put back afterwards
+  if (game.done) return holeDone();
+  if (r.end === "splash") G.note("Splash! Back where it was, and a shot more.", 3500);
+  else if (game.strokes === game.par) G.note("That's par for this hole.", 2500);
+}
+const WORDS = n => n === 1 ? "one" : ["", "", "two", "three", "four", "five", "six", "seven", "eight"][n] || `${n}`;
+// A hole finished: on the card, then on to the next (or the round's end).
+function holeDone() {
+  const g = game, n = g.strokes, d = n - g.par;
+  if (g.done === "up") { g.picked = true; G.note(`That's par and three: Lady Nimbus fetches the yarn herself. ${n} on the card.`, 3500); }
+  else { G.note(n === 1 ? "A hole in one!" : d < 0 ? `In ${WORDS(n)}: ${d === -1 ? "a purrdie" : `${-d} under par`}!` : d === 0 ? `In ${WORDS(n)}: par.` : `In ${WORDS(n)}.`, 3000); G.sound.play(d < 0 ? "catCheers" : "springSet"); }
+  g.card.push(n); hud(); save();
+  setTimeout(() => {
+    if (game !== g) return;
+    if (g.card.length < HOLES) toHole(g.card.length);
+    else roundDone();
+  }, g.done === "up" ? 2600 : 1800);
+}
+// Three rounds at par or better with no hint or Restart move you up a course, and three that aren't move you down
+// (G.ladder, counted as the round ends).
+const climb = G.ladder("yarngolf", MAX_LEVEL);
+function roundDone() {
+  const g = game, tot = sum(g.card), par = sum(g.pars), d = tot - par;
+  g.over = true;
+  G.track(`Yarn Golf course ${g.level} done`);
+  const result = G.finishClock(g);
+  const gold = !g.hinted && !g.restarted && d <= 0;
+  const r = gold ? climb.won(g.level) : climb.lost(g.level), nxt = r.next;
+  G.save(STORE, {level: nxt});
+  if (!gold) G.breakStreak();
+  const text = `${tot} shots, par ${par}: ${d === 0 ? "level with par" : d < 0 ? `${-d} under par` : `${d} over par`}. ` + (gold ? "" : g.hinted || g.restarted ? "A round with a hint or a Restart doesn't count toward moving up. " : "") + climb.say(r);
+  const card = document.createElement("table"); card.className = "scores"; scorecard(card, g, false);
+  const im = new Image(); im.className = "pic"; im.src = catSrc("c19-22"); im.alt = "Lady Nimbus stretched out, pleased with herself";
+  hud(); save();
+  G.winCard(text, () => newGame(nxt), "Admire the hole", result, {title: d < 0 ? "Under par!" : d === 0 ? "Round done: par!" : "Round done!", gold, goldWhy: "Par or better, with no hints or restarts!",
+    goldTitle: "Lady Nimbus is delighted!", goldPic: [card, im], pic: [card], next: G.ANOTHER, after: G.otherSize($("levelSel"), nxt, newGame, G.CHANGE)});
+}
+
+/* ---------- drawing ---------- */
+const canvas = $("board"), ctx = canvas.getContext("2d");
+let scale = 1;
+const hints = G.hinter({game: () => game, key: () => game ? `${game.i},${game.strokes},${round(game.x, 1)},${round(game.y, 1)}` : "", draw: () => {}});   // marks {a, p, full}
+const OUTSIDE = shade(P.spring, .35);
+const FLOORS = {
+  boards: {base: tint(P.gold, .55), line: shade(tint(P.gold, .55), .18)},
+  tiles: {base: tint(P.teal, .82), alt: tint(P.teal, .66), line: tint(P.teal, .5)},
+  carpet: {base: tint(P.sage, .62), fleck: tint(P.sage, .45)},
+};
+function floorPath() {
+  const h = game.hole; ctx.beginPath();
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (isFloor(h, x, y)) ctx.rect(x * C, y * C, C, C);
+}
+function drawFloor() {
+  const kind = game.room.floor, f = FLOORS[kind];
+  ctx.save(); floorPath(); ctx.clip();
+  ctx.fillStyle = f.base; ctx.fillRect(0, 0, RW, RH);
+  if (kind === "boards") {   // floorboards, staggered
+    ctx.strokeStyle = f.line; ctx.lineWidth = 1;
+    for (let y = 0; y < RH; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(RW, y); ctx.stroke(); for (let x = ((y / 20) % 3) * 47; x < RW; x += 140) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 20); ctx.stroke(); } }
+  } else if (kind === "tiles") {
+    ctx.fillStyle = f.alt; for (let y = 0; y < RH; y += 40) for (let x = (y / 40 % 2) * 40; x < RW; x += 80) ctx.fillRect(x, y, 40, 40);
+    ctx.strokeStyle = f.line; ctx.lineWidth = .8; for (let v = 0; v <= RW; v += 40) { ctx.beginPath(); ctx.moveTo(v, 0); ctx.lineTo(v, RH); ctx.stroke(); } for (let v = 0; v <= RH; v += 40) { ctx.beginPath(); ctx.moveTo(0, v); ctx.lineTo(RW, v); ctx.stroke(); }
+  } else {   // carpet: a fine fleck
+    ctx.fillStyle = f.fleck; const r = mulberry(game.seed);
+    for (let i = 0; i < 900; i++) ctx.fillRect(r() * RW, r() * RH, 1.6, 1.6);
+  }
+  ctx.restore();
+}
+function drawWalls() {
+  // outside the rooms: the walls, seen from above
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, RW, RH);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (isFloor(game.hole, x, y)) ctx.rect(x * C, y * C, C, C);
+  ctx.fillStyle = OUTSIDE; ctx.fill("evenodd"); ctx.restore();
+  // skirting boards: a pale strip along every wall, and a soft shadow on the floor beside it
+  const ws = game.walls || (game.walls = wallsOf(game.hole));
+  ctx.lineCap = "square";
+  ctx.strokeStyle = "rgba(42,37,48,.18)"; ctx.lineWidth = 9; for (const [x1, y1, x2, y2] of ws) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+  ctx.strokeStyle = tint(P.spring, .85); ctx.lineWidth = 4; for (const [x1, y1, x2, y2] of ws) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+}
+function rr(x, y, w, h, r, fill, stroke, lw = 1.5) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); } }
+const RUGS = [P.plum, P.brick, P.peri, P.teal], SOFAS = [P.peri, P.plum, P.sage, P.coral];
+function drawFlat(o) {
+  if (o.kind === "rug") {
+    const c = RUGS[o.colour % RUGS.length];
+    ctx.strokeStyle = tint(c, .5); ctx.lineWidth = 1.2;   // fringe at the ends
+    for (let y = o.y + 3; y < o.y + o.h - 2; y += 4) { ctx.beginPath(); ctx.moveTo(o.x - 4, y); ctx.lineTo(o.x, y); ctx.moveTo(o.x + o.w, y); ctx.lineTo(o.x + o.w + 4, y); ctx.stroke(); }
+    rr(o.x, o.y, o.w, o.h, 3, c, shade(c, .4));
+    rr(o.x + 6, o.y + 6, o.w - 12, o.h - 12, 2, null, tint(c, .55), 2);
+    ctx.save(); ctx.translate(o.x + o.w / 2, o.y + o.h / 2); ctx.rotate(Math.PI / 4); ctx.fillStyle = tint(c, .35); const d = Math.min(o.w, o.h) * .28; ctx.fillRect(-d / 2, -d / 2, d, d); ctx.restore();
+  } else if (o.kind === "stairs") {
+    // treads across the slope, darker going down, with chevrons pointing downhill
+    const n = 6, along = o.dy !== 0, len = along ? o.h : o.w;
+    for (let i = 0; i < n; i++) {
+      const f = o.dx + o.dy > 0 ? i / n : 1 - (i + 1) / n, col = shade(tint(P.brick, .45), .05 + f * .3);
+      ctx.fillStyle = col;
+      if (along) ctx.fillRect(o.x, o.y + i * len / n, o.w, len / n + .5); else ctx.fillRect(o.x + i * len / n, o.y, len / n + .5, o.h);
+      ctx.fillStyle = "rgba(255,255,255,.35)";
+      if (along) ctx.fillRect(o.x, o.y + i * len / n, o.w, 2); else ctx.fillRect(o.x + i * len / n, o.y, 2, o.h);
+    }
+    ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 2.5; ctx.lineJoin = "round";
+    const cx = o.x + o.w / 2, cy = o.y + o.h / 2;
+    for (const k of [-1, 0, 1]) { const px = cx + o.dx * k * 22, py = cy + o.dy * k * 22; ctx.beginPath(); ctx.moveTo(px - o.dy * 9 - o.dx * 5, py - o.dx * 9 - o.dy * 5); ctx.lineTo(px + o.dx * 4, py + o.dy * 4); ctx.lineTo(px + o.dy * 9 - o.dx * 5, py + o.dx * 9 - o.dy * 5); ctx.stroke(); }
+  }
+}
+function drawThing(o) {
+  if (o.kind === "table" || o.kind === "chair") {
+    const wood = o.kind === "table" ? shade(tint(P.brick, .3), .1) : tint(P.brick, .35);
+    for (const [lx, ly] of legsOf(o)) { ctx.beginPath(); ctx.arc(lx, ly, o.kind === "table" ? 5 : 3.5, 0, 7); ctx.fillStyle = shade(wood, .45); ctx.fill(); }
+    // the top, seen through (the ball rolls under it)
+    ctx.globalAlpha = .38; rr(o.x, o.y, o.w, o.h, o.kind === "table" ? 6 : 8, wood); ctx.globalAlpha = 1;
+    rr(o.x, o.y, o.w, o.h, o.kind === "table" ? 6 : 8, null, shade(wood, .3), 2);
+    if (o.kind === "table") { ctx.globalAlpha = .5; ctx.beginPath(); ctx.arc(o.x + o.w / 2, o.y + o.h / 2, 9, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.globalAlpha = 1; }
+  } else if (o.kind === "cat") {
+    const im = pic(catSrc(TOWER.NAPPERS[o.pic % TOWER.NAPPERS.length]));
+    ctx.beginPath(); ctx.arc(o.x + 2, o.y + 3, o.r, 0, 7); ctx.fillStyle = "rgba(42,37,48,.16)"; ctx.fill();
+    if (ok(im)) { const s = 2 * o.r + 6; ctx.drawImage(im, o.x - s / 2, o.y - s / 2, s, s); }
+  } else if (o.kind === "ring") {
+    const im = pic(springSrc(`${RING_COLOURS[o.colour % RING_COLOURS.length]}-ring`)), s = 30;
+    let sq = 0;
+    if (anim) for (const [t, what] of anim.r.hits) if (what === "ring" && Math.abs(anim.r.path[Math.min(anim.r.path.length - 1, Math.round(t * 40))][0] - o.x) < 30) { const d = tNow() - t; if (d > 0 && d < .25) sq = Math.sin(d / .25 * Math.PI) * .18; }
+    if (ok(im)) ctx.drawImage(im, o.x - s * (1 + sq) / 2, o.y - s * (1 + sq) / 2, s * (1 + sq), s * (1 + sq));
+  } else if (o.kind === "bowl") {
+    ctx.beginPath(); ctx.arc(o.x + 1.5, o.y + 2.5, o.r + 4, 0, 7); ctx.fillStyle = "rgba(42,37,48,.18)"; ctx.fill();
+    ctx.beginPath(); ctx.arc(o.x, o.y, o.r + 4, 0, 7); ctx.fillStyle = tint(P.peri, .25); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = shade(P.peri, .35); ctx.stroke();
+    ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 7); ctx.fillStyle = tint(P.teal, .35); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(o.x - 3, o.y - 3, o.r * .5, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
+    ctx.beginPath(); ctx.arc(o.x + 2, o.y + 2, o.r * .7, Math.PI * .1, Math.PI * .5); ctx.stroke();
+  } else if (o.kind === "sofa") {
+    const c = SOFAS[o.colour % SOFAS.length], across = o.w > o.h;
+    rr(o.x + 3, o.y + 4, o.w, o.h, 10, "rgba(42,37,48,.18)");
+    rr(o.x, o.y, o.w, o.h, 10, shade(c, .15), shade(c, .45), 2);
+    // the back along one long side, arms at the ends, cushions between
+    const b = 11;
+    if (across) { rr(o.x + 2, o.y + 2, o.w - 4, b, 5, shade(c, .3)); for (let i = 0; i < 2; i++) rr(o.x + 11 + i * (o.w - 22) / 2, o.y + b + 3, (o.w - 22) / 2 - 2, o.h - b - 6, 5, c, shade(c, .3)); }
+    else { rr(o.x + 2, o.y + 2, b, o.h - 4, 5, shade(c, .3)); for (let i = 0; i < 2; i++) rr(o.x + b + 3, o.y + 11 + i * (o.h - 22) / 2, o.w - b - 6, (o.h - 22) / 2 - 2, 5, c, shade(c, .3)); }
+  }
+}
+function drawBasket() {
+  const k = game.hole.basket, done = game.done === "in";
+  ctx.beginPath(); ctx.arc(k.x + 2, k.y + 3, KR + 5, 0, 7); ctx.fillStyle = "rgba(42,37,48,.2)"; ctx.fill();
+  // a woven rim and a soft cushion inside
+  ctx.beginPath(); ctx.arc(k.x, k.y, KR + 5, 0, 7); ctx.fillStyle = tint(P.gold, .1); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = shade(P.gold, .45); ctx.stroke();
+  ctx.save(); ctx.strokeStyle = shade(P.gold, .3); ctx.lineWidth = 1.3;
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; ctx.beginPath(); ctx.arc(k.x, k.y, KR + 2.5, a, a + .14); ctx.stroke(); }
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(k.x, k.y, KR - 1, 0, 7); ctx.fillStyle = tint(P.lavender, .55); ctx.fill();
+  // Lady Nimbus, sitting in it waiting; curled up round the yarn once it's in
+  const im = pic(catSrc(done ? "c18-16" : "c19-46"));
+  if (ok(im)) { const h = done ? 40 : 46, w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, k.x - w / 2, done ? k.y - h / 2 : k.y - h + 6, w, h); }
+}
+function drawTee() {
+  const t = game.hole.tee;
+  ctx.beginPath(); ctx.arc(t.x, t.y, 13, 0, 7); ctx.fillStyle = tint(P.coral, .55); ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = shade(P.coral, .3); ctx.stroke();
+  // a paw print on the mat
+  ctx.fillStyle = tint(P.coral, .2);
+  ctx.beginPath(); ctx.ellipse(t.x, t.y + 3, 4.2, 3.4, 0, 0, 7); ctx.fill();
+  for (const [dx, dy] of [[-5, -2.5], [-1.8, -5.5], [1.8, -5.5], [5, -2.5]]) { ctx.beginPath(); ctx.arc(t.x + dx, t.y + dy, 1.7, 0, 7); ctx.fill(); }
+}
+// the yarn left behind as the ball unwinds: every shot's path, thin, in the ball's colour
+function drawStrand(upTo) {
+  const c = game.colour[1];
+  ctx.lineWidth = 1.4; ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = shade(c, .1); ctx.globalAlpha = .8;
+  const line = pts => { if (pts.length < 2) return; ctx.beginPath(); ctx.moveTo(...pts[0]); for (const q of pts) ctx.lineTo(...q); ctx.stroke(); };
+  for (const s of game.strands) line(s);
+  if (upTo) line(upTo);
+  ctx.globalAlpha = 1;
+}
+function drawBall(x, y, rot) {
+  const im = yarnPic(game.colour[1]);
+  ctx.beginPath(); ctx.ellipse(x + 1.5, y + 2.5, R, R * .8, 0, 0, 7); ctx.fillStyle = "rgba(42,37,48,.22)"; ctx.fill();
+  if (ok(im)) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(im, -R - .5, -R - .5, 2 * R + 1, 2 * R + 1); ctx.restore(); }
+}
+// The aim: dots along the ball's first run, up to where it would first stop or bounce, and a ring for how hard.
+function drawAim(a, p, colour, light = true) {
+  const r = roll(game.hole, game.x, game.y, a, p, true, true);
+  ctx.fillStyle = light ? "rgba(255,255,255,.95)" : colour; ctx.strokeStyle = light ? "rgba(42,37,48,.6)" : shade(colour, .5); ctx.lineWidth = .8;
+  let gone = 0, last = r.path[0];
+  for (const q of r.path) { gone += Math.hypot(q[0] - last[0], q[1] - last[1]); last = q; if (gone >= 9) { gone = 0; ctx.beginPath(); ctx.arc(q[0], q[1], 2.1, 0, 7); ctx.fill(); ctx.stroke(); } }
+  ctx.beginPath(); ctx.arc(game.x, game.y, R + 8, -Math.PI / 2, -Math.PI / 2 + p * 2 * Math.PI); ctx.lineWidth = 3.5; ctx.strokeStyle = colour; ctx.lineCap = "round"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(game.x, game.y, R + 8, 0, 7); ctx.lineWidth = 1; ctx.strokeStyle = "rgba(42,37,48,.35)"; ctx.stroke();
+}
+const tNow = () => anim ? (now - anim.t0) * 1.5 : 0;   // shots play at one and a half times real speed
+function draw() {
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.fillStyle = OUTSIDE; ctx.fillRect(0, 0, RW, RH);
+  if (!game || !game.hole) return;
+  drawFloor();
+  for (const o of game.hole.things) if (o.kind === "rug" || o.kind === "stairs") drawFlat(o);
+  drawTee(); drawBasket();
+  let bx = game.x, by = game.y, rot = 0, upTo = null;
+  if (anim) {
+    const path = anim.r.path, t = tNow(), i = Math.min(path.length - 1, Math.floor(t * 40));
+    [bx, by] = path[i]; upTo = path.slice(0, i + 1);
+    for (let j = 1; j <= i; j++) rot += Math.hypot(path[j][0] - path[j - 1][0], path[j][1] - path[j - 1][1]) / R;
+    // the sounds of the shot, as the ball gets to each moment
+    for (; anim.hi < anim.r.hits.length && anim.r.hits[anim.hi][0] <= t; anim.hi++) {
+      const [, what, v] = anim.r.hits[anim.hi], k = Math.min(1, v / 400);
+      if (what === "ring") G.sound.play("spring"); else if (what === "splash") G.sound.play("glassOver"); else if (what === "in") G.sound.play("springSet");
+      else G.sound.play(what === "wall" ? "golf.tock" : "golf.fur", {k});
+    }
+  }
+  drawStrand(upTo);
+  for (const o of game.hole.things) if (o.kind !== "rug" && o.kind !== "stairs" && o.kind !== "table" && o.kind !== "chair") drawThing(o);
+  const inBasket = game.done === "in" && !anim;
+  if (!inBasket) drawBall(bx, by, rot);
+  // tables and chairs are drawn over the ball: it rolls under them
+  for (const o of game.hole.things) if (o.kind === "table" || o.kind === "chair") drawThing(o);
+  drawWalls();
+  if (anim && tNow() > anim.r.path.length / 40 + .25) shotDone();
+  // hint, aim
+  const hm = hints.current();
+  if (hm && ready()) drawAim(hm.a, hm.full ? hm.p : .18, "#ECA818", false);
+  if (aim && ready()) drawAim(aim.a, aim.p, game.colour[1]);
+}
+function resize() {
+  const b = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (!b.width) return;
+  canvas.width = Math.round(b.width * dpr); canvas.height = Math.round(b.width * RH / RW * dpr); scale = canvas.width / RW;
+}
+new ResizeObserver(resize).observe(canvas);
+let last = performance.now();
+function loop(t) { now += Math.min(.05, (t - last) / 1000); last = t; draw(); requestAnimationFrame(loop); }
+// The hole in words, for VoiceOver.
+const where = (x, y) => `${y < RH / 3 ? "near the top" : y > RH * 2 / 3 ? "near the bottom" : "halfway down"}, ${x < RW / 3 ? "on the left" : x > RW * 2 / 3 ? "on the right" : "in the middle"}`;
+const NAMES = {table: "a table", chair: "a chair", cat: "a napping cat", ring: "a spring", bowl: "a water bowl", rug: "a rug", stairs: "stairs", sofa: "a sofa"};
+setInterval(() => {
+  if (!game || !game.hole) return;
+  const k = game.hole.basket, deg = aim ? Math.round(((90 + aim.a * 180 / Math.PI) % 360 + 360) % 360) : null;
+  G.describe(canvas, `A room seen from above. The ball of yarn is ${where(game.x, game.y)}; Lady Nimbus's basket is ${where(k.x, k.y)}, ${Math.round(Math.hypot(k.x - game.x, k.y - game.y) / C)} squares away as the crow flies. ` +
+    (game.hole.things.length ? `On the floor: ${G.listed(game.hole.things.map(o => `${NAMES[o.kind]} ${where(o.x + (o.w || 0) / 2, o.y + (o.h || 0) / 2)}`))}. ` : "") +
+    (aim ? `Aiming ${deg} degrees clockwise from straight up, at ${Math.round(aim.p * 100)}% power. ` : "") +
+    "Drag back from anywhere and let go to hit. Keys: left and right arrows aim, up and down set how hard, Space hits.");
+}, 500);
+
+/* ---------- aiming ---------- */
+// Drag back from anywhere on the board, like pulling a catapult: the ball goes the other way, harder the further you
+// pull (as far as about 40% of the board's width). Let go to hit; back near where you started, nothing happens.
+const PULL = 160;
+const roomXY = e => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * RW, (e.clientY - b.top) / b.height * RH]; };
+canvas.addEventListener("pointerdown", e => {
+  if (!ready()) return;
+  e.preventDefault(); canvas.focus({preventScroll: true});
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  press = {at: roomXY(e)};
+});
+canvas.addEventListener("pointermove", e => {
+  if (!press || !ready()) return;
+  const [x, y] = roomXY(e), dx = press.at[0] - x, dy = press.at[1] - y, d = Math.hypot(dx, dy);
+  aim = d < 6 ? null : {a: Math.atan2(dy, dx), p: Math.min(1, d / PULL)};
+});
+canvas.addEventListener("pointerup", () => {
+  if (!press) return;
+  press = null;
+  if (aim && ready()) shoot(aim.a, aim.p);
+  else if (ready()) G.note("Drag back from anywhere, then let go to hit.", 2500);
+});
+canvas.addEventListener("pointercancel", () => { press = null; aim = null; });
+// Keys: left and right turn the aim (with Shift, further), up and down set how hard, Space or Enter hits.
+canvas.addEventListener("keydown", e => {
+  if (!ready() || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key, start = () => aim || (aim = {a: Math.atan2(game.hole.basket.y - game.y, game.hole.basket.x - game.x), p: .4});
+  if (k === "ArrowLeft" || k === "ArrowRight") { start(); aim.a += (k === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 10 : 1) * Math.PI / 180; }
+  else if (k === "ArrowUp" || k === "ArrowDown") { start(); aim.p = Math.max(.03, Math.min(1, round(aim.p + (k === "ArrowUp" ? 1 : -1) * (e.shiftKey ? .1 : .02), 100))); }
+  else if (k === " " || k === "Enter") { if (aim) shoot(aim.a, aim.p); else start(); }
+  else if (k === "Escape") { aim = null; return; }
+  else return;
+  e.preventDefault();
+});
+
+/* ---------- hints ---------- */
+// From a search of shots from where the ball is (in the background): the one that goes in (firmly), or else the one
+// that ends nearest by the roll. First where to aim (gold dots a little way along); asked again, how hard (the dots
+// run as far as the ball would go before it first stops or bounces).
+let hintBusy = false;
+$("hintBtn").onclick = async () => {
+  if (!ready() || hintBusy || document.querySelector(".spot")) return;
+  const had = hints.current(), again = had && hints.level();
+  if (again && had.full) { G.note("That's the shot: pull back until the ring and the dots match.", 3000); return; }
+  if (again) { game.hinted = true; save(); return hints.show({...had, full: true}, "This hard: the gold dots run as far as it goes before its first bounce."); }
+  hintBusy = true; G.note("Thinking…", 0);
+  const g = game, key = `${g.i}.${g.strokes}`, shots = await bestShots(g.stored, g.x, g.y);
+  hintBusy = false; G.note("");
+  if (game !== g || `${g.i}.${g.strokes}` !== key || !ready()) return;
+  const s = shots[0]; if (!s) { G.note("No shot found from here. Try a gentle one toward the basket.", 3000); return; }
+  game.hinted = true; save();
+  hints.show({a: s.a, p: s.p, full: false}, s.far < 0 ? "Aim along the gold dots: it can go in from here." : "Aim along the gold dots. Asked again, Hint says how hard.");
+};
+
+/* ---------- buttons ---------- */
+for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(`${n}: ${COURSES[n].name}`, n));
+$("levelSel").onchange = e => newGame(+e.target.value);
+$("newBtn").onclick = () => newGame(game ? game.level : 1);
+// Restart: this hole again from the tee, with no shots; it costs the gold paw.
+function restart() {
+  if (!ready() && !(game && game.done === "up")) return;
+  if (game.strokes) game.restarted = true;
+  replay([]); aim = null; hints.clear(); hud(); save();
+}
+$("restartBtn").onclick = restart;
+$("linkBtn").onclick = () => { if (game) G.shareCard({name: "Yarn Golf", what: "round", won: game.over, puzzle: () => ({g: "yarngolf", N: game.level, s: game.seed})}); };
+$("bestBtn").onclick = () => G.showBests("Best times", game ? game.level : 1);
+function openShared(d) {
+  if (!(d.N >= 1 && d.N <= MAX_LEVEL) || !Number.isInteger(d.s)) throw new Error("the shared round doesn't fit the game");
+  return newGame(d.N, d.s);
+}
+
+/* ---------- how to play ---------- */
+// The walkthrough lights squares of the room's grid.
+const sq = (x, y) => [Math.max(0, Math.min(GW - 1, Math.floor(x / C))), Math.max(0, Math.min(GH - 1, Math.floor(y / C)))];
+const around = (x, y, r = 0) => { const out = []; const [a, b] = sq(x, y); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (a + i >= 0 && b + j >= 0 && a + i < GW && b + j < GH) out.push([a + i, b + j]); return out; };
+const roomMap = () => { const b = canvas.getBoundingClientRect(), s = b.width / RW; return {ox: b.left, oy: b.top, cw: C * s, ch: C * s}; };
+const turnBack = G.yourTurn(() => ({shots: game.shots, hinted: game.hinted, restarted: game.restarted, started: game.started, ms: game.ms}),
+  v => { replay(v.shots); Object.assign(game, {hinted: v.hinted, restarted: v.restarted, started: v.started, ms: v.ms}); anim = null; aim = null; hud(); save(); });
+function intro(again) {
+  if (!again && G.load(INTRO).seen) return;
+  if (!ready() || document.querySelector(".spot")) return;
+  const k = game.hole.basket, n0 = () => game.shots.length;
+  let before = 0;
+  const steps = [
+    {say: "Roll the yarn into Lady Nimbus's basket", lit: around(k.x, k.y)},
+    {say: "Drag back from the ball, then let go", lit: around(game.x, game.y, 1), ...turnBack.from, enter() { turnBack.from.enter(); before = n0(); },
+      try: {done: () => n0() > before, yes: "Further back hits harder"}},
+    {say: "It bounces off walls and things", lit: around(game.x, game.y, 1), ...turnBack.upTo},
+    {say: "Nine holes: fewest shots wins", els: [$("scores")]},
+    {say: "Par or better wins the gold paw", later: true, els: [$("scores")]},
+    {say: "Stuck? Hint shows a shot", els: [$("hintBtn")]}];
+  G.spotlight({grid: canvas, w: GW, h: GH, map: roomMap, steps, done: () => { const d = G.load(INTRO); G.save(INTRO, {...d, seen: true, met: again ? Object.keys(MEET) : d.met || []}); }});
+}
+function helpCard(tries = 0) {
+  if (game && (anim || game.loading) && !document.querySelector(".spot")) { if (tries < 40) setTimeout(() => helpCard(tries + 1), 250); return; }
+  intro(true);
+  if (!document.querySelector(".spot")) G.helpLater();
+}
+$("helpBtn").onclick = () => helpCard();
+// Each new thing on the floor is shown the first time it comes.
+const MEET = {table: "Roll under the table, round its legs", cat: "Napping cats: soft, hardly a bounce", stairs: "Stairs roll the yarn downhill",
+  rug: "A rug slows the yarn down", bowl: "Water bowl: a splash costs a shot", ring: "A spring bounces it off faster", sofa: "A sofa: soft, hardly a bounce"};
+function meet() {
+  const d = G.load(INTRO), met = d.met || [];
+  if (!d.seen || !ready() || document.querySelector(".spot")) return;
+  const o = game.hole.things.find(o => MEET[o.kind] && !met.includes(o.kind)); if (!o) return;
+  const [x1, y1, x2, y2] = boxOf(o), lit = [];
+  for (let y = Math.floor(y1 / C); y <= Math.floor((y2 - .01) / C); y++) for (let x = Math.floor(x1 / C); x <= Math.floor((x2 - .01) / C); x++) lit.push([x, y]);
+  G.spotlight({grid: canvas, w: GW, h: GH, map: roomMap, finish: false, steps: [{say: "New: " + MEET[o.kind].replace(/^./, c => c.toLowerCase()), lit}], done: () => { G.save(INTRO, {...G.load(INTRO), met: [...met, o.kind]}); setTimeout(meet, 400); }});
+}
+
+G.nav("yarngolf");
+G.setupTimer({name: "yarngolf", game: () => game, playing: g => !g.over, save, label: n => `${COURSES[n] ? COURSES[n].name : `Course ${n}`}`, noun: "course",
+  emptyText: "Finish a round and your times will show up here. They're kept on this device only."});
+const shareOpts = () => ({name: "Yarn Golf", inProgress: !!(game && !game.over && game.started), open: d => { try { openShared(d); } catch (e) { G.note("That share link didn't work.", 5000); } }});
+window.addEventListener("hashchange", () => { const d = G.readShare("yarngolf"); if (d) G.offerShare(d, shareOpts()); });
+requestAnimationFrame(loop);
+(() => {
+  const saved = G.load(STORE), shared = G.readShare("yarngolf");
+  if (shared) { try { openShared(shared).then(() => G.note("Here's the shared round. Good luck!", 6000)); G.track("Yarn Golf shared puzzle opened"); return; } catch (e) { G.note("That share link didn't work.", 5000); } }
+  const fresh = why => { newGame(saved.level || 1); if (why) setTimeout(() => G.note(why, 0), 600); };
+  if (saved.game) newGame(saved.game.level, saved.game.seed, {saved: saved.game}).catch(e => fresh(`Your saved round couldn't be reopened, so here's a new one. (${e.message})`));
+  else fresh();
+})();
+</script>
+<!-- Visit counts (GoatCounter: no cookies, nothing personal) -->
+<script data-goatcounter="https://rhymes-with-tree.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

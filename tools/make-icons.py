@@ -1292,10 +1292,32 @@ def kitten():
     out += "".join(text(at(k)[0] + s / 2, at(k)[1] + s / 2 + .8, n, 13 if n < 10 else 10.5, ink) for k, (n, _, ink) in enumerate(tiles))
     return frame(tint(PERI, .2), out)
 
+
+# Yarn Golf: a room round a corner seen from above (floorboards, the walls in spring blue), the strand of yarn left
+# behind as the ball banked off the far wall, the ball of yarn, and Lady Nimbus (white, blue eyes) in her basket.
+def yarngolf():
+    SB = "#4E577D"
+    out = f'<rect x="4" y="4" width="92" height="92" fill="{SB}"/>'
+    # the floor: up the right-hand side and across the top, as an L, in floorboards
+    out += f'<path d="M11 11H89V89H53V49H11Z" fill="{tint(YELLOW, .55)}"/>'
+    out += "".join(f'<path d="M{x1} {y}H89" stroke="{YELLOW}" stroke-opacity=".55" stroke-width="1"/>' for x1, y in [(11, 20), (11, 29), (11, 38), (53, 58), (53, 67), (53, 76)])
+    out += f'<path d="M11 11H89V89H53V49H11Z" fill="none" stroke="{tint(SB, .85)}" stroke-width="3" stroke-linejoin="round"/>'
+    # the strand: up from the tee, off the top wall, across toward the basket
+    out += f'<path d="M71 81L76 17L47 26" fill="none" stroke="{PLUM}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>'
+    # the basket with Lady Nimbus sitting in it
+    out += circle(27, 30, 12.5, tint(YELLOW, .1), 2.2) + f'<circle cx="27" cy="30" r="9" fill="{tint("#8D78AD", .55)}"/>'
+    out += catface(27, 29, 7, "#fff").replace(f'fill="{INK}"/>', f'fill="{TEAL}"/>')
+    # the tee mat, and the ball of yarn rolling in
+    out += f'<circle cx="71" cy="81" r="5.5" fill="{tint(ORANGE, .55)}" stroke="{INK}" stroke-width="1.4"/>'
+    out += yarnball(47, 26, 5.5, PLUM)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><clipPath id="yg-c"><rect x="4" y="4" width="92" height="92" rx="20"/></clipPath>'
+            f'<g clip-path="url(#yg-c)">{out}</g><rect x="4" y="4" width="92" height="92" rx="20" fill="none" stroke="{INK}" stroke-width="3"/></svg>\n')
+
+
 ICONS = {"catdoku": catdoku, "pounceup": pounceup, "yarn": yarn, "patches": patches, "sunbeams": sunbeams, "toybox": toybox, "pounce": pounce,
          "twirl": twirl, "toebeans": toebeans, "knockitoff": knockitoff, "hideseek": hideseek, "pawlette": pawlette,
          "tangle": tangle, "catwalk": catwalk, "tango": tango, "bubbles": bubbles,
-         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "warmspot": warmspot, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten}
+         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "warmspot": warmspot, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten, "yarngolf": yarngolf}
 
 if __name__ == "__main__":
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "icons")

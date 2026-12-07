@@ -17,7 +17,7 @@ is described in `README.md`, not here; git keeps the history.
 
 ### Betas: play them and say what's not there yet
 
-Six games are in beta (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
+Seven games are in beta (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
 Beta label and `noindex` line come out.
 
 - [ ] **Moving Day** (in beta again since 2026-11-24 while it's reworked; README "Moving Day", simulated players in
@@ -52,6 +52,11 @@ Beta label and `noindex` line come out.
   Then tune the levels from the owner's play and how many goes and hints each level takes (it can't be lost, so the
   simulated-player calibration doesn't fit). Unused so far: the arc pose on the spring sheet. The cut springs
   (`boing/springs/`) show a faint light edge in Dark Mode; if it shows, cut them again from `springs-grey.webp`.
+- [ ] **Yarn Golf** (in beta since 2026-12-07; README "Yarn Golf"): play a round on a phone and say what's not there yet.
+  Open questions from the preview: does dragging back from anywhere feel right, or from the ball? Is showing the yarn's
+  first roll (up to its first bounce) too much help? Is par and three before Lady Nimbus fetches it right? Are the
+  courses about right (a careless player is 2 under on the Cottage, 3 over on the Town house, 10 over on the Manor;
+  Manor's Rug, Springs and Whole house are the hardest)? Ideas offered: things that move (a cat flap, a rocking chair).
 - [ ] **L-M-N-O-Pom's Swap mode** (Swap-a-Pom, in beta from 2026-11-13 until it joined L-M-N-O-Pom on 2026-12-06): the owner (2026-11-22) found it wild: people take a while to find a
   swap, then the game finds lots of words at once and cascades. Rethink the pace (fewer chain reactions, or none, so
   the words are the player's own). Then tune the goals from the owner's play (the simulated players never swap without
@@ -129,7 +134,7 @@ Beta label and `noindex` line come out.
   - **Revealing is the point** (word, memory, luck and action games): Kitten Caboodle, Fish Bones (the letter a place wants, then the swap, as in
     Waffle), Knit Pick, Junk Drawer,
     Spelling String, Up a Tree, Catlas, Pawstcards, Cat Burglar, Copycat, Pounce on Three, Swap-a-Pom, Pick of the
-    Pile, Kit-Ten, Pawlinko, Boing!, Shelf Life, Pawlette, Mew Hue, Toe Beans, Tangle, Cat Mat, Under the Blanket.
+    Pile, Kit-Ten, Pawlinko, Boing!, Yarn Golf, Shelf Life, Pawlette, Mew Hue, Toe Beans, Tangle, Cat Mat, Under the Blanket.
 - [ ] **Catlas: Safari's AutoFill Contact bar** above the keyboard in Type answers: **check on an iPhone.** Since
   2026-12-05 the answer box is an editable line of text (`contenteditable`), not an input, which Safari doesn't fill
   in. Tried before (the bar still showed, 2026-11-02): `autocomplete="off"` on the box and form, a new placeholder and
