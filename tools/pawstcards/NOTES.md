@@ -59,7 +59,10 @@ The script's own choices were tried first and the owner found them "a little off
 - say something particular to the place, not a figure anyone could have;
 - read like something Pinecone might write home about.
 
-Order them hardest first, so the postcard that nearly gives it away comes last. A candidate may be cut down (drop a
+Order them hardest first, so the postcard that nearly gives it away comes last. Hard means a familiar thing that's
+less obviously this place (a famous person or event you might place in a neighbour), never an obscure one: a card
+about trade blocs, acronyms or treaties (the owner, 2026-12-07, of Argentina's OEI, CELAC and Mercosur card) is out
+wherever it would go. Fewer cards (even one or two in a kind) beat a dry one. A candidate may be cut down (drop a
 sentence, or an opening that points back), never added to: write it as `[id, text]`, and `make.py` checks that every
 word is from the candidate.
 
