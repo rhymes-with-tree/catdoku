@@ -54,7 +54,8 @@ The script's own choices were tried first and the owner found them "a little off
   could have;
 - read like something Pinecone might write home about.
 
-Order them hardest first, so the postcard that nearly gives it away comes last. A candidate may be cut down (drop a
+Order them hardest first, so the postcard that nearly gives it away comes last. (The game reads them the other way
+round, the most telling first, since 2026-12-07: hardest first was far too hard.) A candidate may be cut down (drop a
 sentence, or an opening that points back), never added to: write it as `[id, text]`, and `make.py` checks that every
 word is from the candidate.
 

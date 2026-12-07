@@ -58,7 +58,8 @@ Beta label and `noindex` line come out.
   making a word, which the rules now allow), and re-run the ladder calibration. On a phone: is the soft purr too loud
   or too quiet (`purring.base`), and should Moonpie tremble a little while it's on (offered)?
 - [ ] **Pawstcards** (in beta since 2026-11-11, 50 countries): see whether the easier start of 2026-12-01 (Pick, three
-  untimed warm-ups of the 20 most famous places, wrong names from other continents) is enough, or too much. The
+  untimed warm-ups of the 20 most famous places, wrong names from other continents) and every postcard reading most
+  telling first (2026-12-07, after "way, way, way too hard") are enough, or too much. The
   owner's calls still open:
   - words left showing: England, Scotland, Wales, English, Welsh and Scottish (United Kingdom); "Kim" (North Korea, 15
     times); Soviet and Siberia (Russia); Africa, Afrikaans and the Cape (South Africa); Iberian and Castile (Spain);
