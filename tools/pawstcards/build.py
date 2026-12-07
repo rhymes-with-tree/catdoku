@@ -274,13 +274,21 @@ DANGLING = re.compile(r"^(It|Its|It's|This|These|That|Those|They|Them|Their|He|S
                       r"Such|Both|Another|Meanwhile|Instead|Despite this|Nevertheless|Nonetheless|Subsequently|Consequently|"
                       r"Likewise|Still|Yet|Then|Here|There|Afterwards|Following this|After this|By then|In turn|"
                       r"In contrast|On the other hand|Conversely|Even so|Otherwise|Besides|Other|Some of|Many of|Most of|"
-                      r"One of|Each|Among them|Of these|Of them|The same|The two|The three|The country|The nation|"
-                      r"The state|The island|The city|The capital|The region|The area|The government)\b")
+                      r"One of|Each|Among them|Of these|Of them|The same|The two|The three|"
+                      r"The state|The city|The capital|The region|The area|The government)\b(?! (is|was) not until)")
+# "The country", "The nation" and "The island" (left out above, 2026-12-07) are the place itself, where Pinecone is:
+# a postcard may start with them ("The country has the highest consumption of red meat in the world, … asado").
 def points_back(first, prev):
     """Does the postcard's first sentence lean on the one before it ("these months", "The company" just named)?"""
-    if re.search(r"\b(these|those|this|that|such|the latter|the former|the above|the following|aforementioned|the same|"
-                 r"the rest|the remainder|the others?|the second|the third|the next|the previous|the new|both)\b(?! is| was| has| had)", first, re.I) \
+    # "that" only as "at that time", not "a dough that is"; "such" not in "such as"; "both" not in "both X and Y"
+    # (2026-12-07: these took tango, kimchi's neighbours, Samsung and jazz out of the running)
+    if re.search(r"\b(these|those|this|such(?! as\b)|the latter|the former|the above|the following|aforementioned|the same|"
+                 r"the rest|the remainder|the others?|the second|the third|the next|the previous|the new)\b(?! is| was| has| had)", first, re.I) \
             and not re.match(r"(this|that) (is|was)\b", first, re.I):
+        return True
+    if re.search(r"\b(in|at|of|by|from|on|for|to|with|after|before|during|since|until|like) that\b", first, re.I) or re.match(r"That\b", first):
+        return True
+    if re.search(r"\bboth\b", first, re.I) and not re.search(r"\bboth\b.*\band\b", first, re.I):
         return True
     if re.match(r"(Most|Many|Some|Few|Several|All|None|A few|Others) (are|were|have|had|of)\b", first): return True
     m = re.match(r"The ([a-z]+)\b", first)
@@ -338,7 +346,7 @@ def postcards(paragraphs, terms, stems, per_cat=5):
                 win = sents[i:i + n]
                 if len(win) < n: break
                 text = " ".join(win)
-                if not ((70 if n == 1 else 130) <= len(text) <= 340): continue
+                if not ((70 if n == 1 else 130) <= len(text) <= (400 if n == 1 else 340)): continue
                 if n == 3 and len(" ".join(win[:2])) >= 150: continue   # two were long enough
                 if any(len(re.findall(r"[\w'’-]+", x)) < 6 for x in win): continue
                 if DANGLING.match(win[0]) or bad_text(text) or points_back(win[0], sents[i - 1] if i else ""): continue
