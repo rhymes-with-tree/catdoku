@@ -9,7 +9,15 @@ page loads as a trip is dealt. The places a guess can name are the site's places
 """
 import json, os, re
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
-KINDS = ["history", "geography", "politics", "economy", "people", "culture", "cats"]
+KINDS = ["history", "geography", "politics", "people", "culture", "cats"]
+
+
+def merge(a, b):
+    """Two kinds' postcards as one, each hardest first: taken in turn from the end, so the most telling of both come last."""
+    out = []
+    for i in range(1, max(len(a), len(b)) + 1):
+        out = ([a[-i]] if i <= len(a) else []) + ([b[-i]] if i <= len(b) else []) + out
+    return out
 
 
 def chosen(byid, entries, where):
@@ -61,6 +69,8 @@ if __name__ == "__main__":
             cand = json.load(open(f"cand/{code}.json"))
             cards = {k: chosen({i: t for i, _, t in cand[k]}, ids, (code, k)) for k, ids in kinds.items()}
             cards["cats"] = chosen(dict(map(tuple, catc[code])), CATS.get(code, []), (code, "cats"))
+            # Politics and Economy are one stamp in the game (2026-12-07): picked apart, from their own sections
+            cards["politics"] = merge(cards["politics"], cards.pop("economy", []))
         more = []
         for e in CATS.get(code, []):
             art = SRC[code][int((e if isinstance(e, str) else e[0]).split(".")[0])].lstrip("*")

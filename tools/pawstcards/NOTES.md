@@ -31,6 +31,8 @@ paragraph.sentence.count in the article as fetched, so an article that has chang
 ## What the script does (build.py)
 
 - **Sections to kinds:** History, Geography, Politics, Economy, People and Culture, by the section's heading
+  (Politics and Economy are picked apart but share one stamp in the game, Politics & Economy: `make.py` puts them
+  together, in turn from the most telling)
   (a subsection's own heading first). The lead, Etymology and the reference sections are left out.
 - **Covering the name:** the place's names (Catlas's other names too), its people (the infobox's demonym), its
   capital, and anything in `EXTRA`, each with whatever letters follow ("Kenya" covers Kenyan and Kenyatta; "Mongol"
