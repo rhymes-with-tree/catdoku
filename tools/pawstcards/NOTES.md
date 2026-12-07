@@ -12,7 +12,7 @@ Run these from `tools/pawstcards/`. `raw/`, `rawcats/` and `cand/` are working f
 2. `python3 fetch.py` fetches the articles. It needs `en.wikipedia.org` allowed. Only raw wikitext comes through from
    a cloud session (Wikipedia's APIs answer 429 there, as Wiktionary's do), so `build.py` turns wikitext into plain
    text itself, with `mwparserfromhell` (`pip install mwparserfromhell`).
-3. `python3 cands.py` writes the candidates: `cand/CODE.txt` for each new place (the 12 best of each kind) and
+3. `python3 cands.py` writes the candidates: `cand/CODE.txt` for each new place (the 24 best of each kind) and
    `cand/catcards.txt` (Cats, for every place).
 4. Read them and choose, by hand: add the place to `picks.py` and `catpicks.py`. This is the step that makes the
    postcards good; see below.
@@ -49,9 +49,12 @@ paragraph.sentence.count in the article as fetched, so an article that has chang
 
 The script's own choices were tried first and the owner found them "a little off". From each kind's candidates, keep
 3 or 4 that:
+- name something an ordinary player has heard of: a famous landmark, food or drink, festival, sport or team, film,
+  writer, singer or brand, a well-known event or leader, an animal the place is known for (the owner, 2026-12-07:
+  "my priority is that the clues are less obscure"). A card that only makes sense to a geography or history buff
+  (dynasties, treaties, minor politicians, how parliament works, figures and percentages) is out, however true;
 - make sense with nothing before them;
-- say something particular to the place (a landmark, a food, an event, a custom, a record), not a figure anyone
-  could have;
+- say something particular to the place, not a figure anyone could have;
 - read like something Pinecone might write home about.
 
 Order them hardest first, so the postcard that nearly gives it away comes last. (The game reads them the other way

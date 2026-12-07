@@ -8,7 +8,7 @@ import json, os, re, sys
 import build
 from places import PLACES
 from catsrc import SRC
-build.CANDIDATES = 12
+build.CANDIDATES = 24
 os.makedirs("cand", exist_ok=True)
 only = sys.argv[1:]
 
