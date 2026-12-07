@@ -434,6 +434,16 @@ EXTRA = {
     "FIN": {"names": ["Suomi", "Suomen"], "capital": ["Helsingfors"]},
     # "Polish" and "Pole" with their capitals only (not "polish" or "the North Pole"... which has one: mind it)
     "POL": {"names": ["Polska", "Polonia"], "case": ["Polish", "Pole"], "capital": ["Warszawa"]},
+    "SWE": {"names": ["Sverige", "Swede"], "demonyms": ["Swedish"], "capital": ["Stockholm"]},
+    # Northern Ireland goes under too ("Northern [[Ireland]]"): it isn't the answer, but it would give it away
+    "IRL": {"names": ["Ireland", "Éire", "Eire", "hÉireann", "Hibernia"], "demonyms": ["Irish"], "capital": ["Dublin"]},
+    "KOR": {"names": ["Korea", "Hanguk", "Daehan"], "words": ["ROK", "ROKA", "ROKN", "ROKAF", "ROKMC"], "capital": ["Seoul"], "show": ["south"]},
+    "NLD": {"names": ["Holland", "Nederland", "Dutch"], "capital": ["Amsterdam"]},
+    # Mesopotamia is left showing (the owner's call, as Prussia is for Germany)
+    "IRQ": {"names": ["Iraq"], "capital": ["Baghdad"]},
+    "MMR": {"names": ["Burma", "Burmese", "Burmilla", "Myanma", "Birman", "Bamar"], "capital": ["Naypyidaw", "Nay Pyi Taw", "Yangon", "Rangoon"]},
+    "MYS": {"names": ["Malay"], "capital": ["Kuala Lumpur"]},
+    "LKA": {"names": ["Lanka", "Ceylon", "Sinhal"], "capital": ["Colombo", "Sri Jayawardenepura Kotte"]},
 }
 AKA = {"VNM": ["Viet Nam"], "NZL": ["Aotearoa"], "USA": ["United States of America", "America"], "RUS": ["Russian Federation"],
        "GBR": ["Great Britain", "Britain"]}

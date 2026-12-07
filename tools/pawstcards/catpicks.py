@@ -42,4 +42,12 @@ CATS = {
  "PRK": [["2.9.0.1", "Kkachi horangi, paintings depicting magpies and tigers, was a prominent motif in the minhwa folk art of the [[Joseon]] period."], "1.14.1.2", "0.43.0.2", "0.23.0.1"],
  "FIN": ["1.6.0.2", ["0.8.4.2", "In 2009 the [[Finnish]] Ministry of Agriculture and Forestry gave a permit for hunting of 340 lynx individuals."], "2.10.4.1"],
  "POL": ["2.1.0.1", "2.2.0.2", "3.0.0.1"],
+ "SWE": ["0.9.0.2", "0.5.1.2", "1.8.0.2", "0.0.0.1"],
+ "IRL": ["0.23.0.1", "0.16.2.2", "0.40.0.1", "0.13.5.1"],
+ "KOR": ["2.2.2.2", "2.8.0.1", "3.58.4.1", ["2.14.6.2", "The Siberian tiger is the national animal of [[South Korea]]."]],
+ "NLD": ["0.3.0.1", "1.16.1.1", "0.0.0.2"],
+ "IRQ": ["0.12.1.2", ["4.21.3.2", "The last known lion in [[Iraq]] was killed on the lower Tigris in 1918."], "4.48.0.2", "2.0.0.2"],
+ "MMR": ["4.5.0.1", "0.1.0.1", "2.0.0.2", "0.0.0.1"],
+ "MYS": ["3.10.0.1", ["2.1.0.2", "In the [[Malay]] language, the tiger is called harimau, also abbreviated to rimau."], "0.3.2.2", "0.0.0.2"],
+ "LKA": ["0.0.0.2", "1.5.0.1", ["1.6.0.2", "In Yala National Park, the [[Sri Lankan]] leopard as in other locations, is a solitary hunter, with the exception of females with young."], "1.0.0.2"],
 }

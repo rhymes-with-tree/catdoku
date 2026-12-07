@@ -45,5 +45,13 @@ const POST = {
 "GRC": {"title": "Greece", "more": ["Nemean lion", "History of lions in Europe", "Aegean cat", "Lion Gate"], "region": "Southern Europe", "iso": "GR"},
 "PRK": {"title": "North Korea", "more": ["Tiger in Korean culture", "Amur leopard", "Siberian tiger"], "region": "East Asia", "iso": "KP"},
 "FIN": {"title": "Finland", "more": ["Fauna of Finland", "Eurasian lynx", "Lynx"], "region": "Northern Europe", "iso": "FI"},
-"POL": {"title": "Poland", "more": ["Gacek", "The Adventures of Filemon the Cat"], "region": "Central Europe", "iso": "PL"}
+"POL": {"title": "Poland", "more": ["Gacek", "The Adventures of Filemon the Cat"], "region": "Central Europe", "iso": "PL"},
+"SWE": {"title": "Sweden", "more": ["Pelle Svanslös", "Eurasian lynx"], "region": "Northern Europe", "iso": "SE"},
+"IRL": {"title": "Republic of Ireland", "more": ["Kilkenny cats"], "region": "Northwestern Europe", "iso": "IE"},
+"KOR": {"title": "South Korea", "more": ["Tiger in Korean culture", "Siberian tiger"], "region": "East Asia", "iso": "KR"},
+"NLD": {"title": "Netherlands", "more": ["KattenKabinet", "European wildcat"], "region": "Western Europe", "iso": "NL"},
+"IRQ": {"title": "Iraq", "more": ["Persian leopard", "Asiatic lion", "Lion of Babylon (statue)"], "region": "Western Asia", "iso": "IQ"},
+"MMR": {"title": "Myanmar", "more": ["Indochinese tiger", "Burmese cat", "Birman"], "region": "Southeast Asia", "iso": "MM"},
+"MYS": {"title": "Malaysia", "more": ["Flat-headed cat", "Malayan tiger", "Kuching Cat Museum"], "region": "Southeast Asia", "iso": "MY"},
+"LKA": {"title": "Sri Lanka", "more": ["Rusty-spotted cat", "Sri Lankan leopard"], "region": "South Asia", "iso": "LK"}
 };

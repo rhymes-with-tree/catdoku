@@ -20,4 +20,8 @@ PLACES = {
     "DEU": ("Germany", "Germany", "Central Europe"), "GBR": ("United Kingdom", "United Kingdom", "Northwestern Europe"),
     "GRC": ("Greece", "Greece", "Southern Europe"), "PRK": ("North Korea", "North Korea", "East Asia"),
     "FIN": ("Finland", "Finland", "Northern Europe"), "POL": ("Poland", "Poland", "Central Europe"),
+    "SWE": ("Sweden", "Sweden", "Northern Europe"), "IRL": ("Ireland", "Republic of Ireland", "Northwestern Europe"),
+    "KOR": ("South Korea", "South Korea", "East Asia"), "NLD": ("Netherlands", "Netherlands", "Western Europe"),
+    "IRQ": ("Iraq", "Iraq", "Western Asia"), "MMR": ("Myanmar", "Myanmar", "Southeast Asia"),
+    "MYS": ("Malaysia", "Malaysia", "Southeast Asia"), "LKA": ("Sri Lanka", "Sri Lanka", "South Asia"),
 }
