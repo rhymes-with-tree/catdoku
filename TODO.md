@@ -65,7 +65,7 @@ Beta label and `noindex` line come out.
     times); Soviet and Siberia (Russia); Africa, Afrikaans and the Cape (South Africa); Iberian and Castile (Spain);
     Rus' (Ukraine); Mecca and Arab (Saudi Arabia); de Gaulle (France); Java (Indonesia); Almaty (Kazakhstan); Prussia
     and Reichstag (Germany); Macedonia (Greece); Mesopotamia, Babylon and Saddam (Iraq); Kilkenny (Ireland's Cats,
-    every one); Tamil and the party initials SLFP (Sri Lanka); Seoul (North Korea's tiger Cats card, `1.14.1.2`).
+    every one); Tamil and the party initials SLFP (Sri Lanka).
     Covered on purpose, to undo if you'd rather: Northern Ireland's "Ireland", Bamar and Birman (Myanmar), Sinhala
     and Sinhalese (Sri Lanka). Covering one is a line in `EXTRA` in `tools/pawstcards/build.py`, then
     `cands.py` and `make.py`;
