@@ -391,6 +391,7 @@ function place(k, x, y) {
   begin();
   for (const [cx, cy, t] of cells) g.board[cy * COLS + cx] = t;
   g.hand[k] = null; g.pick = -1; G.sound.play("pom.land");
+  if (drag && drag.k === k) drag = null;   // a second finger put in the piece being dragged (it emptied the board, 2026-12-06)
   const words = findWords(g.board, DICT);
   if (words.length) {
     const hit = new Set(); let pts = 0;
@@ -421,11 +422,11 @@ const mid = cells => { const xs = cells.map(c => c % COLS), ys = cells.map(c => 
 /* ---------- drawing ---------- */
 let last = performance.now();
 function frame(now) {
+  requestAnimationFrame(frame);   // first, so a slip in one frame can't stop the tray drawing
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   for (const f of fx) { f.t += dt; if (f.pom && f.t > f.wait) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 900 * dt; f.pom.spin = (f.pom.spin || 0) + f.w * dt; } }
   fx = fx.filter(f => f.t < f.T + (f.wait || 0));
   paint(); paintHand();
-  requestAnimationFrame(frame);
 }
 function fitCanvas(c, w) {
   const r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), cw = Math.round(r.width * dpr), ch = Math.round(r.height * dpr);
@@ -435,7 +436,7 @@ function fitCanvas(c, w) {
 // Where the piece being dragged (or picked, for the keys) would go, and whether it fits there.
 function ghost() {
   const g = game;
-  if (drag && drag.at) { const h = g.hand[drag.k]; return {h, cells: cellsOf(h.p, ...drag.at, h.r)}; }
+  if (drag && drag.at && g.hand[drag.k]) { const h = g.hand[drag.k]; return {h, cells: cellsOf(h.p, ...drag.at, h.r)}; }
   if (g.pick >= 0 && g.hand[g.pick] && g.keys) { const h = g.hand[g.pick]; return {h, cells: cellsOf(h.p, ...g.at, h.r)}; }
   return null;
 }
@@ -516,6 +517,7 @@ hcv.addEventListener("pointermove", e => {
   if (!drag || e.pointerId !== drag.id) return;
   if (!drag.at && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 12) return;
   const [fx, fy] = trayAt(e, drag.lift), h = game.hand[drag.k];
+  if (!h) { drag = null; return; }
   drag.at = fy > -1.5 && fy < ROWS + .5 && fx > -1 && fx < COLS + 1 ? spotFor(h, fx, fy) : [-9, -9];
 });
 hcv.addEventListener("pointerup", e => {
@@ -527,7 +529,7 @@ hcv.addEventListener("pointerup", e => {
 hcv.addEventListener("pointercancel", () => { drag = null; });
 // with a piece picked, a tap in the tray puts it in there (its middle on the square tapped)
 cv.addEventListener("pointerdown", e => {
-  if (!playing() || game.pick < 0) return;
+  if (!playing() || game.pick < 0 || !game.hand[game.pick] || drag) return;
   const [fx, fy] = trayAt(e, 0), at = spotFor(game.hand[game.pick], fx, fy);
   if (!place(game.pick, ...at)) G.note("It doesn't fit there.", 1500);
 });
