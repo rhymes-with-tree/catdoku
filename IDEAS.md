@@ -55,8 +55,6 @@ row, and the games needing new physics or new data come last. Take a game out of
 | 4 | Special Delivery | Curious Cat | The rules for the gifts, routes and dog still need working out |
 | 5 | Scent Trail | Cat Spells | Needs a thesaurus built first (Wiktionary's synonyms or WordNet) |
 
-Around games 9 to 11, Curious Cat reaches 13 or 14 games: the time to decide on the colour shelf (see `TODO.md`).
-
 ## Every idea
 
 | Puzzle | Shelf | How it plays | Clues? | From | Status | Notes |
