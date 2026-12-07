@@ -707,7 +707,7 @@ Hint searches for the best shot from where the yarn is (in the background): firs
 
 ## Ideas
 
-[IDEAS.md](IDEAS.md) lists every puzzle considered for the site, built or not, with how it plays and whether it's built (Built, Idea or No).
+[IDEAS.md](IDEAS.md) lists every puzzle considered for the site, built or not, with how it plays and whether it's built (Built, Idea or No). The ideas still open, with the owner's shortlist, are listed in [TODO.md](TODO.md) ("New games").
 
 ## License
 
