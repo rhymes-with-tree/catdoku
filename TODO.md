@@ -66,14 +66,6 @@ Beta label and `noindex` line come out.
   untimed warm-ups of the 20 most famous places, wrong names from other continents) and the postcards picked again for
   things people have heard of (2026-12-07, after "way, way, way too hard") are enough, or too much. The
   owner's calls still open:
-  - words left showing: England, Scotland, Wales, English, Welsh and Scottish (United Kingdom); "Kim" (North Korea, 15
-    times); Soviet and Siberia (Russia); Africa, Afrikaans and the Cape (South Africa); Iberian and Castile (Spain);
-    Rus' (Ukraine); Mecca and Arab (Saudi Arabia); de Gaulle (France); Java (Indonesia); Almaty (Kazakhstan); Prussia
-    and Reichstag (Germany); Macedonia (Greece); Mesopotamia, Babylon and Saddam (Iraq); Kilkenny (Ireland's Cats,
-    every one); Tamil and the party initials SLFP (Sri Lanka).
-    Covered on purpose, to undo if you'd rather: Northern Ireland's "Ireland", Bamar and Birman (Myanmar), Sinhala
-    and Sinhalese (Sri Lanka). Covering one is a line in `EXTRA` in `tools/pawstcards/build.py`, then
-    `cands.py` and `make.py`;
   - 5 postcards a place, 20 a trip for the gold paw, and whether the first hint shows the region on the postmark.
   Its build work is under "Ready to build".
 

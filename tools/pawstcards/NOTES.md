@@ -41,6 +41,9 @@ paragraph.sentence.count in the article as fetched, so an article that has chang
   has "Rus" as a whole word only (a stem would cover "rush"), and France has "Gaul" that way (not "de Gaulle").
   Poland's "Polish" and "Pole" and Britain's "Brit" are covered with their capital letters only (`case`).
   England, Scotland and Wales are left showing in the United Kingdom's postcards: they're in it, not it.
+  Only the place's own names, its people's and its capital are covered (the owner, 2026-12-07). Other names stay
+  showing, even ones that give it away (Babylon, the Eiffel Tower, Machu Picchu): a card with one is among the
+  easiest, so it goes last in its kind.
   `words` in `EXTRA` are whole words, capitals as written ("US", "U.S."). A name that starts with an ordinary word
   ("South Africa", "United States") would drop every passage with "south" in it: `show` lets that word through.
 - **What's dropped:** a first sentence that leans on one that isn't there ("These…", "However…", "The company…" just
@@ -75,4 +78,5 @@ there (Madagascar's forest cats came with settlers from Arabia). Breed names are
 `catpicks.py` start with the article's place in its list, so do that before picking.
 
 The owner compared picks made on two models (the first 12 places on Opus, the next 10 on Fable) and preferred Fable's.
-The batches since are picked on Fable.
+The batches since are picked on Fable. The famous-name cards added on 2026-12-07 (the Eiffel Tower, tango, Samsung)
+were picked on Opus, with the owner's go, while Fable's limit was used up.
