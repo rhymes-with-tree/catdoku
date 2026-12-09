@@ -80,3 +80,6 @@ there (Madagascar's forest cats came with settlers from Arabia). Breed names are
 The owner compared picks made on two models (the first 12 places on Opus, the next 10 on Fable) and preferred Fable's.
 The batches since are picked on Fable. The famous-name cards added on 2026-12-07 (the Eiffel Tower, tango, Samsung)
 were picked on Opus, with the owner's go, while Fable's limit was used up.
+The ten from Catlas's Medium list added on 2026-12-08 (Switzerland, Austria, Denmark, Belgium, Croatia, Jamaica,
+Colombia, the Philippines, Nepal and Nigeria) were picked on Opus too, for the owner to review, as Fable is out until
+2027-01-01. Croatia, Jamaica and Nigeria have no Cats postcards yet: their wild-cat articles gave none worth having.
