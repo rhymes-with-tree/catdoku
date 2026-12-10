@@ -10,7 +10,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-07.1"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-10.1"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,6 +29,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../games.css?v=2026-12-07.1">
 <style>
+/* a hint's dashed squares: what rules toys out, beside the gold box it settles */
+.hintsq.also{fill:rgba(236,168,24,.12);stroke-dasharray:10 8;animation:none}
 /* Sudoku with toys: every row, column and box holds one of each toy. The Numbers switch shows 1 to N instead. */
 .gridwrap{background:var(--panel);border:3px solid var(--ink);border-radius:10px;overflow:hidden;
   user-select:none;-webkit-user-select:none;touch-action:manipulation}
@@ -447,8 +449,10 @@ function draw() {
   if (missMark >= 0) { const [r, c] = rc(missMark); out += `<rect class="hintsq bad" x="${c * 100 + 5}" y="${r * 100 + 5}" width="90" height="90" rx="10"/>`; }
   const hintMark = hints.current();
   if (hintMark) {
-    const [r, c] = rc(hintMark.i);
-    out += `<rect class="hintsq${hintMark.bad ? " bad" : ""}" x="${c * 100 + 5}" y="${r * 100 + 5}" width="90" height="90" rx="10"/>`;
+    const box = (k, cls) => { const [r, c] = rc(k); return `<rect class="hintsq${cls}" x="${c * 100 + 5}" y="${r * 100 + 5}" width="90" height="90" rx="10"/>`; };
+    for (const k of hintMark.cells || []) out += box(k, "");
+    for (const k of hintMark.also || []) out += box(k, " also");
+    if (hintMark.i >= 0) out += box(hintMark.i, hintMark.bad ? " bad" : "");
   }
   svg.innerHTML = out;
   svg.classList.toggle("won", !!game.won && running);
@@ -662,8 +666,9 @@ $("restartBtn").onclick = () => {
 };
 
 // Hint: first a toy that's wrong, in red. Otherwise a gold box round a square the board already settles: one
-// with only one toy left that fits, or where a toy has its only place left in a row, column or box. If none,
-// the empty square with the fewest toys left. The first time, the message says why the square is settled; asked
+// with only one toy left that fits, or where a toy has its only place left in a row, column or box. If none, a
+// step that rules toys out and settles a square (pairStep), and only failing that the empty square with the
+// fewest toys left. The first time, the message says why the square is settled; asked
 // again, which toy goes there. The player puts it out.
 // A hint keeps you on the same level and costs the gold paw, as Restart does; Undo and Return to Bookmark are free.
 function hint() {
@@ -690,7 +695,17 @@ function hint() {
         const at = U[u].filter(p => open(p) >> v & 1);
         if (at.length === 1) { i = at[0]; say = `${the(v)} has only one place left in this ${KIND[u % 3]}: the gold box.`; say0 = `One ${what} has only one place left in this ${KIND[u % 3]}: the gold box. Which one?`; }
       }
+      // Nothing settled outright (2026-12-10, so Hint explains a step before it falls back on the answer): one step
+      // that rules toys out and leaves a square settled. The first time, the squares that rule them out glow and
+      // the line asks what that rules out; asked again, the settled square in gold (those squares dashed) and why.
       if (i === undefined) {
+        const st = pairStep(U, open, ones, KIND);
+        if (st) {
+          game.hinted = true; game.started = true; armed = null;
+          if (!hints.level()) { sel = -1; save(); hints.show({i: -1, cells: st.cells}, st.ask); }
+          else { sel = st.i; save(); hints.show({i: st.i, also: st.cells}, `${st.why} That leaves ${st.then}`); }
+          return;
+        }
         empty.sort((a, b) => ones(open(a)) - ones(open(b)) || a - b);
         i = empty[0]; say = `${the(game.sol[i])} goes in the gold box.`; say0 = `The gold box has the fewest ${what}s left that fit.`;
       }
@@ -698,6 +713,71 @@ function hint() {
   }
   game.hinted = true; game.started = true; sel = i; armed = null; save();
   hints.show({i, bad}, say0 && !hints.level() ? say0 : say);
+}
+// One step of Toydoku's second tier (see reason) that leaves a square settled, or null: a toy whose places left in
+// a box all lie in one row or column (or in a row or column, all in one box) can't go in the rest of that other
+// one; two squares with the same two toys left keep those toys out of the rest of their row, column or box; two
+// toys with the same two places left in a row, column or box keep everything else out of those squares. Toys are
+// worked out from the toys out, not the player's notes. Returns {cells (the squares that rule toys out), i (the
+// square it settles), ask, why, then}.
+function pairStep(U, open, ones, KIND) {
+  const N = game.N, g = game.grid, dom = g.map((v, k) => open(k));
+  const nm = v => settings.numbers ? `the ${v}` : `the ${toyName(v)}`, Nm = v => nm(v)[0].toUpperCase() + nm(v).slice(1);
+  const two = m => { const vs = []; for (let v = 1; v <= N; v++) if (m >> v & 1) vs.push(v); return vs; };
+  const what = settings.numbers ? "number" : "toy";
+  // a square settled once dom is cut to d: one toy left in it, or a toy with one place left in a row, column or box
+  const settled = d => {
+    for (let k = 0; k < N * N; k++) if (!g[k] && ones(d[k]) === 1 && ones(dom[k]) > 1) return {i: k, then: `only ${nm(game.sol[k])} for the gold box.`};
+    for (let u = 0; u < U.length; u++) for (let v = 1; v <= N; v++) {
+      if (U[u].some(p => g[p] === v)) continue;
+      const at = U[u].filter(p => d[p] >> v & 1);
+      if (at.length === 1 && U[u].filter(p => dom[p] >> v & 1).length > 1) return {i: at[0], then: `${nm(v)} only one place in its ${KIND[u % 3]}: the gold box.`};
+    }
+    return null;
+  };
+  const tryCut = (cut, cells, ask, why) => {
+    const d = dom.slice(); let any = false;
+    for (const [p, m] of cut) if (d[p] & m) { d[p] &= ~m; any = true; }
+    if (!any) return null;
+    const s = settled(d);
+    return s && {cells, i: s.i, ask, why, then: s.then};
+  };
+  for (let u = 0; u < U.length; u++) {
+    const kind = KIND[u % 3];
+    // a toy's places in this one all lie in another
+    for (let v = 1; v <= N; v++) {
+      if (U[u].some(p => g[p] === v)) continue;
+      const at = U[u].filter(p => dom[p] >> v & 1);
+      if (at.length < 2) continue;
+      for (let w = 0; w < U.length; w++) {
+        if (w === u || (KIND[w % 3] === "box") === (kind === "box") || !at.every(p => U[w].includes(p))) continue;
+        const k2 = KIND[w % 3], st = tryCut(U[w].filter(p => !U[u].includes(p)).map(p => [p, 1 << v]), at,
+          `In this ${kind}, ${nm(v)} can only go in the glowing squares, all in one ${k2}. What does that rule out?`,
+          `${Nm(v)}'s places in its ${kind} (marked) are all in one ${k2}, so ${nm(v)} can't go anywhere else in that ${k2}.`);
+        if (st) return st;
+      }
+    }
+    // two squares with the same two toys left
+    const open2 = U[u].filter(p => !g[p] && ones(dom[p]) === 2);
+    for (let a = 0; a < open2.length; a++) for (let b = a + 1; b < open2.length; b++) {
+      const m = dom[open2[a]]; if (dom[open2[b]] !== m) continue;
+      const [x, y] = two(m), st = tryCut(U[u].filter(p => p !== open2[a] && p !== open2[b]).map(p => [p, m]), [open2[a], open2[b]],
+        `Only ${nm(x)} and ${nm(y)} fit in the two glowing squares. What does that rule out in their ${kind}?`,
+        `The two marked squares take ${nm(x)} and ${nm(y)} between them, so no other square in their ${kind} can have either.`);
+      if (st) return st;
+    }
+    // two toys with the same two places left
+    for (let x = 1; x <= N; x++) for (let y = x + 1; y <= N; y++) {
+      if (U[u].some(p => g[p] === x || g[p] === y)) continue;
+      const ax = U[u].filter(p => dom[p] >> x & 1), ay = U[u].filter(p => dom[p] >> y & 1);
+      if (ax.length !== 2 || ay.length !== 2 || ax[0] !== ay[0] || ax[1] !== ay[1]) continue;
+      const m = (1 << x) | (1 << y), st = tryCut(ax.map(p => [p, dom[p] & ~m]), ax,
+        `In this ${kind}, ${nm(x)} and ${nm(y)} can only go in the two glowing squares. What else could go there?`,
+        `In their ${kind}, ${nm(x)} and ${nm(y)} have only the two marked squares left, so no other ${what} can go in them.`);
+      if (st) return st;
+    }
+  }
+  return null;
 }
 $("hintBtn").onclick = hint;
 

@@ -116,13 +116,14 @@ Beta label and `noindex` line come out.
 
 - [ ] **Hints: do they explain?** (the owner, 2026-11-24). Every game's Hint should point at a step that can be worked
   out from the board as it stands and say why in the game's own terms, giving the answer only when pressed again (the
-  model is Open the Door!'s `nextStep`). Gone through on 2026-12-04; High Perch, Catdoku, Treat Time and Catwalk were done then, and Yarn, Unravel, Night Light, Day Light and
+  model is Open the Door!'s `nextStep`). Gone through on 2026-12-04; High Perch, Catdoku, Treat Time and Catwalk were done then, Toydoku on 2026-12-10, and Yarn, Unravel, Night Light, Day Light and
   Laser Pointer say why their step is the one (Yarn's in about three hints in four; the rest of the time it shows
   the next square without a reason). Where the
   rest stand:
-  - **Explain already:** Open the Door!, Window Ledges, Fair Play, Toydoku (but see below), Scratch That, Cross Stitch,
+  - **Explain already:** Open the Door!, Window Ledges, Fair Play, Toydoku (to its second tier; past that, on levels
+    8 to 11, it can still fall back on "the fewest toys"), Scratch That, Cross Stitch,
     Zoomies, Tape Trap, Case Clawsed, Fridge Magnets, Purrfect Square, Meowbile, Twirl (a ribbon that's free).
-  - **Explain some steps, then fall back on the answer:** Toydoku (singles only, then "the fewest toys"); Patches
+  - **Explain some steps, then fall back on the answer:** Patches
     (one fabric left, else "the fewest"); Sunbeams (a cat with one way, else "the fewest ways"); Hide & Seek (finds a
     box that's safe by logic but doesn't say why).
   - **Only reveal, in logic puzzles:** Tunnel Run, Cat Shuffle, Knock It Off, Bed Hog, If It Fits and Cat Pile (the
