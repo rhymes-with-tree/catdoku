@@ -64,7 +64,7 @@ Beta label and `noindex` line come out.
   the words are the player's own). Then tune the goals from the owner's play (the simulated players never swap without
   making a word, which the rules now allow), and re-run the ladder calibration. On a phone: is the soft purr too loud
   or too quiet (`purring.base`), and should Moonpie tremble a little while it's on (offered)?
-- [ ] **Pawstcards** (in beta since 2026-11-11, 50 countries): see whether the easier start of 2026-12-01 (Pick, three
+- [ ] **Pawstcards** (in beta since 2026-11-11, 60 countries): see whether the easier start of 2026-12-01 (Pick, three
   untimed warm-ups of the 20 most famous places, wrong names from other continents) and the postcards picked again for
   things people have heard of (2026-12-07, after "way, way, way too hard") are enough, or too much. The
   owner's calls still open:
@@ -147,7 +147,7 @@ Beta label and `noindex` line come out.
   21, the lazy Susan 22 and the robot vacuum 23 (all 2026-12-05). Still being considered: the tray (it carries what's on it). Not picked: the puddle, laundry basket,
   sleeping dog, stack of cups, the human coming home. (Ezer as a second cat is under "Waiting on pictures".)
 - [ ] **Pawstcards' build work:** more places in batches, until it has as many of Catlas's 245 as have good postcards
-  (`tools/pawstcards/NOTES.md`; the owner wants them picked on Fable), the Easy list first; then Easy, Medium and Hard
+  (`tools/pawstcards/NOTES.md`; picked on Fable when it's available, on Opus when it isn't), the Easy list first; then Easy, Medium and Hard
   trips from Catlas's lists, with Catlas's nearer and look-alike wrong names on Medium and Hard; then the rest of the
   new-game skill's port (README section, front-page icon with `tools/make-icons.py`, its Answer setting on the
   Settings page, an interactive walkthrough step, the full test list).

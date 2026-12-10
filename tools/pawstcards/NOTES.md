@@ -78,5 +78,6 @@ there (Madagascar's forest cats came with settlers from Arabia). Breed names are
 `catpicks.py` start with the article's place in its list, so do that before picking.
 
 The owner compared picks made on two models (the first 12 places on Opus, the next 10 on Fable) and preferred Fable's.
-The batches since are picked on Fable. The famous-name cards added on 2026-12-07 (the Eiffel Tower, tango, Samsung)
-were picked on Opus, with the owner's go, while Fable's limit was used up.
+Pick on Fable when it's available, but never wait for it: when Fable's limit is used up, pick on Opus (the owner,
+2026-12-08). The famous-name cards of 2026-12-07 and the ten Medium places of 2026-12-08 (Switzerland to Nigeria) were
+picked on Opus that way. Croatia, Jamaica and Nigeria have no Cats postcards yet: their wild-cat articles gave none worth having.

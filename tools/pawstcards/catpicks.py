@@ -50,4 +50,11 @@ CATS = {
  "MMR": [["4.6.7.2", "The Indochinese tiger now only survives in [[Myanmar]] and Thailand."], "2.0.0.2", "0.1.0.1", "0.0.0.1"],
  "MYS": ["3.9.0.1", "0.3.2.2", ["0.0.0.2", "The Kuching Cat Museum is a cat museum in Kuching, Sarawak, [[Malaysia]]."], "2.0.0.2"],
  "LKA": ["0.0.0.2", "1.5.0.1", ["1.0.0.2", "The [[Sri Lankan]] leopard (Panthera pardus kotiya) is a leopard subspecies native to [[Sri Lanka]]."]],
+ "CHE": [["1.18.0.2", "In [[Switzerland]], European wildcats are present in the Jura Mountains."], "0.12.0.2"],
+ "AUT": [["0.11.3.2", "Eurasian lynx also migrated to [[Austria]], where they had also been exterminated."]],
+ "DNK": [["0.8.4.2", "The [[Danish]] tradition is still celebrated today, but candy is used instead of a cat."]],
+ "BEL": ["0.0.2.1"],
+ "COL": ["1.34.5.1", ["0.5.2.2", "In [[Colombia]], it was recorded in the Cordillera Occidental at elevations of 1900 to 4800 m in Los Nevados National Natural Park, and in Antioquia Department."]],
+ "PHL": ["0.0.0.1"],
+ "NPL": ["1.40.0.1", "2.11.0.2", "0.26.0.2"],
 }

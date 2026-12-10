@@ -454,6 +454,16 @@ EXTRA = {
     "MMR": {"names": ["Burma", "Burmese", "Burmilla", "Myanma", "Birman", "Bamar"], "capital": ["Naypyidaw", "Nay Pyi Taw", "Yangon", "Rangoon"]},
     "MYS": {"names": ["Malay"], "capital": ["Kuala Lumpur"]},
     "LKA": {"names": ["Lanka", "Ceylon", "Sinhal"], "capital": ["Colombo", "Sri Jayawardenepura Kotte"]},
+    "CHE": {"names": ["Swiss", "Helvet", "Schweiz", "Suisse", "Svizzera", "Svizra", "Confoederatio"], "capital": ["Bern"]},
+    "AUT": {"names": ["Austria", "Austro", "Österreich", "Osterreich"], "capital": ["Vienna", "Wien"]},
+    "DNK": {"names": ["Danmark", "Danish", "Dane"], "capital": ["Copenhagen", "København", "Kobenhavn"]},
+    "BEL": {"names": ["Belgi", "Belgique", "België"], "capital": ["Brussels", "Bruxelles", "Brussel"]},
+    "HRV": {"names": ["Croat", "Hrvat"], "capital": ["Zagreb"]},
+    "JAM": {"names": ["Jamaica", "Xaymaca"], "capital": ["Kingston"]},
+    "COL": {"names": ["Colombia"], "capital": ["Bogotá", "Bogota", "Santafé de Bogotá"]},
+    "PHL": {"names": ["Philippin", "Filipin", "Pilipin", "Pinoy", "Pinay"], "capital": ["Manila"]},
+    "NPL": {"names": ["Nepal"], "capital": ["Kathmandu"]},
+    "NGA": {"names": ["Nigeria"], "capital": ["Abuja"]},
 }
 AKA = {"VNM": ["Viet Nam"], "NZL": ["Aotearoa"], "USA": ["United States of America", "America"], "RUS": ["Russian Federation"],
        "GBR": ["Great Britain", "Britain"]}
