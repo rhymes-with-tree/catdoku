@@ -53,5 +53,15 @@ const POST = {
 "IRQ": {"title": "Iraq", "more": ["Persian leopard", "Asiatic lion"], "region": "Western Asia", "iso": "IQ"},
 "MMR": {"title": "Myanmar", "more": ["Indochinese tiger", "Birman", "Burmese cat"], "region": "Southeast Asia", "iso": "MM"},
 "MYS": {"title": "Malaysia", "more": ["Flat-headed cat", "Kuching Cat Museum", "Malayan tiger"], "region": "Southeast Asia", "iso": "MY"},
-"LKA": {"title": "Sri Lanka", "more": ["Rusty-spotted cat", "Sri Lankan leopard"], "region": "South Asia", "iso": "LK"}
+"LKA": {"title": "Sri Lanka", "more": ["Rusty-spotted cat", "Sri Lankan leopard"], "region": "South Asia", "iso": "LK"},
+"CHE": {"title": "Switzerland", "more": ["European wildcat", "Eurasian lynx"], "region": "Central Europe", "iso": "CH"},
+"AUT": {"title": "Austria", "more": ["Eurasian lynx"], "region": "Central Europe", "iso": "AT"},
+"DNK": {"title": "Denmark", "more": ["Fastelavn"], "region": "Northern Europe", "iso": "DK"},
+"BEL": {"title": "Belgium", "more": ["Kattenstoet"], "region": "Western Europe", "iso": "BE"},
+"HRV": {"title": "Croatia", "more": [], "region": "Southern Europe", "iso": "HR"},
+"JAM": {"title": "Jamaica", "more": [], "region": "the Caribbean", "iso": "JM"},
+"COL": {"title": "Colombia", "more": ["Cougar", "Oncilla"], "region": "South America", "iso": "CO"},
+"PHL": {"title": "Philippines", "more": ["Sunda leopard cat"], "region": "Southeast Asia", "iso": "PH"},
+"NPL": {"title": "Nepal", "more": ["Snow leopard", "Clouded leopard", "Bengal tiger"], "region": "South Asia", "iso": "NP"},
+"NGA": {"title": "Nigeria", "more": [], "region": "West Africa", "iso": "NG"}
 };

@@ -24,4 +24,9 @@ PLACES = {
     "KOR": ("South Korea", "South Korea", "East Asia"), "NLD": ("Netherlands", "Netherlands", "Western Europe"),
     "IRQ": ("Iraq", "Iraq", "Western Asia"), "MMR": ("Myanmar", "Myanmar", "Southeast Asia"),
     "MYS": ("Malaysia", "Malaysia", "Southeast Asia"), "LKA": ("Sri Lanka", "Sri Lanka", "South Asia"),
+    "CHE": ("Switzerland", "Switzerland", "Central Europe"), "AUT": ("Austria", "Austria", "Central Europe"),
+    "DNK": ("Denmark", "Denmark", "Northern Europe"), "BEL": ("Belgium", "Belgium", "Western Europe"),
+    "HRV": ("Croatia", "Croatia", "Southern Europe"), "JAM": ("Jamaica", "Jamaica", "the Caribbean"),
+    "COL": ("Colombia", "Colombia", "South America"), "PHL": ("Philippines", "Philippines", "Southeast Asia"),
+    "NPL": ("Nepal", "Nepal", "South Asia"), "NGA": ("Nigeria", "Nigeria", "West Africa"),
 }
