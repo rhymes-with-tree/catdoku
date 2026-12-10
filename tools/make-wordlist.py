@@ -29,8 +29,10 @@ def words(top, lo=3, hi=8):
     return {w for w in found if re.fullmatch(f"[a-z]{{{lo},{hi}}}", w) and w not in SLURS}
 # everyday words SCOWL doesn't have, added by hand
 ALSO = set("droid droids".split())
+# newer words that count when made but are never starts, goals or hints
+MORE_ALSO = set("fae".split())
 def write(path, lo, hi):
-    every, common, familiar = words(70, lo, hi), words(50, lo, hi) - CRUDE, words(20, lo, hi) - CRUDE
+    every, common, familiar = words(70, lo, hi) | {w for w in MORE_ALSO if lo <= len(w) <= hi}, words(50, lo, hi) - CRUDE, words(20, lo, hi) - CRUDE
     common |= {w for w in ALSO if lo <= len(w) <= hi}
     # a plural or a past tense reads as a form of another word, not a word of its own, so it's never a start or goal
     familiar = {w for w in familiar if not re.search(r"([^s]s|ed)$", w)}
