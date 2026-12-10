@@ -22,11 +22,11 @@ CRUDE = set("""arse bitch bitched bitchier bitchy bollock bugger buggered butt b
 dick dickhead dildo fart farted fuck fucked fucker jerkoff jizz piss pissed shit shitty tit tits titty turd twat wank
 wanker boner boob booby porn porno perv fatso slut whore""".split())
 # Newer words neither list has yet.
-ALSO = set("empath empathic vlog vlogger glamping matcha knick tata floof antifa".split())
+ALSO = set("empath empathic vlog vlogger glamping matcha knick tata floof antifa barback".split())
 # Decided by hand: words that should be answers though SCOWL doesn't count them common, and common words that
 # shouldn't be answers (they still count when typed).
 MAKE_COMMON = set("dino dada dadda droid".split())
-NOT_COMMON = set("dado poniard fain".split())
+NOT_COMMON = set("dado poniard fain cock".split())
 def ok(w): return len(w) >= 4 and w.isascii() and w.isalpha() and w.islower() and "s" not in w and len(set(w)) <= 7 and w not in BLOCK
 def plain(w): return unicodedata.normalize("NFKD", w).encode("ascii", "ignore").decode()
 # Every word in SCOWL up to size `top` that passes `ok` (Fridge Magnets' list, tools/make-magnet-words.py, passes its own).
