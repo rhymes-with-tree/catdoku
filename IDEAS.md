@@ -1,59 +1,14 @@
 # Puzzle ideas
 
+The ideas still open, the owner's shortlist with its build order, and things saved for later are listed in `TODO.md` ("New games"), so there's one list to read. This file keeps the long notes: every game considered, with its row.
+
 Every puzzle considered for the site, one row each with variants grouped: ideas from earlier chats and the owner's idea list, games the owner plays, the GoComics puzzles, Simon Tatham's collection and the puzzles on wordleunlimited.io. Games already on the site are rows too, marked Built, so overlaps stay visible.
 
-Rows are sorted by shelf, in the site's order (Cat Logic, Cat Math, Cat Trails, Cat Spells, Curious Cat, Kitten Play, On the Prowl), then status: Idea, Built, No. A Built game's shelf is the one it's on; an idea's is where it would most likely go. When a game ships, set its row to Built (or add a row) in the same PR.
+Rows are sorted by shelf, in the site's order (Cat Logic, Cat Math, Cat Trails, Cat Spells, Curious Cat, Kitten Play, On the Prowl), then status: Idea, Built, No. A Built game's shelf is the one it's on; an idea's is where it would most likely go. When a game ships, set its row to Built (or add a row) and take its line out of `TODO.md`, in the same PR.
 
 - **Clues?** None; Definitions (dictionary definitions would do); Written (needs clues or categories someone writes, which rules it out).
-- **Shortlist** at the start of Notes marks the ideas the owner is most interested in (the table below lists them). Claude keeps it: when the owner says an idea is one they want, put it on the shortlist (a row in the table and Shortlist in its Notes) without asking. Each has a cat theme picked, so the new-game skill can start from it. The star cats aren't picked yet: they'll come with new cats the owner draws later, so ask about the cat when the game is made, not before. Shortlisted is still Idea, not a request.
+- **Shortlist** at the start of Notes marks the ideas the owner is most interested in (`TODO.md` lists them). Claude keeps it: when the owner says an idea is one they want, put it on the shortlist (a line in `TODO.md`'s shortlist and Shortlist in its Notes here) without asking. Each has a cat theme picked, so the new-game skill can start from it. The star cats aren't picked yet: they'll come with new cats the owner draws later, so ask about the cat when the game is made, not before. Shortlisted is still Idea, not a request.
 - **Status** is only Built, Idea or No. Built = on the site. No = ruled out for a reason in Notes (usually needing written clues). Idea = everything else. Don't invent other statuses (no "Look closer", "Option", "approved"), and don't record a game as ruled out or on hold because it wasn't picked in a session: nothing here is approved or requested until the owner asks for that game, and an idea named in several chats or lists is not a request because of that.
-
-## Shortlist
-
-| Idea | Game name | Shelf | Cat theme |
-| --- | --- | --- | --- |
-| Cat Trap | Tape Trap (built, in beta) | Cat Logic | Masking-tape squares on the floor; every cat walks to its nearest one and sits |
-| Nonogram | Cross Stitch (built) | Cat Logic | A cross-stitch sampler filled in by the counts; it ends up a picture |
-| Black Box | Under the Blanket (built) | Cat Logic | Cats hiding under the blanket; a feather wand slid under from the edge finds the lumps |
-| Hurkle (hot and cold) | Crow's Drawers (a working name) | Cat Logic | Crow, a witch's shop cat, hid things in the apothecary drawers; dowse with a pendulum to find them |
-| Number Crossword | Number Crossword | Cat Math | Not picked yet: a working idea is number magnets on Fridge Magnets' fridge |
-| Signpost | Zoomies (built) | Cat Trails | Retrace the cat's 3 a.m. sprint, each piece of furniture pointing to its next jump |
-| Fliptogram | Cat Flap | Cat Spells | Each tile is a cat flap that swings to its partner letter |
-| Upwordly | Morning Stretch | Cat Spells | A waking cat stretches further with each longer word |
-| Gram Jam | Swap-a-Pom (built; L-M-N-O-Pom's Swap mode since 2026-12-06) | Cat Spells | Letter pompoms in a craft tray (L-M-N-O-Pom's); swap them to spell words, with Moonpie for company |
-| Synonym trail | Scent Trail | Cat Spells | Follow the nose from word to same-meaning word to the treat |
-| Bed Hog | Bed Hog (built) | Curious Cat | Slide the sprawled cats until there's room for the human |
-| Warm Seat | Warm Spot (built) | Curious Cat | The cats shuffle along the bed to claim your warm spot before it cools |
-| Special Delivery | Special Delivery | Curious Cat | The cat brings its gifts to each person's shoes, avoiding the dog |
-| Fifteen, Sixteen, Twiddle | Purrmutation (built) | Curious Cat | Put a cat picture back: slide, turn blocks, or shift rows |
-| Boing! | Boing! (built, in beta) | Curious Cat | A toy ball rolls off a shelf; stand springs on the floor and furniture to bounce it into Ferguson's basket |
-| Yarn Golf | Yarn Golf (built, in beta) | Curious Cat | A round of nine holes round the house, each hole Lady Nimbus's basket |
-| Colorscope | Kaleidocat | Curious Cat | Coloured-glass panes in a sunny window; turn them until the light on the floor matches the patch where the cat wants to nap |
-| Fold and Punch | Claw Marks | Curious Cat | The cat claws through folded paper; where are the holes once it's opened? |
-| Pick-up sticks | Pile of Cat Toys (a working name) | Curious Cat | Wands, pipe cleaners and straws tipped out of the toy basket; take them off one at a time |
-| Pancake sorting | Cushion Stack (a working name) | Curious Cat | Flip the cushions into order, biggest at the bottom, so the cat can nap on top |
-| Kitty Plinko | Pawlinko (built) | On the Prowl | Gus and Peanut knock toys down a climbing wall, off sisal holds and perches into cat beds |
-| Paw-ball | Paw-ball | On the Prowl | A playroom table: paws for flippers, springs, box ramps, toy mice |
-| Rhythm game | Moonpurrs | On the Prowl | Moonpie hops cloud to cloud in dreamland in time with her purr, gathering purrs, until it sputters into snores |
-| Dobble, Spot It | Find the Twins | Kitten Play | Food bowls of toys; find the two that match |
-| Map jigsaw, odd one out | Wild-cat map (a working name) | On the Prowl | Put back the countries where the snow leopard (or puma, or tiger) lives |
-| Pounce Up | Pounce Up (built) | On the Prowl | Jump shelf to shelf up an endless bookcase, springs for boosts |
-
-### Build order
-
-The order the owner agreed on 2026-11-02 for building the shortlist. It's a plan, not a request: a game is still made
-only when the owner asks for it, and the order can bend around which new cats are drawn (each game's star cat is
-picked when it's made). The order puts games that reuse code or art already on the site first and built two action
-games early so Kitten Play could be split (it was, on 2026-11-12: On the Prowl). Shelves take turns so the New badge doesn't show the same shelf twice in a
-row, and the games needing new physics or new data come last. Take a game out of this list when it's built.
-
-| # | Game | Shelf | Why here |
-| --- | --- | --- | --- |
-| 1 | Morning Stretch | Cat Spells | Clues from the Wiktionary lookup (`G.meaning`) Fish Bones and Keyboard Cat already use |
-| 2 | Cat Flap | Cat Spells | Its puzzle maker has to pair the letters so every row can spell a word |
-| 3 | Paw-ball | On the Prowl | Flippers are moving pieces, which Wind Up's physics doesn't have yet; the hardest to build |
-| 4 | Special Delivery | Curious Cat | The rules for the gifts, routes and dog still need working out |
-| 5 | Scent Trail | Cat Spells | Needs a thesaurus built first (Wiktionary's synonyms or WordNet) |
 
 ## Every idea
 
@@ -192,11 +147,3 @@ row, and the games needing new physics or new data come last. Take a game out of
 | Catlas (Geography quiz, Seterra) | On the Prowl | A country lights up on a world map with a wild-cat clue ("Where's the lynx?"); name the country by picking from four names, from a list, or typing | — | Owner's idea | Built | 245 places (UN members, 7 others, 45 territories), borders as the UN draws them with disputed land striped. Easy, Medium and Hard from the owner's difficulty list, played as rounds: each level's regions, then the whole Earth, then the next level, with Disputed land last; answer style is always the player's choice. Housecat clue for places with no wild cat ("migrated"), and an explorer for places no one lives. A Disputed land round of fill-in sentences. Each cat's Wikipedia photo and link once its place is answered, chosen over redrawing the photos. First game on the new Cat Travels shelf. No mascot |
 | Making Biscuits | On the Prowl | Knead the blanket in time with the purr | None | Fair Play chat | No | Replaced by Moonpurrs as the site's rhythm game (the owner, 2026-11-13) |
 | Date the Headlines | On the Prowl | Pin each old newspaper headline to the year it happened, on a ruler | Written | Puzzle-app screenshots (the owner's PDF, 2026-12-01) | No | Needs headlines and dates someone writes; not a good fit (the owner, 2026-12-01) |
-
-**For games already on the site:** more medium-sized cats and bigger sunbeams in Sunbeams, zoom in Hide & Seek (it has full screen for now), and sound to replace the buzzing and purring that were taken out.
-
-**Art saved for later:** the owner's sheet of coil springs, `toys/sheets/springs.webp`: ten rows in the yarn colours (gold, slate, coral, teal, plum, lime, periwinkle, brick, lavender, green, the same order as Wind Up's balls) and nine poses each (standing, tilted, end-on, lying flat, bent into an arc). For any game that wants bouncy springs; it needs its coloured fringes cleaned off and cutting into toys first. Pawlinko cut one pose (lying flat) from the grey sheet as `toys/coil.webp`. Better for a game: `toys/sheets/springs-grey.webp`, the same nine poses in neutral grey, clean, and big enough (170 to 470 pixels a spring), to tint to any colour (see the README's Toy library).
-
-**Effects saved for later:** Pawlette's old catnip haze, a soft glow behind the page that slowly breathes and takes on the last colour made (the owner has something else in mind for it).
-
-**Names saved for later:** kindle (a group of kittens) and clowder (a group of cats), the owner's favourites, kept for a game or a mode that suits them. Kaleidocat is saved too (see its row).
