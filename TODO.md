@@ -201,8 +201,7 @@ they're signs, not rates. Look again with a few more weeks of data; update the n
 
 ## 4. Waiting on pictures
 
-- [ ] **Pangur Bán (Pangur)** for Cat Burglar and **Fitzwilliam Darcy (Fitz)** for Pawlette (the owner, 2026-11-12;
-  `ARTWORK.md`, "Stars decided"): put each into its game once their pictures are in `cats/`.
+- [ ] **Pangur and Fitz**: they now sit beside Cat Burglar's and Pawlette's titles; still to do: gold-paw cards, taglines, front-page icons, and re-cutting the poses left out (`ARTWORK.md`).
 - [ ] **Ezer** as Knock It Off's second cat (the owner, 2026-11-21): he likes to play on beds, so perhaps a bed to
   knock things off.
 - [ ] **Ezer** stars in Warm Spot (the owner, 2026-12-06; Ezer or Eezer, to check): swap him in for Smudge (`c14-30`,
