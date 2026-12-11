@@ -19,7 +19,7 @@ is described in `README.md`, not here; git keeps the history.
 
 ### Betas: play them and say what's not there yet
 
-Seven games are in beta (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
+Eight games are in beta (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
 Beta label and `noindex` line come out.
 
 - [ ] **Moving Day** (in beta again since 2026-11-24 while it's reworked; README "Moving Day", simulated players in
@@ -64,6 +64,7 @@ Beta label and `noindex` line come out.
   the words are the player's own). Then tune the goals from the owner's play (the simulated players never swap without
   making a word, which the rules now allow), and re-run the ladder calibration. On a phone: is the soft purr too loud
   or too quiet (`purring.base`), and should Moonpie tremble a little while it's on (offered)?
+- [ ] **Morning Stretch** (in beta since 2026-12-11; README "Morning Stretch"; Gus picked at random as its star): play a few levels online (clues come from Wiktionary). Do the clues read well, is the level shape right (3 to 6 words, the new letter marked on levels 1 to 4, rarer words from 5 to 8), and is the tray big enough to tap? Ideas: a free second clue as a hint, a Daily mode. Then it joins `GAMES`.
 - [ ] **Pawstcards** (in beta since 2026-11-11, 60 countries): see whether the easier start of 2026-12-01 (Pick, three
   untimed warm-ups of the 20 most famous places, wrong names from other continents) and the postcards picked again for
   things people have heard of (2026-12-07, after "way, way, way too hard") are enough, or too much. The
@@ -84,7 +85,6 @@ Beta label and `noindex` line come out.
 - [ ] **Pounce Up's goals** (`TASKS` in `pounceup/index.html`) were set from an autopilot, which is clumsier than a
   person; tune them from the owner's play and feedback. The race went from 90 to 120 seconds on 2026-11-28. The levels
   were reordered on 2026-11-20, so the counts may want a look on their new levels.
-- [ ] **Morning Stretch** (built 2026-12-11; README "Morning Stretch"; Gus picked at random as its star): play a few levels, online (clues come from Wiktionary). Do the clues read well, are levels 5 to 8 about right, and is the tray big enough to tap? Ideas: a second clue for free as a hint, a Daily mode.
 - [ ] **Kit-Ten:** Fred's one kitten picture (`kitten-star`) could make him a fifth kitten.
 - [ ] **The status line's fraction goals** (`G.tally`, 2026-11-08): look them over on a phone.
 

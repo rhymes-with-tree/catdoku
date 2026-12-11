@@ -36,7 +36,6 @@ const G = (() => {
     ["Cat Mat", "catastrophe", "Help Crunch dye the whole mat one colour", "#73A7AE", "teasers", "flood fill colour color rug catastrophe"],
     ["Laser Pointer", "laserpointer", "Bounce the dot past every cat", "#E16A4A", "lines", "mirrors laser light"],
     ["Treat Time", "treattime", "Help Higgins give every cat just enough treats", "#ECA818", "numbers", "sumplete sums"],
-    ["Morning Stretch", "morningstretch", "Wake Gus, one longer word at a time", "#E16A4A", "words", "upwordly unscramble anagram jumble words clue letters longer", "2026-12-11"],
     ["Up a Tree", "upatree", "Help Dottie climb the cat tree, one letter at a time", "#6AA673", "words", "word ladder weaver doublets"],
     ["Toydoku", "toydoku", "Help Laya give every row, column and box one of each toy", "#B3B94B", "logic", "sudoku solo number place latin square"],
     ["Scratch That", "scratchthat", "Save the sofa from Dottie!", "#8D78AD", "logic", "light up akari lamps lighting scratching posts"],
@@ -76,6 +75,7 @@ const G = (() => {
     ["Yarn Golf", "yarngolf", "Roll the yarn round the house into Lady Nimbus's basket", "#6AA673", "teasers", "mini golf minigolf putt putt crazy golf golf par hole in one bank shot physics yarn ball lady nimbus", "2026-12-07"],
     ["Pawstcards", "pawstcards", "Guess where Pinecone is from her postcards", "#73A7AE", "prowl", "geography countries wikipedia postcards guess the country clues redacted trivia travel pinecone", "2026-11-11"],
     ["Moving Day", "movingday", "Unpack the boxes and put everything away", "#ECA818", "quick", "merge game merge mansion travel town gossip harbor merge 2 combine moving boxes unpack put away tidy energy nap cats mischief", "2026-11-20"],
+    ["Morning Stretch", "morningstretch", "Wake Gus, one longer word at a time", "#E16A4A", "words", "upwordly unscramble anagram jumble words clue letters longer", "2026-12-11"],
   ];
   // A game in modes (L-M-N-O-Pom, 2026-12-06, the owner's call: it took in Swap-a-Pom and Junk Drawer and gained Fit):
   // each mode is a page of its own with its own saves, levels and best times, switched by a row of tabs under the
