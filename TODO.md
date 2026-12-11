@@ -122,7 +122,9 @@ Beta label and `noindex` line come out.
   Laser Pointer say why their step is the one (Yarn's in about three hints in four; the rest of the time it shows
   the next square without a reason). Where the
   rest stand:
-  - **Explain already:** Open the Door!, Window Ledges, Fair Play, Toydoku (to its second tier; past that, on levels
+  - **Explain already:** Open the Door!, Window Ledges, Fair Play (a square its whole row or column settles, or one
+    where the other toy would leave a row or column no way to finish, since 2026-12-10; past that, about one 10 × 10
+    or 12 × 12 box in 15, the first press says nothing can be worked out and costs nothing), Toydoku (to its second tier; past that, on levels
     8 to 11, it can still fall back on "the fewest toys"), Patches (two patches sharing a seam with the same two
     fabrics left, or a fabric that would leave a patch near it with none; past that, now and then on the biggest quilts,
     it can still fall back on "the fewest"), Sunbeams (a cat with one way, a square only one cat can reach, squares
