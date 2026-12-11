@@ -10,7 +10,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-07.1";
+  var BUILD = "2026-12-10.3";
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -32,6 +32,7 @@
 /* A wooden floor in the shade; sunbeams are patches of window light, each with a cat stretched out in it. */
 .board{border-color:#5C3A22;border-radius:12px;position:relative;z-index:2}
 .cell{cursor:pointer}
+.hintdash{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3}   /* a hint's dashed squares */
 .scene{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);pointer-events:none;z-index:1;border-radius:9px}
 </style>
 </head>
@@ -295,11 +296,16 @@ const undo = G.history({game: () => game, take: () => JSON.stringify(game.rects)
 const snapshot = () => undo.push();
 function clearAll() { undo.restart(g => { g.rects = []; }); }
 
-// Hint: the floor has one answer. A sunbeam that isn't part of it is tinted red; otherwise the squares of a
-// sunbeam still to place glow gold (the one with the fewest ways to fit). The player drags it out.
+// Hint: the floor has one answer. A sunbeam that isn't part of it is tinted red; otherwise a step that settles a
+// sunbeam (beamStep): a cat whose sunbeam fits only one way; a square only one cat's sunbeam can reach, which leaves
+// it one way; squares every way of a cat's sunbeam covers, which leave another cat's sunbeam one way; or a cat with
+// two ways left, where one would leave a cat no room or a square out of reach. The first time, the squares behind
+// the step glow and the line asks what they rule out; asked again, the sunbeam glows (the squares behind it dashed
+// round) and the line says why. Only past that, the cat whose sunbeam has the fewest ways left (2026-12-10, so Hint
+// explains a step before it falls back on the answer). The player drags it out.
 // A hint keeps the next puzzle at this size and costs the gold paw.
 let answer = null;
-const hints = G.hinter({game: () => game, key: () => game ? JSON.stringify(game.rects) : "", draw: () => render()});   // marks {cells, bad}
+const hints = G.hinter({game: () => game, key: () => game ? JSON.stringify(game.rects) : "", draw: () => render()});   // marks {cells, bad, also}
 const same = (A, B) => A.r === B.r && A.c === B.c && A.w === B.w && A.h === B.h;
 function hint() {
   if (!game || game.won || busy) return;
@@ -310,18 +316,101 @@ function hint() {
   if (wrong.length) {
     game.hinted = true; save();
     hints.show({cells: cellsIn(game.N, wrong[0]), bad: true}, `The red sunbeam isn't right${G.andMore(wrong.length - 1)}.`);
-  } else {
-    const ways = S => { const cat = cellsIn(game.N, S).find(k => game.clue[k]);
-      return candidates(game.N, game.clue, cat).filter(R => !game.rects.some(X => overlaps(X, R))).length; };
-    const R = sol.filter(S => !game.rects.some(X => same(X, S))).sort((a, b) => ways(a) - ways(b))[0];
-    if (!R) return;
-    game.hinted = true; save();
-    // the first time, just the cat whose sunbeam to place; asked again, the whole sunbeam
-    const cat = cellsIn(game.N, R).find(k => game.clue[k]), n = ways(R);
-    if (!hints.level()) hints.show({cells: [cat]}, n === 1 ? "The glowing cat's sunbeam can only go one way." : `The glowing cat's sunbeam has the fewest ways to go (${n}).`);
-    else hints.show({cells: cellsIn(game.N, R)}, "A sunbeam goes on the glowing squares.");
+    return;
   }
+  if (!sol.some(S => !game.rects.some(X => same(X, S)))) return;
+  game.hinted = true; save();
+  const N = game.N, again = hints.level() > 0, n = k => game.clue[k], st = beamStep(N, game.clue, game.rects, sol);
+  if (st) {
+    const beam = cellsIn(N, st.R);
+    if (st.kind === "one") hints.show({cells: again ? beam : [st.cat]}, again
+      ? `The glowing squares are the only way the ${n(st.cat)} cat's sunbeam fits: any other way runs into another cat, a sunbeam or the wall.`
+      : `The glowing ${n(st.cat)} cat's sunbeam fits only one way. Which way?`);
+    else if (st.kind === "square") hints.show(again ? {cells: beam, also: [st.sq]} : {cells: [st.sq]}, again
+      ? `Only the ${n(st.cat)} cat's sunbeam can reach the dashed square, and only one way of it covers it: the glowing squares.`
+      : "Only one cat's sunbeam can reach the glowing square. Which cat, and which way must its sunbeam go to cover it?");
+    else if (st.kind === "must") hints.show(again ? {cells: beam, also: st.must} : {cells: st.narrowed ? st.only : [st.cat]}, again
+      ? (st.narrowed ? `However the ${n(st.cat)} cat's sunbeam covers the squares only it can reach, it covers the dashed squares`
+        : `Every way the ${n(st.cat)} cat's sunbeam can go covers the dashed squares`) + `, so no other sunbeam can have them. That leaves the ${n(st.d)} cat's sunbeam only the glowing squares.`
+      : st.narrowed ? `Only the ${n(st.cat)} cat's sunbeam can reach the glowing squares. Whichever way it covers them, which other squares does it always take? Look at the cats near it.`
+      : `Every way the glowing ${n(st.cat)} cat's sunbeam can go covers some of the same squares. Which ones, and what does that leave the cats near it?`);
+    else {
+      const byCat = st.dead.cat !== undefined, deadAt = byCat ? st.dead.cat : st.dead.sq;
+      hints.show(again ? {cells: beam, also: [...st.chain, deadAt]} : {cells: [st.cat], also: cellsIn(N, st.wrong)}, again
+        ? `If the ${n(st.cat)} cat's sunbeam went the other way, ` + (st.chain.length
+          ? `the dashed cats would each be left one way in turn, until ${byCat ? `the ${n(deadAt)} cat had no room` : "a square was out of reach of every sunbeam"}.`
+          : byCat ? `the dashed ${n(deadAt)} cat would have no room.` : "the dashed square would be out of reach of every sunbeam.") + " So it goes on the glowing squares."
+        : `The glowing ${n(st.cat)} cat's sunbeam has two ways left. What if it went on the dashed squares? Look at the cats and squares round it.`);
+    }
+    return;
+  }
+  // past those steps: the cat whose sunbeam has the fewest ways left
+  const ways = S => { const cat = cellsIn(N, S).find(k => game.clue[k]);
+    return candidates(N, game.clue, cat).filter(R => !game.rects.some(X => overlaps(X, R))).length; };
+  const R = sol.filter(S => !game.rects.some(X => same(X, S))).sort((a, b) => ways(a) - ways(b))[0];
+  const cat = cellsIn(N, R).find(k => game.clue[k]);
+  if (!again) hints.show({cells: [cat]}, `The glowing cat's sunbeam has the fewest ways to go (${ways(R)}).`);
+  else hints.show({cells: cellsIn(N, R)}, "A sunbeam goes on the glowing squares.");
 }
+// One step that settles a sunbeam, worked out from the cats and the sunbeams placed (all right), or null.
+// Returns {kind, glow (squares to look at first), R (the sunbeam it settles), also (squares dashed round beside it), ...}.
+function beamStep(N, clue, rects, sol) {
+  const cells = R => cellsIn(N, R), taken = new Set(rects.flatMap(cells));
+  const cats = clue.map((v, k) => v && !taken.has(k) ? k : -1).filter(k => k >= 0);
+  const ways = new Map(cats.map(k => [k, candidates(N, clue, k).filter(R => !rects.some(X => overlaps(X, R)))]));
+  const has = (R, s) => { const r = Math.floor(s / N), c = s % N; return r >= R.r && r < R.r + R.h && c >= R.c && c < R.c + R.w; };
+  // 1. A cat whose sunbeam fits only one way.
+  for (const k of cats) if (ways.get(k).length === 1) return {kind: "one", cat: k, R: ways.get(k)[0]};
+  // Which cats' sunbeams can reach each empty square.
+  const reach = new Map();
+  for (const k of cats) for (const R of ways.get(k)) for (const s of cells(R)) if (!clue[s]) {
+    if (!reach.has(s)) reach.set(s, new Set()); reach.get(s).add(k);
+  }
+  // 2. A square only one cat's sunbeam can reach, which leaves that sunbeam one way.
+  let best = null;
+  for (const [s, ks] of reach) if (ks.size === 1) {
+    const k = [...ks][0], w = ways.get(k).filter(R => has(R, s));
+    if (w.length === 1 && (!best || ways.get(k).length > best.n)) best = {kind: "square", sq: s, cat: k, R: w[0], n: ways.get(k).length};
+  }
+  if (best) return best;
+  // 3. Squares every way of a cat's sunbeam covers (narrowed by squares only it can reach): no other sunbeam can
+  // have them, which leaves another cat's sunbeam one way.
+  const only = k => [...reach].filter(([, ks]) => ks.size === 1 && ks.has(k)).map(([s]) => s);
+  for (const k of cats) {
+    const w = ways.get(k).filter(R => only(k).every(s => has(R, s)));
+    if (!w.length) continue;
+    const must = cells(w[0]).filter(s => s !== k && w.every(R => has(R, s)));
+    if (!must.length) continue;
+    for (const d of cats) {
+      if (d === k) continue;
+      const left = ways.get(d).filter(R => !must.some(s => has(R, s)));
+      if (left.length === 1 && ways.get(d).length > 1) return {kind: "must", cat: k, must, d, R: left[0], narrowed: w.length < ways.get(k).length, only: only(k)};
+    }
+  }
+  // 4. A cat with two ways left, where one would leave some cat no room or some square out of reach of every
+  // sunbeam: it's the other. Followed through the cats it leaves with only one way, taking the shortest way there.
+  let pick = null;
+  for (const k of cats) {
+    const w = ways.get(k); if (w.length !== 2) continue;
+    for (const W of w) {
+      if (sol.some(S => same(S, W))) continue;
+      const placed = [...rects, W], chain = [];
+      let open = cats.filter(e => e !== k);
+      for (let i = 0; i < 8; i++) {
+        const rest = open.map(e => [e, candidates(N, clue, e).filter(R => !placed.some(X => overlaps(X, R)))]);
+        const stuck = rest.find(([, x]) => !x.length), lit = new Set([...placed.flatMap(cells), ...rest.flatMap(([, x]) => x.flatMap(cells))]);
+        const dark = [...Array(N * N).keys()].find(s => !lit.has(s));
+        const dead = stuck ? {cat: stuck[0]} : dark !== undefined ? {sq: dark} : null;
+        if (dead) { if (!pick || chain.length < pick.chain.length) pick = {kind: "if", cat: k, wrong: W, R: w.find(X => X !== W), chain, dead}; break; }
+        const f = rest.find(([, x]) => x.length === 1);
+        if (!f) break;
+        placed.push(f[1][0]); open = open.filter(e => e !== f[0]); chain.push(f[0]);
+      }
+    }
+  }
+  return pick;
+}
+
 /* ---------- sound ---------- */
 // The owner's picks from the listening page (2026-11-14), played through G.sound (games.js; on unless Settings turns it off).
 // A sunbeam drawn is a warm swell; with Auto check on, a cat settles into one that fits with a soft purr, and one that
@@ -391,6 +480,23 @@ function buildBoard() {
   $("size").value = N;
 }
 
+// A hint's dashed squares (the ones behind its step): a gold dashed line round them, inside their edge.
+function drawDashed(b, sq, N) {
+  let svg = b.querySelector(".hintdash");
+  if (!svg) { b.insertAdjacentHTML("beforeend", '<svg class="hintdash" aria-hidden="true"></svg>'); svg = b.querySelector(".hintdash"); }
+  const W = b.clientWidth, s = W / N, inset = 4, on = new Set(sq), at = (r, c) => r >= 0 && c >= 0 && r < N && c < N && on.has(r * N + c);
+  let d = "";
+  for (const i of on) {
+    const r = Math.floor(i / N), c = i % N, x = c * s, y = r * s;   // each square's edges that are the shape's edge, pulled in a little
+    if (!at(r - 1, c)) d += `M${x + (at(r, c - 1) ? 0 : inset)} ${y + inset}H${x + s - (at(r, c + 1) ? 0 : inset)}`;
+    if (!at(r + 1, c)) d += `M${x + (at(r, c - 1) ? 0 : inset)} ${y + s - inset}H${x + s - (at(r, c + 1) ? 0 : inset)}`;
+    if (!at(r, c - 1)) d += `M${x + inset} ${y + (at(r - 1, c) ? 0 : inset)}V${y + s - (at(r + 1, c) ? 0 : inset)}`;
+    if (!at(r, c + 1)) d += `M${x + s - inset} ${y + (at(r - 1, c) ? 0 : inset)}V${y + s - (at(r + 1, c) ? 0 : inset)}`;
+  }
+  svg.setAttribute("viewBox", `0 0 ${W || 1} ${W || 1}`);
+  svg.innerHTML = d ? `<path d="${d}" fill="none" stroke="#FFF9EE" stroke-width="6"/><path d="${d}" fill="none" stroke="#ECA818" stroke-width="4" stroke-dasharray="9 6"/>` : "";
+}
+
 function render() {
   const N = game.N;
   const unchecked = !settings.autoCheck && !game.won;
@@ -398,6 +504,7 @@ function render() {
   const kids = $("board").children, lit = new Set(game.rects.filter(R => unchecked || valid(R)).flatMap(R => cellsIn(N, R)));
   const hintMark = hints.current(), hinted = new Set(hintMark ? hintMark.cells : []);
   for (let i = 0; i < N * N; i++) { kids[i].classList.toggle("hintcell", hinted.has(i)); kids[i].classList.toggle("bad", hinted.has(i) && !!hintMark.bad); }
+  drawDashed($("board"), hintMark && hintMark.also || [], N);
   for (let i = 0; i < N * N; i++) kids[i].setAttribute("aria-label",
     `Row ${Math.floor(i / N) + 1}, column ${i % N + 1}${game.clue[i] ? ", cat " + game.clue[i] : ""}${lit.has(i) ? ", sunny" : ""}`);
   const covered = game.rects.reduce((s, R) => s + R.w * R.h, 0);
