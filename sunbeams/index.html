@@ -311,15 +311,29 @@ function hint() {
     game.hinted = true; save();
     hints.show({cells: cellsIn(game.N, wrong[0]), bad: true}, `The red sunbeam isn't right${G.andMore(wrong.length - 1)}.`);
   } else {
-    const ways = S => { const cat = cellsIn(game.N, S).find(k => game.clue[k]);
-      return candidates(game.N, game.clue, cat).filter(R => !game.rects.some(X => overlaps(X, R))).length; };
-    const R = sol.filter(S => !game.rects.some(X => same(X, S))).sort((a, b) => ways(a) - ways(b))[0];
+    const free = k => candidates(game.N, game.clue, k).filter(R => !game.rects.some(X => overlaps(X, R)));
+    const catOfRect = S => cellsIn(game.N, S).find(k => game.clue[k]);
+    const ways = S => free(catOfRect(S)).length;
+    const todo = sol.filter(S => !game.rects.some(X => same(X, S)));
+    // A step with a reason: a cat with one way, else a square that only one cat's sunbeam can reach, by only one
+    // sunbeam (every square belongs to a sunbeam). Else the cat with the fewest ways, which is only the answer.
+    const options = new Map(todo.map(S => [catOfRect(S), free(catOfRect(S))]));
+    const reaches = (R, c) => cellsIn(game.N, R).includes(c);
+    const only = S => {
+      const mine = catOfRect(S);
+      return cellsIn(game.N, S).find(c => !game.rects.some(X => reaches(X, c)) && options.get(mine).filter(R => reaches(R, c)).length === 1
+        && [...options].every(([k, list]) => k === mine || !list.some(R => reaches(R, c))));
+    };
+    const R = todo.find(S => ways(S) === 1) || todo.find(S => only(S) != null) || todo.sort((a, b) => ways(a) - ways(b))[0];
     if (!R) return;
     game.hinted = true; save();
     // the first time, just the cat whose sunbeam to place; asked again, the whole sunbeam
-    const cat = cellsIn(game.N, R).find(k => game.clue[k]), n = ways(R);
-    if (!hints.level()) hints.show({cells: [cat]}, n === 1 ? "The glowing cat's sunbeam can only go one way." : `The glowing cat's sunbeam has the fewest ways to go (${n}).`);
-    else hints.show({cells: cellsIn(game.N, R)}, "A sunbeam goes on the glowing squares.");
+    const cat = catOfRect(R), n = ways(R), sq = n === 1 ? null : only(R);
+    if (!hints.level()) {
+      if (n === 1) hints.show({cells: [cat]}, "The glowing cat's sunbeam can only go one way.");
+      else if (sq != null) hints.show({cells: [cat, sq]}, "No other cat can reach the glowing square, and only one of this cat's sunbeams does.");
+      else hints.show({cells: [cat]}, `The glowing cat's sunbeam has the fewest ways to go (${n}).`);
+    } else hints.show({cells: cellsIn(game.N, R)}, "A sunbeam goes on the glowing squares.");
   }
 }
 /* ---------- sound ---------- */
