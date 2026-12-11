@@ -19,7 +19,7 @@ is described in `README.md`, not here; git keeps the history.
 
 ### Betas: play them and say what's not there yet
 
-Seven games are in beta (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
+Eight games are in beta (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
 Beta label and `noindex` line come out.
 
 - [ ] **Moving Day** (in beta again since 2026-11-24 while it's reworked; README "Moving Day", simulated players in
@@ -64,6 +64,7 @@ Beta label and `noindex` line come out.
   the words are the player's own). Then tune the goals from the owner's play (the simulated players never swap without
   making a word, which the rules now allow), and re-run the ladder calibration. On a phone: is the soft purr too loud
   or too quiet (`purring.base`), and should Moonpie tremble a little while it's on (offered)?
+- [ ] **Morning Stretch** (in beta since 2026-12-11; README "Morning Stretch"; Gus picked at random as its star): play a few levels online (clues come from Wiktionary). Do the clues read well, is the level shape right (3 to 6 words, the new letter marked on levels 1 to 4, rarer words from 5 to 8), and is the tray big enough to tap? Ideas: a free second clue as a hint, a Daily mode. Then it joins `GAMES`.
 - [ ] **Pawstcards** (in beta since 2026-11-11, 60 countries): see whether the easier start of 2026-12-01 (Pick, three
   untimed warm-ups of the 20 most famous places, wrong names from other continents) and the postcards picked again for
   things people have heard of (2026-12-07, after "way, way, way too hard") are enough, or too much. The
@@ -130,9 +131,8 @@ Beta label and `noindex` line come out.
     it can still fall back on "the fewest"), Sunbeams (a cat with one way, a square only one cat can reach, squares
     a cat always covers, or a way that would leave a cat no room; past that, now and then on the bigger floors, "the
     fewest ways"), Scratch That, Cross Stitch,
-    Zoomies, Tape Trap, Case Clawsed, Fridge Magnets, Purrfect Square, Meowbile, Twirl (a ribbon that's free).
-  - **Explain some steps, then fall back on the answer:** Hide & Seek (finds a
-    box that's safe by logic but doesn't say why).
+    Zoomies, Tape Trap, Case Clawsed, Fridge Magnets, Purrfect Square, Meowbile, Twirl (a ribbon that's free), Hide & Seek (a number with all its cats
+    found, two numbers' boxes one inside the other, or every cat placed; 2026-12-11).
   - **Only reveal, in logic puzzles:** Tunnel Run, Cat Shuffle, Knock It Off, Bed Hog, If It Fits and Cat Pile (the
     solver's next move: for the sliding and packing puzzles that may be right, as the why is the whole plan).
   - **Revealing is the point** (word, memory, luck and action games): Kitten Caboodle, Fish Bones (the letter a place wants, then the swap, as in
@@ -252,16 +252,14 @@ when the game is made. In the build order the owner agreed on 2026-11-02 (games 
 taking turns so the New badge doesn't show one shelf twice in a row; new physics or new data last). It's a plan, not
 a request, and it can bend round which new cats are drawn.
 
-1. [ ] **Morning Stretch** (Upwordly, Cat Spells): unscramble six words, each a letter longer, a clue for each; a
-   waking cat stretches further with each longer word. Clues from `G.meaning`, as in Fish Bones and Keyboard Cat.
-2. [ ] **Cat Flap** (Fliptogram, Cat Spells): every letter is paired with another; flip the tiles, each a little cat
+1. [ ] **Cat Flap** (Fliptogram, Cat Spells): every letter is paired with another; flip the tiles, each a little cat
    flap swinging to its partner letter, until every row spells a word, in few flips. The puzzle maker has to pair the
    letters so every row can spell a word.
-3. [ ] **Paw-ball** (pinball, On the Prowl): a playroom table with paws for flippers, springs for bumpers, box ramps
+2. [ ] **Paw-ball** (pinball, On the Prowl): a playroom table with paws for flippers, springs for bumpers, box ramps
    and toy mice. Flippers are moving pieces Wind Up's physics doesn't have yet: the hardest to build.
-4. [ ] **Special Delivery** (Curious Cat): the cat carries each gift to the right person's shoes by the shortest
+3. [ ] **Special Delivery** (Curious Cat): the cat carries each gift to the right person's shoes by the shortest
    route, avoiding the dog. The rules for gifts, routes and dog still need working out.
-5. [ ] **Scent Trail** (synonym trail, Cat Spells): follow the nose from word to same-meaning word to the treat (Up a
+4. [ ] **Scent Trail** (synonym trail, Cat Spells): follow the nose from word to same-meaning word to the treat (Up a
    Tree by meaning). Needs a thesaurus built first (Wiktionary's synonyms or WordNet).
 
 Shortlisted, not yet in the order:

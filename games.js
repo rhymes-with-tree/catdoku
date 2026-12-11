@@ -75,6 +75,7 @@ const G = (() => {
     ["Yarn Golf", "yarngolf", "Roll the yarn round the house into Lady Nimbus's basket", "#6AA673", "teasers", "mini golf minigolf putt putt crazy golf golf par hole in one bank shot physics yarn ball lady nimbus", "2026-12-07"],
     ["Pawstcards", "pawstcards", "Guess where Pinecone is from her postcards", "#73A7AE", "prowl", "geography countries wikipedia postcards guess the country clues redacted trivia travel pinecone", "2026-11-11"],
     ["Moving Day", "movingday", "Unpack the boxes and put everything away", "#ECA818", "quick", "merge game merge mansion travel town gossip harbor merge 2 combine moving boxes unpack put away tidy energy nap cats mischief", "2026-11-20"],
+    ["Morning Stretch", "morningstretch", "Wake Gus, one longer word at a time", "#E16A4A", "words", "upwordly unscramble anagram jumble words clue letters longer", "2026-12-11"],
   ];
   // A game in modes (L-M-N-O-Pom, 2026-12-06, the owner's call: it took in Swap-a-Pom and Junk Drawer and gained Fit):
   // each mode is a page of its own with its own saves, levels and best times, switched by a row of tabs under the
@@ -1605,6 +1606,7 @@ const G = (() => {
     yarngolf: ["Left and right arrows: aim (with Shift, further)", "Up and down arrows: harder or softer (with Shift, more)", "Space or Enter: hit", "Escape: stop aiming"],
     tapetrap: ["Arrow keys: pick a square", "Space or Enter: lay tape or take it up (on a cat: show its reach)", "X or .: a dot, for a square that stays bare", "Backspace: clear the square"],
     treattime: ["Arrow keys: pick a pile", "Space: put it back or take it out", "K or Enter: mark it to stay"],
+    morningstretch: ["Letters: put them in the word", "Backspace: take the last letter back", "Tap a letter in the word to take it back"],
     upatree: ["Letters: change the letter picked, or type a whole word", "Enter: climb with the word typed", "Backspace: take a letter off, or with none typed, step back down a perch"],
     toydoku: ["Arrow keys: pick a square", "1 to 9: put in a toy", "Backspace or 0: take it out", "N: notes on or off", "Escape: let go of the square"],
     pickpile: ["Arrow keys: pick a block that's free", "Space or Enter: take it"],
