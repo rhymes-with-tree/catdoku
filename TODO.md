@@ -118,7 +118,7 @@ Beta label and `noindex` line come out.
 
 - [ ] **Hints: do they explain?** (the owner, 2026-11-24). Every game's Hint should point at a step that can be worked
   out from the board as it stands and say why in the game's own terms, giving the answer only when pressed again (the
-  model is Open the Door!'s `nextStep`). Gone through on 2026-12-04; High Perch, Catdoku, Treat Time and Catwalk were done then, Toydoku and Patches on 2026-12-10, and Yarn, Unravel, Night Light, Day Light and
+  model is Open the Door!'s `nextStep`). Gone through on 2026-12-04; High Perch, Catdoku, Treat Time and Catwalk were done then, Toydoku, Patches and Sunbeams on 2026-12-10, and Yarn, Unravel, Night Light, Day Light and
   Laser Pointer say why their step is the one (Yarn's in about three hints in four; the rest of the time it shows
   the next square without a reason). Where the
   rest stand:
@@ -127,9 +127,11 @@ Beta label and `noindex` line come out.
     or 12 × 12 box in 15, the first press says nothing can be worked out and costs nothing), Toydoku (to its second tier; past that, on levels
     8 to 11, it can still fall back on "the fewest toys"), Patches (two patches sharing a seam with the same two
     fabrics left, or a fabric that would leave a patch near it with none; past that, now and then on the biggest quilts,
-    it can still fall back on "the fewest"), Scratch That, Cross Stitch,
+    it can still fall back on "the fewest"), Sunbeams (a cat with one way, a square only one cat can reach, squares
+    a cat always covers, or a way that would leave a cat no room; past that, now and then on the bigger floors, "the
+    fewest ways"), Scratch That, Cross Stitch,
     Zoomies, Tape Trap, Case Clawsed, Fridge Magnets, Purrfect Square, Meowbile, Twirl (a ribbon that's free).
-  - **Explain some steps, then fall back on the answer:** Sunbeams (a cat with one way, else "the fewest ways"); Hide & Seek (finds a
+  - **Explain some steps, then fall back on the answer:** Hide & Seek (finds a
     box that's safe by logic but doesn't say why).
   - **Only reveal, in logic puzzles:** Tunnel Run, Cat Shuffle, Knock It Off, Bed Hog, If It Fits and Cat Pile (the
     solver's next move: for the sliding and packing puzzles that may be right, as the why is the whole plan).
