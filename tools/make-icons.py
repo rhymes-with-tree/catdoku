@@ -600,6 +600,17 @@ def dottieface(x, y, s):
             + f'<circle cx="{x-s*.38}" cy="{y+s*.1}" r="{s*.17}" fill="#C9D35A"/><circle cx="{x+s*.38}" cy="{y+s*.1}" r="{s*.17}" fill="#C9D35A"/>')
 
 
+def morningstretch():
+    # three rows of letter tiles, each a letter longer (ART, STAR, STAIR, the first two done), the cat's head above the
+    # last: Gus waking up
+    out = ""
+    for y, word, done in ((40, "ART", True), (58, "STAR", True), (76, "STAIR", False)):
+        for i, ch in enumerate(word):
+            out += f'<rect x="{14 + i * 15}" y="{y - 8}" width="14" height="14" rx="3" fill="{"#DCEBD9" if done else "#fff"}" stroke="{INK}" stroke-width="1.6"/>' + text(21 + i * 15, y - .8, ch, 10)
+    out += tabbyface(70, 24, 11)
+    return frame(PAPER, out)
+
+
 def upatree():
     # a cat tree of three perches climbing CAT, COT, DOT, with Dottie at the top and the feather above her
     out = f'<rect x="47" y="30" width="6" height="58" fill="#C99A62" stroke="#5A3D25" stroke-width="1.5"/>'
@@ -1317,7 +1328,7 @@ def yarngolf():
 ICONS = {"catdoku": catdoku, "pounceup": pounceup, "yarn": yarn, "patches": patches, "sunbeams": sunbeams, "toybox": toybox, "pounce": pounce,
          "twirl": twirl, "toebeans": toebeans, "knockitoff": knockitoff, "hideseek": hideseek, "pawlette": pawlette,
          "tangle": tangle, "catwalk": catwalk, "tango": tango, "bubbles": bubbles,
-         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "warmspot": warmspot, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten, "yarngolf": yarngolf}
+         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "morningstretch": morningstretch, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "warmspot": warmspot, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten, "yarngolf": yarngolf}
 
 if __name__ == "__main__":
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "icons")

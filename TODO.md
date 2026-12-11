@@ -84,6 +84,7 @@ Beta label and `noindex` line come out.
 - [ ] **Pounce Up's goals** (`TASKS` in `pounceup/index.html`) were set from an autopilot, which is clumsier than a
   person; tune them from the owner's play and feedback. The race went from 90 to 120 seconds on 2026-11-28. The levels
   were reordered on 2026-11-20, so the counts may want a look on their new levels.
+- [ ] **Morning Stretch** (built 2026-12-11; README "Morning Stretch"; Gus picked at random as its star): play a few levels, online (clues come from Wiktionary). Do the clues read well, are levels 5 to 8 about right, and is the tray big enough to tap? Ideas: a second clue for free as a hint, a Daily mode.
 - [ ] **Kit-Ten:** Fred's one kitten picture (`kitten-star`) could make him a fifth kitten.
 - [ ] **The status line's fraction goals** (`G.tally`, 2026-11-08): look them over on a phone.
 
@@ -246,16 +247,14 @@ when the game is made. In the build order the owner agreed on 2026-11-02 (games 
 taking turns so the New badge doesn't show one shelf twice in a row; new physics or new data last). It's a plan, not
 a request, and it can bend round which new cats are drawn.
 
-1. [ ] **Morning Stretch** (Upwordly, Cat Spells): unscramble six words, each a letter longer, a clue for each; a
-   waking cat stretches further with each longer word. Clues from `G.meaning`, as in Fish Bones and Keyboard Cat.
-2. [ ] **Cat Flap** (Fliptogram, Cat Spells): every letter is paired with another; flip the tiles, each a little cat
+1. [ ] **Cat Flap** (Fliptogram, Cat Spells): every letter is paired with another; flip the tiles, each a little cat
    flap swinging to its partner letter, until every row spells a word, in few flips. The puzzle maker has to pair the
    letters so every row can spell a word.
-3. [ ] **Paw-ball** (pinball, On the Prowl): a playroom table with paws for flippers, springs for bumpers, box ramps
+2. [ ] **Paw-ball** (pinball, On the Prowl): a playroom table with paws for flippers, springs for bumpers, box ramps
    and toy mice. Flippers are moving pieces Wind Up's physics doesn't have yet: the hardest to build.
-4. [ ] **Special Delivery** (Curious Cat): the cat carries each gift to the right person's shoes by the shortest
+3. [ ] **Special Delivery** (Curious Cat): the cat carries each gift to the right person's shoes by the shortest
    route, avoiding the dog. The rules for gifts, routes and dog still need working out.
-5. [ ] **Scent Trail** (synonym trail, Cat Spells): follow the nose from word to same-meaning word to the treat (Up a
+4. [ ] **Scent Trail** (synonym trail, Cat Spells): follow the nose from word to same-meaning word to the treat (Up a
    Tree by meaning). Needs a thesaurus built first (Wiktionary's synonyms or WordNet).
 
 Shortlisted, not yet in the order:
