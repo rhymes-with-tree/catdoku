@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fair Play</title>
-<script src="../move.js?v=2026-12-11.3"></script>
+<script src="../move.js?v=2026-12-11.4"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-11.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-11.4"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-11.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-11.4">
 <style>
 /* Two toys share out a grid in the toy box: every line holds as many of one as the other, no three alike in a row,
    and = / × signs between squares say whether neighbours match. */
@@ -56,6 +56,7 @@
 /* Hint: a toy it puts down glows gold; a wrong toy it finds flashes red */
 .sq.hinted{box-shadow:inset 0 0 0 4px #ECA818;background-color:#FFE9A8;animation:hinted .8s ease-in-out 4 alternate}
 .sq.hintBad{box-shadow:inset 0 0 0 4px #C8392B;animation:hintBad .8s ease-in-out 4 alternate}
+.sq.hintAlso{outline:3px dashed #ECA818;outline-offset:-6px}   /* squares behind a hint's step, dashed round */
 @keyframes hinted{to{box-shadow:inset 0 0 0 7px #ECA818}}
 @keyframes hintBad{to{box-shadow:inset 0 0 0 7px #C8392B}}
 .tray.marking .sq{cursor:crosshair}
@@ -95,7 +96,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-11.3"></script>
+<script src="../games.js?v=2026-12-11.4"></script>
 <script>
 /* ---------- puzzles (plain functions, also run in a background worker) ---------- */
 // A grid of N × N squares, each 0 or 1 (the two toys). Every row and column has N/2 of each, no three the same
@@ -291,7 +292,7 @@ function draw() {
   el.style.gridTemplateColumns = `repeat(${N}, 1fr)`;
   const glows = guesses.list().filter(i => game.grid[i] !== -1);
   const flash = hints.current();
-  el.innerHTML = game.grid.map((v, i) => `<div class="sq${game.givens[i] !== -1 ? " given" : ""}${bad.has(i) ? " bad" : ""}${glows.includes(i) ? " guess" : ""}${flash && flash.i === i ? " " + flash.kind : ""}${keys && keys.at() === i ? " kbcursor" : ""}" data-i="${i}" role="button" aria-label="${v === -1 ? "Empty" : nameOf(game.toys[v])}">${v === -1 ? "" : img(game.toys[v])}</div>`).join("");
+  el.innerHTML = game.grid.map((v, i) => `<div class="sq${game.givens[i] !== -1 ? " given" : ""}${bad.has(i) ? " bad" : ""}${glows.includes(i) ? " guess" : ""}${flash && flash.i === i ? " " + flash.kind : ""}${flash && (flash.also || []).includes(i) ? " hintAlso" : ""}${keys && keys.at() === i ? " kbcursor" : ""}" data-i="${i}" role="button" aria-label="${v === -1 ? "Empty" : nameOf(game.toys[v])}">${v === -1 ? "" : img(game.toys[v])}</div>`).join("");
   // each sign sits on the edge between its two squares
   const cells = [...el.children], box = $("board").getBoundingClientRect(), bl = $("board").clientLeft, bt = $("board").clientTop;
   $("board").querySelectorAll(".sign").forEach(s => s.remove());
@@ -368,22 +369,55 @@ $("restartBtn").onclick = () => { if (undo.restart(g => { g.grid = g.givens.slic
 // Bookmark: the next square you fill glows until it's undone. Return to Bookmark undoes everything back to
 // the latest bookmark in one go (free, as Undo is; G.guesser). Bookmarking puts Mark down.
 $("guessBtn").addEventListener("click", () => { if (guesses.armed() && markTool.on()) { markTool.set(false); draw(); } });
-// Hint: first points out a toy that's wrong, if there is one; otherwise glows a square the rules force from what's
-// on the board and says which toy goes there and why (or, if none is forced, one from the answer). It never moves for you. Any hint keeps you on the same level
-// and costs the gold paw.
-let answer = null;
+// Hint: first points out a toy that's wrong, if there is one; otherwise glows a square that can be worked out from
+// what's on the board and says which toy goes there and why. In order: the simple rules (a pair or gap in a line, a
+// full line, a sign next to a toy, then the signs and counts together); then a square every way to finish its row
+// or column agrees on (lineStep); then a square where the other toy would make the rules fill squares in turn until
+// a row or column can't be finished (whatIf; those squares are dashed round). It never moves for you. Any hint
+// keeps you on the same level and costs the gold paw, except a press that gives nothing away (2026-12-10, Stellyn:
+// "doesn't exactly seem fair"): where nothing can be worked out, the first press only says so, and only asking
+// again, for a toy from the answer, counts.
+let answer = null, nothingAt = null;   // nothingAt: the board where Hint last said nothing can be worked out
 function solution() {
   if (answer && answer.g === game) return answer.sol;
   const out = {}; countSolutions(game.N, game.givens, game.signs, 1, out);
   return (answer = {g: game, sol: out.grid || null}).sol;
 }
-// A square the simple rules fill straight from the board as it is, with the reason in words.
-function forcedSquare() {
-  const N = game.N, half = N / 2, g = game.grid, toy = v => nameOf(game.toys[v]);
+const lineWord = L => L[1] - L[0] === 1 ? "row" : "column";
+const lineName = (L, N) => lineWord(L) === "row" ? `row ${Math.floor(L[0] / N) + 1}` : `column ${L[0] % N + 1}`;
+function signLookup() {
+  const sign = new Map(game.signs.map(x => [Math.min(x.a, x.b) + "," + Math.max(x.a, x.b), x.same]));
+  return (x, y) => sign.get(Math.min(x, y) + "," + Math.max(x, y));
+}
+// Every way to finish one row or column on its own: half of each toy, no three in a row, and its signs kept
+// (every sign sits between two squares of some row or column). Each way is the line's toys in order.
+// With `signs` false, the signs are left out (to tell whether they're what rules a toy out).
+function lineWays(L, g, signOf, signs = true) {
+  const n = L.length, half = n / 2, fixed = L.map(i => g[i]), cnt = [0, 0], cur = fixed.slice(), out = [];
+  fixed.forEach(v => { if (v >= 0) cnt[v]++; });
+  if (cnt[0] > half || cnt[1] > half) return out;
+  (function go(k) {
+    if (k === n) { out.push(cur.slice()); return; }
+    for (const v of fixed[k] >= 0 ? [fixed[k]] : [0, 1]) {
+      if (fixed[k] < 0 && cnt[v] >= half) continue;
+      if (k >= 2 && cur[k - 1] === v && cur[k - 2] === v) continue;
+      if (signs && k >= 1) { const s = signOf(L[k - 1], L[k]); if (s !== undefined && (cur[k - 1] === v) !== s) continue; }
+      cur[k] = v; if (fixed[k] < 0) cnt[v]++;
+      go(k + 1);
+      if (fixed[k] < 0) cnt[v]--; cur[k] = fixed[k];
+    }
+  })(0);
+  return out;
+}
+// A square the simple rules fill straight from the board as it is, with the reason in words. `g` is the board (a
+// copy when whatIf tries a toy); with `deep`, past the simple rules it looks at whole lines (lineStep) and then
+// tries the other toy (whatIf).
+function forcedSquare(g = game.grid, deep = true) {
+  const N = game.N, half = N / 2, toy = v => nameOf(game.toys[v]);
   for (const s of game.signs) for (const [x, y] of [[s.a, s.b], [s.b, s.a]])
     if (g[x] !== -1 && g[y] === -1) return {i: y, v: s.same ? g[x] : 1 - g[x], why: s.same ? "= says it matches its neighbour" : "× says it's not the same as its neighbour"};
   for (const L of lines(N)) {
-    const word = L[1] - L[0] === 1 ? "row" : "column";
+    const word = lineWord(L);
     for (let k = 0; k + 2 < N; k++) {
       const a = g[L[k]], b = g[L[k + 1]], c = g[L[k + 2]];
       if (a !== -1 && a === b && c === -1) return {i: L[k + 2], v: 1 - a, why: `two ${toy(a)} in a row, so the next can't be another`};
@@ -396,10 +430,9 @@ function forcedSquare() {
     }
   }
   // the next rules (added 2026-11-08) use the signs and the counts together
-  const sign = new Map(game.signs.map(x => [Math.min(x.a, x.b) + "," + Math.max(x.a, x.b), x.same]));
-  const signOf = (x, y) => sign.get(Math.min(x, y) + "," + Math.max(x, y));
+  const signOf = signLookup();
   for (const L of lines(N)) {
-    const word = L[1] - L[0] === 1 ? "row" : "column";
+    const word = lineWord(L);
     // an = joining two empty squares beside a toy: both the same as it would make three in a row
     for (let k = 0; k + 2 < N; k++) {
       const p = L[k], q = L[k + 1], r = L[k + 2];
@@ -424,26 +457,91 @@ function forcedSquare() {
         return {i, v: 1 - v, why: `the × pair${xs.length > 1 ? "s" : ""} in this ${word} take${xs.length > 1 ? "" : "s"} one ${oneOf(game.toys[v]).replace(/^an? /, "")} each, which makes all its ${toy(v)}`};
     }
   }
+  return lineStep(g, signOf) || (deep ? whatIf(g) : null);
+}
+// Past the simple rules (2026-12-10): a square that every way to finish its row or column agrees on. The reason
+// is what goes wrong with the other toy there, put as plainly as the line allows.
+function lineStep(g, signOf) {
+  const N = game.N, half = N / 2, toy = v => nameOf(game.toys[v]), one = v => oneOf(game.toys[v]);
+  for (const L of lines(N)) {
+    if (!L.some(i => g[i] === -1)) continue;
+    const ways = lineWays(L, g, signOf);
+    if (!ways.length) continue;
+    for (let k = 0; k < N; k++) {
+      if (g[L[k]] !== -1 || ways.some(w => w[k] !== ways[0][k])) continue;
+      const i = L[k], v = ways[0][k], o = 1 - v, word = lineWord(L), empty = L.filter(j => g[j] === -1);
+      const need = t => half - L.filter(j => g[j] === t).length, kind = t => one(t).replace(/^an? /, "");
+      // what goes wrong when the line's empty squares are filled in a given way: three in a row, or else a sign
+      const breaks = fill => { const h = g.slice(); fill.forEach(([j, t]) => h[j] = t); return lineWays(L, h, signOf, false).length ? "sign" : "three"; };
+      if (need(o) === 1) {
+        const r = breaks(empty.map(j => [j, j === i ? o : v]));
+        return {i, v, why: `this ${word} needs just one more ${kind(o)}, and if it went here, the ${word}'s other empty squares would all be ${toy(v)}` +
+          (r === "three" ? `: three in a row` : `, and that goes against a sign`)};
+      }
+      if (need(v) === 1) {
+        const rs = empty.filter(j => j !== i).map(j => breaks(empty.map(e => [e, e === j ? v : o])));
+        return {i, v, why: `this ${word} needs just one more ${kind(v)}, and anywhere else would ` +
+          (rs.every(r => r === "three") ? `leave three ${toy(o)} in a row` : rs.every(r => r === "sign") ? "go against a sign" : `leave three ${toy(o)} in a row or go against a sign`)};
+      }
+      const h = g.slice(); h[i] = o;
+      const signs = !lineWays(L, h, signOf, false).length ? "" : ", keeping to its signs";
+      return {i, v, why: `${one(o)} here would leave this ${word} no way to finish with ${half} of each toy and no three in a row${signs}`};
+    }
+  }
   return null;
+}
+// Further still (2026-12-10): a square where the other toy would make the rules fill squares in turn until a row
+// or column can't be finished, the shortest such run on the board. Only the toy the answer doesn't have is tried.
+// Returns {i, v, why, also (the squares it fills, dashed round)}.
+function whatIf(g) {
+  const sol = solution(); if (!sol) return null;
+  const N = game.N, signOf = signLookup(), one = v => oneOf(game.toys[v]);
+  const stuck = h => lines(N).find(L => !lineWays(L, h, signOf).length);
+  let best = null;
+  for (let i = 0; i < N * N; i++) {
+    if (g[i] !== -1) continue;
+    const o = 1 - sol[i], h = g.slice(), chain = []; h[i] = o;
+    for (let k = 0; k <= 40 && !(best && chain.length >= best.chain.length); k++) {
+      const L = stuck(h);
+      if (L) { best = {i, o, chain: chain.slice(), L}; break; }
+      const f = forcedSquare(h, false);
+      if (!f) break;
+      h[f.i] = f.v; chain.push(f.i);
+    }
+    if (best && best.chain.length <= 1) break;
+  }
+  if (!best) return null;
+  const {i, o, chain, L} = best, n = chain.length;
+  return {i, v: 1 - o, also: chain,
+    why: n ? `try ${one(o)} here, and the rules fill the dashed square${n > 1 ? "s" : ""}${n > 1 ? " in turn" : ""}, until ${lineName(L, N)} has no way to finish`
+      : `try ${one(o)} here, and ${lineName(L, N)} has no way to finish`};
 }
 function hint() {
   if (!playing()) return;
   const sol = solution(), g = game.grid;
   if (!sol) { G.note("Couldn't work out a hint for this puzzle. Try Undo, or check for a wrong toy.", 4000); return; }
-  game.hinted = true; slip(); guesses.disarm(); markTool.set(false); save();
   const wrong = g.map((v, i) => v !== -1 && v !== sol[i] ? i : -1).filter(i => i >= 0);
+  let f = wrong.length ? null : forcedSquare();
+  if (f && f.v !== sol[f.i]) f = null;
+  // nothing to work out: the first press says so and costs nothing; asked again, a toy from the answer (that counts)
+  if (!wrong.length && !f && !(nothingAt && nothingAt.g === game && nothingAt.key === game.grid.join())) {
+    nothingAt = {g: game, key: game.grid.join()}; hints.clear();
+    hints.show(null, "Nothing can be worked out from the rules just now. Ask again for a toy from the answer: that one counts as a hint.", {uncounted: true});
+    return;
+  }
+  game.hinted = true; slip(); guesses.disarm(); markTool.set(false); save();
   if (wrong.length) {
     const i = wrong.find(i => !guesses.list().includes(i)) ?? wrong[0];
     hints.show({i, kind: "hintBad"}, `That toy's wrong${G.andMore(wrong.length - 1)}`);
-  } else {
-    let f = forcedSquare();
-    if (!f || f.v !== sol[f.i]) { const i = g.findIndex(v => v === -1); f = {i, v: sol[i], why: ""}; }
-    // show the square and why it's settled; asked again, what goes there. The player puts it down.
-    const a = oneOf(game.toys[f.v]), A = a[0].toUpperCase() + a.slice(1);
-    // with no rule to give, it says so: the toy comes straight from the answer
-    hints.show({i: f.i, kind: "hinted"}, !hints.level() ? (f.why ? `The glowing square can be worked out: ${f.why}.` : "No simple rule settles a square just now, so this one comes from the answer: ask again for what goes there.")
-      : f.why ? `${A} goes in the glowing square: ${f.why}.` : `${A} goes in the glowing square. That's straight from the answer: no simple rule settles a square here yet.`);
+    return;
   }
+  if (!f) { const i = g.findIndex(v => v === -1); f = {i, v: sol[i], why: ""}; }
+  // show the square and why it's settled; asked again, what goes there (and the squares behind it, dashed round).
+  // The player puts it down.
+  const a = oneOf(game.toys[f.v]), A = a[0].toUpperCase() + a.slice(1), again = hints.level() > 0 || !f.why;
+  hints.show(again ? {i: f.i, kind: "hinted", also: f.also} : {i: f.i, kind: "hinted"},
+    !again ? (f.also ? `The glowing square can be worked out: what if it were ${oneOf(game.toys[1 - f.v])}? Follow the rules from there.` : `The glowing square can be worked out: ${f.why}.`)
+      : f.why ? `${A} goes in the glowing square: ${f.why}.` : `${A} goes in the glowing square, straight from the answer: nothing on the board settles a square yet.`);
 }
 $("hintBtn").onclick = hint;
 addEventListener("resize", () => { if (game) draw(); });

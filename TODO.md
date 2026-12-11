@@ -119,15 +119,20 @@ Beta label and `noindex` line come out.
 
 - [ ] **Hints: do they explain?** (the owner, 2026-11-24). Every game's Hint should point at a step that can be worked
   out from the board as it stands and say why in the game's own terms, giving the answer only when pressed again (the
-  model is Open the Door!'s `nextStep`). Gone through on 2026-12-04; High Perch, Catdoku, Treat Time and Catwalk were done then, Toydoku and Patches on 2026-12-10, and Yarn, Unravel, Night Light, Day Light and
+  model is Open the Door!'s `nextStep`). Gone through on 2026-12-04; High Perch, Catdoku, Treat Time and Catwalk were done then, Toydoku, Patches and Sunbeams on 2026-12-10, and Yarn, Unravel, Night Light, Day Light and
   Laser Pointer say why their step is the one (Yarn's in about three hints in four; the rest of the time it shows
   the next square without a reason). Where the
   rest stand:
-  - **Explain already:** Open the Door!, Window Ledges, Fair Play, Toydoku (to its second tier; past that, on levels
+  - **Explain already:** Open the Door!, Window Ledges, Fair Play (a square its whole row or column settles, or one
+    where the other toy would leave a row or column no way to finish, since 2026-12-10; past that, about one 10 × 10
+    or 12 × 12 box in 15, the first press says nothing can be worked out and costs nothing), Toydoku (to its second tier; past that, on levels
     8 to 11, it can still fall back on "the fewest toys"), Patches (two patches sharing a seam with the same two
     fabrics left, or a fabric that would leave a patch near it with none; past that, now and then on the biggest quilts,
-    it can still fall back on "the fewest"), Scratch That, Cross Stitch,
-    Sunbeams (a cat with one way, else a square only one cat can reach; about one step in a hundred falls back on "the fewest ways"), Zoomies, Tape Trap, Case Clawsed, Fridge Magnets, Purrfect Square, Meowbile, Twirl (a ribbon that's free), Hide & Seek (a number with all its cats found, two numbers' boxes one inside the other, or every cat placed; 2026-12-11).
+    it can still fall back on "the fewest"), Sunbeams (a cat with one way, a square only one cat can reach, squares
+    a cat always covers, or a way that would leave a cat no room; past that, now and then on the bigger floors, "the
+    fewest ways"), Scratch That, Cross Stitch,
+    Zoomies, Tape Trap, Case Clawsed, Fridge Magnets, Purrfect Square, Meowbile, Twirl (a ribbon that's free), Hide & Seek (a number with all its cats
+    found, two numbers' boxes one inside the other, or every cat placed; 2026-12-11).
   - **Only reveal, in logic puzzles:** Tunnel Run, Cat Shuffle, Knock It Off, Bed Hog, If It Fits and Cat Pile (the
     solver's next move: for the sliding and packing puzzles that may be right, as the why is the whole plan).
   - **Revealing is the point** (word, memory, luck and action games): Kitten Caboodle, Fish Bones (the letter a place wants, then the swap, as in
