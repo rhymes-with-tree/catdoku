@@ -126,9 +126,7 @@ Beta label and `noindex` line come out.
     8 to 11, it can still fall back on "the fewest toys"), Patches (two patches sharing a seam with the same two
     fabrics left, or a fabric that would leave a patch near it with none; past that, now and then on the biggest quilts,
     it can still fall back on "the fewest"), Scratch That, Cross Stitch,
-    Sunbeams (a cat with one way, else a square only one cat can reach; about one step in a hundred falls back on "the fewest ways"), Zoomies, Tape Trap, Case Clawsed, Fridge Magnets, Purrfect Square, Meowbile, Twirl (a ribbon that's free).
-  - **Explain some steps, then fall back on the answer:** Hide & Seek (finds a
-    box that's safe by logic but doesn't say why).
+    Sunbeams (a cat with one way, else a square only one cat can reach; about one step in a hundred falls back on "the fewest ways"), Zoomies, Tape Trap, Case Clawsed, Fridge Magnets, Purrfect Square, Meowbile, Twirl (a ribbon that's free), Hide & Seek (a number with all its cats found, two numbers' boxes one inside the other, or every cat placed; 2026-12-11).
   - **Only reveal, in logic puzzles:** Tunnel Run, Cat Shuffle, Knock It Off, Bed Hog, If It Fits and Cat Pile (the
     solver's next move: for the sliding and packing puzzles that may be right, as the why is the whole plan).
   - **Revealing is the point** (word, memory, luck and action games): Kitten Caboodle, Fish Bones (the letter a place wants, then the swap, as in

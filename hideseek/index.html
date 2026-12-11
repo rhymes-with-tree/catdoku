@@ -166,28 +166,28 @@ const nbrs = i => { const x = i % W, y = (i / W) | 0, out = [];
 // for each safe box found; that returns the label it turns out to have, or -1 to stop.
 function deduce(known, sure, cats, safe) {
   const N = W * H, mk = Uint8Array.from(sure), lab = known;   // labels found on the way are written into `known`
-  const learn = i => { if (lab[i] >= 0) return true; const v = safe(i); if (v < 0) return false; lab[i] = v; return true; };
+  const learn = (i, why) => { if (lab[i] >= 0) return true; const v = safe(i, why); if (v < 0) return false; lab[i] = v; return true; };
   for (let changed = true; changed;) {
     changed = false;
     const cons = [];
     for (let i = 0; i < N; i++) if (lab[i] >= 0) {
       const u = nbrs(i).filter(j => lab[j] < 0 && !mk[j]); if (!u.length) continue;
       const need = lab[i] - nbrs(i).filter(j => mk[j]).length;
-      if (need === 0) { for (const j of u) if (!learn(j)) return; changed = true; }
+      if (need === 0) { for (const j of u) if (!learn(j, {kind: "done", from: [i]})) return; changed = true; }
       else if (need === u.length) { u.forEach(j => { mk[j] = 1; }); changed = true; }
-      else cons.push([u, need]);
+      else cons.push([u, need, i]);
     }
     if (changed) continue;
-    outer: for (const [a, na] of cons) for (const [b, nb] of cons) {
+    outer: for (const [a, na, ia] of cons) for (const [b, nb, ib] of cons) {
       if (a === b || a.length >= b.length || !a.every(j => b.includes(j))) continue;
       const rest = b.filter(j => !a.includes(j)), need = nb - na;
-      if (need === 0) { for (const j of rest) if (!learn(j)) return; changed = true; break outer; }
+      if (need === 0) { for (const j of rest) if (!learn(j, {kind: "inside", from: [ia, ib]})) return; changed = true; break outer; }
       if (need === rest.length) { rest.forEach(j => { mk[j] = 1; }); changed = true; break outer; }
     }
     if (!changed) {
       const unk = []; for (let i = 0; i < N; i++) if (lab[i] < 0 && !mk[i]) unk.push(i);
       const left = cats - mk.reduce((s, v) => s + v, 0);
-      if (unk.length && left === 0) { for (const j of unk) if (!learn(j)) return; changed = true; }
+      if (unk.length && left === 0) { for (const j of unk) if (!learn(j, {kind: "count", from: []})) return; changed = true; }
       else if (unk.length && left === unk.length) { unk.forEach(j => { mk[j] = 1; }); changed = true; }
     }
   }
@@ -373,12 +373,17 @@ function hint() {
   }
   const known = new Int8Array(W * H).fill(-1); open.forEach(i => { known[i] = label(i); });
   const sure = new Uint8Array(W * H); caught.forEach(i => { sure[i] = 1; });
-  let found = -1;
-  deduce(known, sure, game.C, i => { if (!open.has(i)) { found = i; return -1; } return label(i); });
+  let found = -1, why = null;
+  deduce(known, sure, game.C, (i, w) => { if (!open.has(i)) { found = i; why = w; return -1; } return label(i); });
   if (found < 0) { for (let i = 0; i < W * H; i++) if (!cat[i] && !open.has(i)) { found = i; break; } }
   if (found < 0) return;
   if (!game.hinted) { game.hinted = true; save(); }
-  hints.show({i: found}, "That box is safe to check.");
+  // The numbers behind the step glow too, with a line on why: its cats are all found or sure, one number's boxes sit
+  // inside another's with the same cats between them, or every cat is already placed. Else only the safe box.
+  const line = {done: "The glowing number has all its cats among the boxes found or sure, so the glowing box beside it is safe.",
+    inside: "One glowing number's boxes sit inside the other's and both need the same number of cats, so the glowing box is safe.",
+    count: "Every cat is already found or sure, so the glowing box is safe."}[why && why.kind];
+  hints.show({i: found, why: why ? why.from : []}, line || "That box is safe to check.");
 }
 
 /* ---------- drawing ---------- */
@@ -411,7 +416,7 @@ function layout() {
 }
 function draw() {
   const kids = $("board").children, reveal = game.won || game.lost, hm = hints.current();
-  for (let i = 0; i < kids.length; i++) { kids[i].classList.toggle("hintme", !!(hm && hm.i === i)); kids[i].classList.toggle("bad", !!(hm && hm.i === i && hm.bad)); }
+  for (let i = 0; i < kids.length; i++) { kids[i].classList.toggle("hintme", !!(hm && (hm.i === i || (hm.why || []).includes(i)))); kids[i].classList.toggle("bad", !!(hm && hm.i === i && hm.bad)); }
   $("count").textContent = game.won ? `🐱 all ${game.C} found` : `🐱 ${game.C - mark.size - caught.size} left`;
   lives.show();
   for (let i = 0; i < W * H; i++) {
