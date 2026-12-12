@@ -611,16 +611,17 @@ def morningstretch():
     return frame(PAPER, out)
 
 
-def pairplay():
-    # a 3 x 3 pile of toys on coloured tiles, two tiles that share a toy lit with a dotted line between them, the rest faded
-    tiles = [[(PERI, TEAL), (ORANGE, RED), (GREEN, PLUM)], [(YELLOW, RED), (PERI, PLUM), (TEAL, TEAL)], [(ORANGE, PLUM), (GREEN, RED), (PERI, YELLOW)]]
+def luckynine():
+    # a 3 x 3 pile of numbered tiles, the 4 and 5 (which make nine) lit with a line between them, and the rest faded
+    cols = {4: GREEN, 5: LIME, 7: ORANGE, 2: PERI, 9: PLUM, 6: YELLOW, 8: RED, 1: "#8D78AD", 3: TEAL}
+    grid = [[7, 2, 9], [4, 8, 6], [1, 5, 3]]
     out = ""
-    for r, row in enumerate(tiles):
-        for c, (bg, ball) in enumerate(row):
+    for r, row in enumerate(grid):
+        for c, n in enumerate(row):
             x, y = 17 + c * 23, 17 + r * 23
-            lit = (r, c) in ((1, 0), (2, 1))
-            out += (f'<g opacity="{1 if lit else .4}"><rect x="{x}" y="{y}" width="20" height="20" rx="5" fill="{tint(bg, .45)}" stroke="{INK}" stroke-width="{2.2 if lit else 1.6}"/>'
-                    + yarnball(x + 10, y + 10, 6.2, ball) + '</g>')
+            lit = n in (4, 5)
+            out += (f'<g opacity="{1 if lit else .35}"><rect x="{x}" y="{y}" width="20" height="20" rx="5" fill="{cols[n]}" stroke="{INK}" stroke-width="{2.2 if lit else 1.6}"/>'
+                    + text(x + 10, y + 11, n, 14) + '</g>')
     out += f'<path d="M35 57L44 66" stroke="{INK}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="1 5"/>'
     return frame(PAPER, out)
 
@@ -1342,7 +1343,7 @@ def yarngolf():
 ICONS = {"catdoku": catdoku, "pounceup": pounceup, "yarn": yarn, "patches": patches, "sunbeams": sunbeams, "toybox": toybox, "pounce": pounce,
          "twirl": twirl, "toebeans": toebeans, "knockitoff": knockitoff, "hideseek": hideseek, "pawlette": pawlette,
          "tangle": tangle, "catwalk": catwalk, "tango": tango, "bubbles": bubbles,
-         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "morningstretch": morningstretch, "pairplay": pairplay, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "warmspot": warmspot, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten, "yarngolf": yarngolf}
+         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "morningstretch": morningstretch, "luckynine": luckynine, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "warmspot": warmspot, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten, "yarngolf": yarngolf}
 
 if __name__ == "__main__":
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "icons")
