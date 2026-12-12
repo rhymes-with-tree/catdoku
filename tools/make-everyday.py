@@ -12,7 +12,8 @@ here = os.path.dirname(os.path.abspath(__file__))
 words = [json.load(open(os.path.join(here, "..", "words", f))) for f in ("words.json", "long.json")]
 common = [x for d in words for x in d["common"].split()]
 plain = lambda x: not re.search(r"(ing|ed|ly|est|ier|ies|ied|ful)$", x) and not (x.endswith("s") and not re.search(r"(ss|us|is)$", x))
-keep = sorted(x for x in common if plain(x) and zipf_frequency(x, "en") >= CUTOFF)
+HAND = set("app bio bluetooth bot cafe covid crypto cyber ebook eco gameplay gif intro jedi lockdown offline repost tech wellbeing wifi yay zen axe cds stat".split())   # hand-added to the list (make-wordlist.py, ALSO): always everyday
+keep = sorted(x for x in common if (plain(x) and zipf_frequency(x, "en") >= CUTOFF) or x in HAND)
 path = os.path.join(here, "..", "words", "everyday.json")
 json.dump({"everyday": " ".join(keep)}, open(path, "w"), separators=(",", ":"))
 print(path, len(keep), "words of", len(common), os.path.getsize(path), "bytes")
