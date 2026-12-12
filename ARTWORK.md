@@ -61,10 +61,8 @@ Most of the cats are just cats, and any game can use them. The `c14-…`, `c15-�
 have names, and most have their own files (`name-1.webp`, `name-2.webp`, …). Every named cat can also be used as an ordinary cat
 anywhere, but keep track of who they are, because they'll be featured in games of their own.
 
-**Stars decided, pictures still to come** (the owner, 2026-11-12): **Pangur Bán** (Pangur for short) will be the star of
-Cat Burglar, and **Fitzwilliam Darcy** (Fitz) the star of Pawlette. Neither has pictures in `cats/` yet; when they
-arrive, add each to the list below with what they look like, and give the game its title cat, gold-paw card,
-tagline and front-page icon as Bowtie has in Tunnel Run. **Crow**, the shop cat at a witch's supply shop (The Raven's Wing Magical Co-Op in Portland, Oregon,
+**Stars decided** (the owner, 2026-11-12): **Pangur Bán** (Pangur for short) stars in Cat Burglar and **Fitzwilliam Darcy** (Fitz) in Pawlette (pictures in, 2026-12-11; see their entries below; the gold-paw cards, taglines and front-page icons are still to do).
+**Crow**, the shop cat at a witch's supply shop (The Raven's Wing Magical Co-Op in Portland, Oregon,
 https://theravenswing.com/; the shop wants the publicity, so name it and link to it; the game's shop is the site's own version, drawn in the
 site's colours, not the shop's), is to star
 in Crow's Drawers, dowsing for things hidden in the shop's apothecary drawers (the owner, 2026-11-13; see `IDEAS.md`).
@@ -112,6 +110,8 @@ Warm Spot's star is Ezer once his pictures are in; until then it's Smudge (the o
   `jan-brady-34` leaping on the gold-paw card) and of Hide & Seek (he hides among the cats in the
   boxes as `c16-3`, `c16-5`, `jan-brady-15` and `jan-brady-33`, his tail is up beside the title in
   `jan-brady-22`, and `jan-brady-31` looks up from the gold-paw card).
+- **Pangur Bán** (`pangur-…`, a white cat with orange-cream tabby patches and blue eyes) stars in Cat Burglar (`pangur-1`, his face, peeks round the corner of the title). Cut 2026-12-11 from a generated sheet that had a painted-on checkerboard rather than real transparency, so a few pictures still have a thin dark edge and whisker fragments. Kept: `pangur-1` face, `-4` standing tail up, `-6` loaf, `-7` curled asleep, `-10` walking, `-12` crouched with a blue ball, `-15` neutral, `-16` eyes shut, `-17` yawning, `-18` looking up, `-19` licking, `-20` open mouth (all faces) and `-21` paw pads. Left out as badly cut: the sitting-front, sitting-looking-up, crouch, lying, belly-up, stretch, leap and from-behind poses; re-cut them from the sheet (or ask for a transparent one) before use.
+- **Fitzwilliam Darcy** (Fitz; `fitz-…`, a black and white long-haired cat with a white bib and green-yellow eyes) stars in Pawlette (`fitz-9`, curled asleep, beside the title). Cut the same way as Pangur. Kept: `fitz-3` sitting looking up, `-5` standing tail up, `-8` lying, `-9` curled asleep, `-11` crouched, `-12` leaping, `-14` sitting looking over his shoulder, `-15` neutral face, `-17` yawning, `-18` licking, `-19` open mouth, `-20` paw pads. Others were cut badly and are left out.
 - **Higgins** (`higgins-…`, brown tabby, overweight, with a big thick neck from going through puberty; looks like Gus,
   but they aren't the same cat) is a one-of-a-kind character too, and the mascot of
   Catdoku: `higgins-1` sits beside the title, `higgins-face` (cut from it) is every cat on the board, in the counter, the walkthrough and the cat facts, and `higgins-2` stretches out on the gold-paw card.

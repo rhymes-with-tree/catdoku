@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Morning Stretch</title>
-<script src="../move.js?v=2026-12-11.4"></script>
+<script src="../move.js?v=2026-12-12.6"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-11.4"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-12.6"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-11.4">
+<link rel="stylesheet" href="../games.css?v=2026-12-12.6">
 <style>
 /* Gus is asleep, curled up. Each word you unscramble is a letter longer than the last, and he wakes a little more:
    curled up, asleep, belly up, sitting, sitting up, and at the sixth, stretched right out. */
@@ -100,31 +100,37 @@ button.cell{cursor:pointer}
 
 </main>
 
-<script src="../games.js?v=2026-12-11.4"></script>
+<script src="../games.js?v=2026-12-12.6"></script>
 <script>
 /* ---------- the words ---------- */
 // A stretch is a chain of words, each the last one's letters plus one more, rearranged (STAR, STAIR, STRAIN…). Levels
 // set where it starts, how many words, how many must be everyday ("familiar") ones, and whether the new letter is marked.
-const LEVELS = [null, {lo: 3, n: 3, fam: 3, mark: true}, {lo: 3, n: 4, fam: 3, mark: true}, {lo: 3, n: 5, fam: 3, mark: true},
-  {lo: 3, n: 6, fam: 3, mark: true}, {lo: 3, n: 6, fam: 2, mark: false}, {lo: 3, n: 6, fam: 1, mark: false},
-  {lo: 4, n: 6, fam: 2, mark: false}, {lo: 4, n: 6, fam: 1, mark: false}];
+const LEVELS = [null, {lo: 3, n: 3, fam: 3, mark: true}, {lo: 3, n: 4, fam: 4, mark: true}, {lo: 3, n: 5, fam: 5, mark: true},
+  {lo: 3, n: 6, fam: 5, mark: true}, {lo: 3, n: 6, fam: 4, mark: false}, {lo: 3, n: 6, fam: 3, mark: false},
+  {lo: 4, n: 6, fam: 4, mark: false}, {lo: 4, n: 6, fam: 3, mark: false}];
 const MAX_LEVEL = 8;
 const key = s => [...s].sort().join("");
 // Words left out of the chains (never a clue to read to a child, whatever the list says is common)
 const RUDE = /^(bastard|bugger|boob|cock|bitch|sex|damn|whor|slut|porn|rape|piss|crap|tits|arse|prick|dick|hell$|hells$|rectum|penis|vagin|anal$|anus|breast|erotic|nude|naked|kill|murder|corpse|gay|drunk|vomit|nazi|negro|retard|spic|wank|pimp|fart|poo|turd|nipple|gonad|sperm|semen|orgy|lust|incest|molest|slave|suicide|abort|genital|condom|stripper|bondage|hooker|sodom)/;
-let FAM = null, BYKEY = null, ALL = null, TOPS = null;
+let OK = null, FAM = null, BYKEY = null, ALL = null, TOPS = null;
 // The shared lists: familiar and common words (less plurals and other forms, whose clues read badly), indexed by their
 // letters. A word is only used if no other common word has the same letters, so there's one answer.
 async function loadWords() {
   const get = f => (window.WORDS_INLINE && window.WORDS_INLINE[f]) || fetch(`../words/${f}.json?v=${window.SITE_BUILD || ""}`).then(r => { if (!r.ok) throw new Error("couldn't load the word list"); return r.json(); });
-  const [w, l] = await Promise.all([get("words"), get("long")]);
+  const [w, l, e] = await Promise.all([get("words"), get("long"), get("everyday")]);
   const split = s => s.split(" ");
   const fam = split(w.familiar).concat(split(l.familiar)), com = fam.concat(split(w.common), split(l.common)), all = com.concat(split(w.more), split(l.more));
   ALL = new Set(all);
   const base = x => !RUDE.test(x) && !/(ing|ed|ly|ers|ier|iest)$/.test(x) && !(x.endsWith("s") && (ALL.has(x.slice(0, -1)) || ALL.has(x.slice(0, -2)))) && !(x.endsWith("er") && (ALL.has(x.slice(0, -2)) || ALL.has(x.slice(0, -1))));
+  // Familiar words are fine in any form we let through. The wider "common" list is full of rare words and of plurals and
+  // -est or -ied forms (NUNCIO, FLASHEST), so a common word is only used if it is on words/everyday.json (those with a
+  // wordfreq score of 3.0 or more, tools/make-everyday.py) and isn't a plural or -est/-ied form. All of them still count
+  // when working out whether the letters spell just one word, so a typed anagram is never marked wrong.
+  const famSet = new Set(fam), everyday = new Set(split(e.everyday));
+  OK = x => base(x) && (famSet.has(x) || everyday.has(x));
   FAM = new Set(fam.filter(base)); BYKEY = new Map(); TOPS = {};
   for (const x of com) if (base(x)) { const k = key(x); if (!BYKEY.has(k)) BYKEY.set(k, new Set()); BYKEY.get(k).add(x); }
-  for (const x of com) if (base(x) && BYKEY.get(key(x)).size === 1) (TOPS[x.length] = TOPS[x.length] || []).push(x);
+  for (const x of com) if (OK(x) && BYKEY.get(key(x)).size === 1) (TOPS[x.length] = TOPS[x.length] || []).push(x);
 }
 const pickOf = a => a[Math.floor(Math.random() * a.length)];
 function shuf(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -133,7 +139,7 @@ function descend(word, lo) {
   if (word.length === lo) return [word];
   for (const o of shuf([...new Set([...word].map((_, i) => word.slice(0, i) + word.slice(i + 1)))])) {
     const set = BYKEY.get(key(o));
-    if (set && set.size === 1) { const r = descend([...set][0], lo); if (r) return [word, ...r]; }
+    if (set && set.size === 1 && OK([...set][0])) { const r = descend([...set][0], lo); if (r) return [word, ...r]; }
   }
   return null;
 }
@@ -187,8 +193,11 @@ const clueCache = {}, clueAt = {};
 const FORM = /^(plural|simple past|past participle|present participle|third-person|alternative|obsolete|archaic|misspelling|eye dialect|nonstandard|initialism|abbreviation|acronym|clipping|diminutive|comparative|superlative|inflection|contraction|dated|rare|informal|slang)\b/i;
 function cluesOf(word) {
   return clueCache[word] || (clueCache[word] = G.meaning(word).then(ms => {
-    const out = ms.map(m => m.text.replace(new RegExp(word, "ig"), "▢▢▢").replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim())
-      .filter(t => t.length > 3 && !FORM.test(t) && !/^[a-z]+ of /i.test(t)).map(t => t.length > 130 ? t.slice(0, t.lastIndexOf(" ", 127)) + "…" : t);
+    const all = ms.map(m => m.text.replace(new RegExp(word, "ig"), "▢▢▢").replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim())
+      .filter(t => t.length > 3).map(t => t.length > 130 ? t.slice(0, t.lastIndexOf(" ", 127)) + "…" : t);
+    // Forms of another word ("superlative of flash") only when there is nothing better: still a fair clue.
+    const out = all.filter(t => !FORM.test(t) && !/^[a-z]+ of /i.test(t));
+    if (!out.length) return all.length ? all : Promise.reject(new Error("none"));
     if (!out.length) throw new Error("none");
     return out;
   }).catch(e => { delete clueCache[word]; throw e; }));
@@ -197,11 +206,11 @@ function showClue() {
   const box = $("clue"), w = cur(), k = game.solved;
   if (game.won) { box.hidden = true; return; }
   box.hidden = false;
-  const fallback = () => `No clue to fetch (it needs the internet). It starts with ${w[0].toUpperCase()}.`;
+  const fallback = off => `${off ? "No clue to fetch (it needs the internet)." : "No clue for this one."} It starts with ${w[0].toUpperCase()}.`;
   const paint = (text, more) => { if (cur() !== w) return; box.innerHTML = ""; const n = document.createElement("span"); n.className = "no"; n.textContent = `${k + 1}.`; const t = document.createElement("span"); t.textContent = text; box.append(n, t);
     if (more) { const m = document.createElement("span"); m.className = "more"; m.textContent = "tap: another"; box.append(m); } };
   paint("Finding the clue…");
-  cluesOf(w).then(list => { const i = (clueAt[w] || 0) % list.length; paint(list[i], list.length > 1); }, () => paint(fallback()));
+  cluesOf(w).then(list => { const i = (clueAt[w] || 0) % list.length; paint(list[i], list.length > 1); }, e => paint(fallback(!(e && /^(none|404)$/.test(e.message)))));
 }
 function nextClue() { if (!game || game.won) return; const w = cur(); clueAt[w] = (clueAt[w] || 0) + 1; showClue(); }
 $("clue").onclick = nextClue;

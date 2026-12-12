@@ -28,7 +28,7 @@ def words(top, lo=3, hi=8):
                 found |= {w.strip() for w in open(f, encoding="latin-1")}
     return {w for w in found if re.fullmatch(f"[a-z]{{{lo},{hi}}}", w) and w not in SLURS}
 # everyday words SCOWL doesn't have, added by hand
-ALSO = set("droid droids".split())
+ALSO = set("droid droids app bio bluetooth bot cafe covid crypto cyber ebook eco gameplay gif intro jedi lockdown offline repost tech wellbeing wifi yay zen axe cds stat".split())   # all after droids added 2026-12-12 (the owner's picks from the everyday words wordfreq has and the list lacked)
 # newer words that count when made but are never starts, goals or hints
 MORE_ALSO = set("fae".split())
 def write(path, lo, hi):
