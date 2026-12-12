@@ -19,7 +19,7 @@ is described in `README.md`, not here; git keeps the history.
 
 ### Betas: play them and say what's not there yet
 
-Eight games are in beta (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
+Nine games are in beta (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
 Beta label and `noindex` line come out.
 
 - [ ] **Moving Day** (in beta again since 2026-11-24 while it's reworked; README "Moving Day", simulated players in
@@ -64,6 +64,7 @@ Beta label and `noindex` line come out.
   the words are the player's own). Then tune the goals from the owner's play (the simulated players never swap without
   making a word, which the rules now allow), and re-run the ladder calibration. On a phone: is the soft purr too loud
   or too quiet (`purring.base`), and should Moonpie tremble a little while it's on (offered)?
+- [ ] **Lucky Nine** (in beta since 2026-12-12; README "Lucky Nine"; Willow picked at random as its star; built from the owner's screenshot of a number pair-clearing puzzle, with "match or make nine" for the rule): play it. Is nine the right rule (a 9 only goes with a 9), are the eight levels (rows and Adds) too easy or hard (the plain player left 59% of Adds unused at level 1 and 29% at level 8), is Add (copying what's left) fun, should a score or coins come back, and are 29 to 37 pixel tiles big enough to tap?
 - [ ] **Morning Stretch** (in beta since 2026-12-11; README "Morning Stretch"; Gus picked at random as its star): play a few levels online (clues come from Wiktionary). Do the clues read well, is the level shape right (3 to 6 words, the new letter marked on levels 1 to 4, rarer words from 5 to 8), and is the tray big enough to tap? Ideas: a free second clue as a hint, a Daily mode. Then it joins `GAMES`.
 - [ ] **Pawstcards** (in beta since 2026-11-11, 60 countries): see whether the easier start of 2026-12-01 (Pick, three
   untimed warm-ups of the 20 most famous places, wrong names from other continents) and the postcards picked again for

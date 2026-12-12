@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lucky Nine</title>
+<script src="../move.js?v=2026-12-12.10"></script>
+<meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
+<!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
+<meta name="robots" content="noindex">
+<script>
+// A home-screen app can keep showing an old saved copy of this page. Check for a newer
+// version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
+(function () {
+  var BUILD = "2026-12-12.10"; window.SITE_BUILD = BUILD;
+  fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
+    v = v.trim(); var tried = null;
+    try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
+    if (v && v !== BUILD && tried !== v) { try { sessionStorage.setItem("catdoku.reloadedFor", v); } catch (e) {} location.reload(); }
+  }).catch(function () {});
+})();
+</script>
+
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ECEEE7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1F1C24" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../games.css?v=2026-12-12.10">
+<style>
+/* Willow sits beside the title; she curls up as the pile gets smaller. */
+.title{display:flex;align-items:flex-end;gap:6px}
+.willow{display:block;height:64px;width:auto;margin-bottom:-6px}
+@media (max-height:760px){.willow{height:46px;margin-bottom:-4px}}
+/* the pile: nine columns of numbered tiles; it scrolls inside its box when it grows past it */
+.pilebox{position:relative;width:var(--board);--aspect:1.15;height:auto;max-height:min(calc(var(--board) * var(--aspect)),calc(100svh - 270px));min-height:calc(var(--board) * .3);box-sizing:border-box;
+  background:var(--panel);border:3px solid var(--ink);border-radius:12px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:5px}
+.pile{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.t{aspect-ratio:1;min-width:0;box-sizing:border-box;border-radius:8px;border:2px solid #2A2530;font:800 calc(var(--tw,36px) * .58) var(--font);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;
+  background:var(--num);color:var(--ink-on)}
+.t.gone{background:transparent;border-color:transparent;color:var(--ink);opacity:.22;cursor:default;pointer-events:none}
+.t.sel{box-shadow:0 0 0 3px #fff,0 0 0 6px #2A2530;position:relative;z-index:1}
+.t.hintcell{box-shadow:0 0 0 3px #fff,0 0 0 6px #ECA818;position:relative;z-index:1}
+.t.kbcursor{outline:3px solid #73A7AE;outline-offset:2px}
+.t.bad{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+button#addBtn.hintcell{box-shadow:0 0 0 3px #ECA818;border-radius:12px}
+.card img.leappic{display:block;width:60%;max-width:240px;height:auto;margin:0 auto 6px}
+@media (orientation:landscape) and (max-height:500px){body:not(.full) main > .pilebox.stage{height:calc(var(--board) * var(--aspect));max-height:none}}
+@media (prefers-reduced-motion:reduce){.t.bad{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <header><div class="title"><h1>Lucky Nine</h1><span class="beta" title="Still being made: things may change">Beta</span><img class="willow" id="willow" src="../cats/willow-1.webp" alt="Willow, sitting"></div><div class="stripe"></div><p class="tagline">Clear the cats' lives in pairs that match or make nine</p></header>
+  <nav class="games" id="games" aria-label="Games"></nav>
+
+  <div class="status"><span id="count"></span><button class="timer" id="timer" hidden></button><span class="msg" id="msg" aria-live="polite"></span></div>
+
+  <div class="wrap stage pilebox" id="board"><div class="pile" id="pile" role="grid" aria-label="The pile of lives"></div></div>
+  <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+
+  <div class="actions">
+    <button id="hintBtn">Hint</button>
+    <button id="undoBtn">Undo</button>
+    <button id="restartBtn">Restart</button>
+    <button id="addBtn" data-icon="plus">Add</button>
+    <button id="linkBtn">Share</button>
+    <button id="bestBtn">Best times</button>
+    <button id="helpBtn">How to play</button>
+  </div>
+  <div class="bar">
+    <label>Level <select id="levelSel" aria-label="Level"></select></label>
+    <button id="newBtn" class="primary">New pile</button>
+  </div>
+
+</main>
+
+<script src="../games.js?v=2026-12-12.10"></script>
+<script>
+/* ---------- the rules ---------- */
+// A pile of lives, 9 to a row, each a number from 1 to 9. Clear two at a time: the same number, or two that make nine
+// (a cat has nine lives, so a 9 only goes with another 9). They have to be able to reach each other: neighbours in a
+// straight line (across, down or diagonal) with only cleared squares between, or with only cleared squares between them
+// in reading order, so the end of one row meets the start of the next. Add copies every life still left onto the end.
+const COLS = 9;
+const LEVELS = [null, {rows: 4, adds: 5}, {rows: 5, adds: 4}, {rows: 6, adds: 4}, {rows: 8, adds: 3}, {rows: 9, adds: 3}, {rows: 10, adds: 2}, {rows: 12, adds: 2}, {rows: 14, adds: 1}];
+const MAX_LEVEL = 8;
+/* LOGIC */
+function makePile(level, seed) {
+  let s = seed >>> 0 || 1;
+  const rnd = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+  let n = LEVELS[level].rows * 9; if (n % 2) n--;
+  const out = [];
+  while (out.length < n) {
+    const r = rnd() * 9, k = r < 2 ? 1 : r < 4 ? 2 : r < 6 ? 3 : r < 8 ? 4 : 0;   // a class of lives that go together; 9s are rarer
+    if (!k) { out.push(9, 9); continue; }
+    const a = rnd() < .5 ? k : 9 - k, b = rnd() < .5 ? k : 9 - k;
+    out.push(a, b);
+  }
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+const okValues = (a, b) => a === b || a + b === 9;
+// Can square i and square j be cleared together? (v: the numbers, gone: which are cleared)
+function reach(v, gone, i, j) {
+  if (i === j) return false;
+  if (i > j) [i, j] = [j, i];
+  if (gone[i] || gone[j] || !okValues(v[i], v[j])) return false;
+  let free = true;
+  for (let k = i + 1; k < j && free; k++) if (!gone[k]) free = false;
+  if (free) return true;
+  const ri = Math.floor(i / COLS), ci = i % COLS, rj = Math.floor(j / COLS), cj = j % COLS, dr = rj - ri, dc = cj - ci;
+  if (dr === 0 || dc === 0 || Math.abs(dr) === Math.abs(dc)) {
+    const sr = Math.sign(dr), sc = Math.sign(dc), steps = Math.max(Math.abs(dr), Math.abs(dc));
+    for (let t = 1; t < steps; t++) if (!gone[(ri + sr * t) * COLS + ci + sc * t]) return false;
+    return true;
+  }
+  return false;
+}
+// The first clearable pair in reading order, as [i, j] (or null).
+function findPair(v, gone, from = 0) {
+  const live = [];
+  for (let i = 0; i < v.length; i++) if (!gone[i]) live.push(i);
+  for (const i of live) {
+    if (i < from) continue;
+    // only the next live square in reading order, and the first live one in each of the 8 directions, can reach i
+    const cand = new Set(), r = Math.floor(i / COLS), c = i % COLS;
+    const nx = live.find(k => k > i); if (nx !== undefined) cand.add(nx);
+    for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+      let rr = r + dr, cc = c + dc;
+      while (rr * COLS + cc < v.length && cc >= 0 && cc < COLS) { const k = rr * COLS + cc; if (!gone[k]) { cand.add(k); break; } rr += dr; cc += dc; }
+    }
+    for (const j of [...cand].sort((a, b) => a - b)) if (reach(v, gone, i, j)) return [i, j];
+  }
+  return null;
+}
+function addMore(v, gone) { const add = []; for (let i = 0; i < v.length; i++) if (!gone[i]) add.push(v[i]); for (const x of add) { v.push(x); gone.push(false); } return add.length; }
+// A plain player: always clears the first pair it can see, adds when it can't. Returns how many adds it had left when the
+// pile was clear, or -1 if it got stuck. A pile it can't clear is never dealt, so a loss is never the deal's fault.
+function plainPlayer(v, adds) {
+  v = v.slice(); const gone = v.map(() => false);
+  for (;;) {
+    const p = findPair(v, gone);
+    if (p) { gone[p[0]] = gone[p[1]] = true; continue; }
+    if (gone.every(Boolean)) return adds;
+    if (adds <= 0) return -1;
+    adds--; addMore(v, gone);
+  }
+}
+function dealPile(level, seed) {
+  for (let t = 0; t < 60; t++) { const v = makePile(level, seed + t * 7919); if (plainPlayer(v, LEVELS[level].adds) >= 0) return {cells: v, tries: t + 1}; }
+  return {cells: makePile(level, seed), tries: 61};
+}
+/* END LOGIC */
+
+/* ---------- game state ---------- */
+// game: {level, cells (the numbers, growing with each Add), gone (cleared squares), orig (the pile as dealt, for Restart and Share),
+//        adds (left), history, won, hinted, restarted, slipped…}
+const STORE = "catdoku.luckynine.v1";
+const $ = G.$;
+let state = G.load(STORE);
+let settings = Object.assign({level: 1}, state.settings);
+let game = state.game || null, busy = false, running = false, sel = -1;
+G.pawLost(() => !game || game.won || game.hinted || game.restarted);
+const save = () => G.save(STORE, {settings, game});
+const playing = () => game && !game.won && !busy && !running && !$("overlay").classList.contains("show");
+const levelName = n => `Level ${n} · ${LEVELS[n].rows} rows, ${LEVELS[n].adds} Add${LEVELS[n].adds > 1 ? "s" : ""}`;
+const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
+const left = () => game.gone.filter(x => !x).length;
+// Willow curls up as the pile goes down: sitting, then stretched, then asleep when it's clear.
+const POSES = [["willow-1", "sitting"], ["willow-2", "out for a stroll"], ["willow-6", "stretching"], ["willow-5", "curled up asleep"]];
+const poseAt = () => game.won ? POSES[3] : POSES[Math.min(2, Math.floor((1 - left() / Math.max(1, game.cells.length)) * 3))];
+
+/* ---------- drawing ---------- */
+const hints = G.hinter({game: () => game, key: () => game ? game.gone.join("") + "|" + game.cells.length : "", draw: () => paintHint()});   // marks {pair: [i, j]} or {add: true}
+function draw(keepScroll) {
+  const v = game.cells, rows = Math.ceil(v.length / COLS), box = $("board"), top = box.scrollTop;
+  const pile = $("pile");
+  pile.innerHTML = v.map((n, i) => {
+    const gone = game.gone[i], [bg, ink] = G.numbers.look(n);
+    return `<button type="button" class="t${gone ? " gone" : ""}${i === sel ? " sel" : ""}" data-i="${i}" role="gridcell" aria-label="Row ${Math.floor(i / COLS) + 1}, column ${i % COLS + 1}: ${gone ? "cleared" : n}"${gone ? " tabindex=-1 aria-disabled=true" : ""} style="--num:${bg};--ink-on:${ink}">${n}</button>`;
+  }).join("");
+  const tw = (pile.firstChild ? pile.firstChild.getBoundingClientRect().width : 36); pile.style.setProperty("--tw", tw + "px");
+  box.scrollTop = keepScroll === false ? 0 : top;
+  const [pic, alt] = poseAt(); $("willow").src = catSrc(pic); $("willow").alt = `Willow, ${alt}`;
+  update(); paintHint();
+  queueMicrotask(say);
+}
+function update() {
+  $("count").textContent = game.won ? "All clear" : `${left()} left · ${game.adds} Add${game.adds === 1 ? "" : "s"} left`;
+  undo.sync(); $("hintBtn").disabled = game.won;
+  $("addBtn").hidden = game.won; $("addBtn").disabled = !game.adds || game.won;
+}
+function say() {
+  if (!game) return;
+  G.describe($("pile"), `A pile of ${game.cells.length} lives, 9 to a row, ${left()} left. Clear two that match or make nine. ${game.adds} Add${game.adds === 1 ? "" : "s"} left. Arrow keys move; Space picks.`);
+}
+function paintHint() {
+  document.querySelectorAll(".hintcell").forEach(e => e.classList.remove("hintcell"));
+  const m = hints.current(); if (!m) return;
+  if (m.add) { $("addBtn").classList.add("hintcell"); return; }
+  for (const i of m.pair) { const e = $("pile").children[i]; if (e) e.classList.add("hintcell"); }
+}
+
+/* ---------- playing ---------- */
+G.sound.define({"lucky.clear": G.sound.get("line")});
+function tap(i) {
+  if (!playing() || game.gone[i]) return;
+  game.started = true;
+  if (sel < 0) { sel = i; G.sound.play("tap"); draw(); return; }
+  if (sel === i) { sel = -1; draw(); return; }
+  const a = sel;
+  if (reach(game.cells, game.gone, a, i)) {
+    undo.push();
+    game.gone[a] = game.gone[i] = true; sel = -1; hints.clear(); save();
+    G.sound.play("lucky.clear"); G.note("");
+    draw();
+    after();
+    return;
+  }
+  const x = game.cells[a], y = game.cells[i];
+  G.note(!okValues(x, y) ? `${x} and ${y} don't match or make nine.` : `Something is in the way between them.`, 3000);
+  G.sound.play("wrong");
+  const old = a; sel = i; draw();
+  const e = $("pile").children[old]; if (e) { e.classList.add("bad"); }
+}
+$("pile").addEventListener("pointerdown", e => {
+  const b = e.target.closest("button[data-i]"); if (!b) return;
+  e.preventDefault(); tap(+b.dataset.i);
+});
+$("pile").addEventListener("click", e => { e.preventDefault(); });
+// after a move: a win, or (no pairs left and no Adds) the end
+function after() {
+  if (game.gone.every(Boolean)) { win(); return; }
+  if (!findPair(game.cells, game.gone)) {
+    if (game.adds > 0) G.note("No pairs left. Tap Add.", 5000);
+    else lose();
+  }
+}
+$("addBtn").onclick = () => {
+  if (!playing() || !game.adds) return;
+  undo.push(); game.adds--; game.started = true; sel = -1; hints.clear();
+  const n = addMore(game.cells, game.gone); save();
+  G.sound.play("tap"); G.note(`${n} lives added to the end.`, 2500);
+  draw();
+  const box = $("board"); box.scrollTop = box.scrollHeight;
+  if (!findPair(game.cells, game.gone) && !game.adds) lose();
+};
+// Undo gives back the last clear or Add; each step is the pile as it was.
+const undo = G.history({game: () => game, take: () => ({gone: game.gone.slice(), len: game.cells.length, adds: game.adds}),
+  back: (h, g) => { g.cells.length = h.len; g.gone = h.gone.slice(); g.adds = h.adds; sel = -1; }, can: playing, after: () => { draw(); save(); }, restart: true});
+$("restartBtn").onclick = () => {
+  if (undo.restart(g => { g.cells = g.orig.split("").map(Number); g.gone = g.cells.map(() => false); g.adds = LEVELS[g.level].adds; sel = -1; })) { slip(); G.note("The pile is back as it was dealt. Undo brings your moves back.", 4000); }
+};
+document.addEventListener("keydown", e => { if (e.key === "Escape" && sel >= 0 && playing()) { sel = -1; draw(); } });
+const keys = G.gridKeys({on: () => playing(), size: () => [COLS, Math.ceil(game.cells.length / COLS)], start: () => Math.max(0, game.gone.findIndex(x => !x)),
+  show: i => { document.querySelectorAll(".t.kbcursor").forEach(e => e.classList.remove("kbcursor")); const e = i >= 0 && $("pile").children[i]; if (e) { e.classList.add("kbcursor"); e.scrollIntoView({block: "nearest"}); } },
+  act: i => { if (i < game.cells.length) tap(i); }});
+
+/* ---------- hints ---------- */
+// Shows a pair that can be cleared (the first from the top); if there's none, glows Add.
+$("hintBtn").onclick = () => {
+  if (!playing()) return;
+  const p = findPair(game.cells, game.gone);
+  game.hinted = true; slip(); game.started = true; save();
+  if (p) {
+    const [x, y] = [game.cells[p[0]], game.cells[p[1]]];
+    hints.show({pair: p}, x === y ? `Two ${x}s match.` : `${x} and ${y} make nine.`);
+    const e = $("pile").children[p[0]]; if (e) e.scrollIntoView({block: "nearest"});
+  } else if (game.adds) hints.show({add: true}, "No pairs left. Tap Add.");
+  else G.note("No pairs left and no Adds. Undo, or Restart.", 4000);
+};
+
+/* ---------- endings ---------- */
+const climb = G.ladder("luckynine", MAX_LEVEL);
+function slip() {
+  if (game.slipped || game.won) return;
+  game.slipped = true;
+  const r = climb.lost(game.level);
+  if (r.down) { game.down = r.next; settings.level = r.next; $("levelSel").value = r.next; }
+  save();
+}
+function win() {
+  game.won = true; G.finishClock(game); hints.clear(); G.sound.play("word");
+  let next = game.down || game.level;
+  if (!game.slipped) { const r = climb.won(game.level); next = r.next; game.climbLine = climb.say(r); }
+  settings.level = next; $("levelSel").value = next; save();
+  draw();
+  G.track(`Lucky Nine solved level ${game.level}`);
+  running = true;
+  const g = game;
+  setTimeout(() => { running = false; if (game === g) finishCard(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 400 : 900);
+}
+function finishCard() {
+  const next = settings.level, gold = !game.restarted && !game.hinted;
+  let text = `Every life cleared, with ${game.adds} Add${game.adds === 1 ? "" : "s"} to spare.`;
+  text += " " + (game.down ? `That's 3 hints or restarts at level ${game.level}, so next comes level ${game.down}.`
+    : game.slipped ? "A pile with a hint or a restart doesn't count toward moving up." : game.climbLine || "");
+  const pic = new Image(); pic.className = "leappic"; pic.src = catSrc("willow-5"); pic.alt = "Willow, curled up asleep";
+  G.winCard(text, () => { G.closeCard(); startLevel(next); }, "Admire my pile", game.result,
+    {title: "All clear!", goldTitle: "Nine lives, all used!", gold, goldWhy: "No hints or restarts!", goldPic: [pic], next: G.ANOTHER,
+     after: G.otherSize($("levelSel"), next, startLevel, G.CHANGE)});
+}
+function lose() {
+  if (game.lost) return;
+  game.lost = true; G.breakStreak(); slip(); save();
+  const again = fn => () => { G.closeCard(); game.lost = false; fn(); };
+  G.loseCard("No pairs left", `Nothing left to clear and no Adds, with ${left()} lives still in the pile.`,
+    [["Undo", again(() => $("undoBtn").click())], ["Restart", again(() => $("restartBtn").click())], ["New pile", again(newPuzzle), true]]);
+}
+
+/* ---------- new piles ---------- */
+function startLevel(n) { settings.level = n; $("levelSel").value = n; save(); newPuzzle(); }
+function begin(cells, level) {
+  game = {level, cells: cells.slice(), gone: cells.map(() => false), orig: cells.join(""), adds: LEVELS[level].adds, history: [], won: false, ...G.freshClock()};
+  sel = -1; hints.clear();
+}
+function newPuzzle() {
+  const n = settings.level, d = dealPile(n, Math.floor(Math.random() * 4e9));
+  begin(d.cells, n);
+  G.closeCard(); G.note("");
+  draw(false); save();
+  G.track(`Lucky Nine new puzzle level ${n}`);
+  helpOnFirstVisit();
+}
+
+/* ---------- sharing ---------- */
+$("linkBtn").onclick = () => { if (game && !busy) G.shareCard({name: "Lucky Nine", won: game.won, what: "pile",
+  puzzle: () => ({g: "luckynine", N: game.level, c: game.orig})}); };
+function validPile(c, level) { return typeof c === "string" && /^[1-9]+$/.test(c) && c.length >= 8 && c.length <= 200 && c.length % 2 === 0 && c.length === Math.floor(LEVELS[level].rows * 9 / 2) * 2; }
+function openShared(d) {
+  if (!LEVELS[d.N] || !validPile(d.c, d.N)) return G.note("That share link didn't work.", 5000);
+  begin(d.c.split("").map(Number), d.N);
+  settings.level = d.N; $("levelSel").value = d.N;
+  draw(false); save();
+}
+
+/* ---------- how to play ---------- */
+function showHelp() {
+  settings.seenHelp = false; helpOnFirstVisit();
+  if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
+}
+function pairOf(kind) {   // the first pair of one kind ("same" or "nine") that can be cleared, else any
+  const v = game.cells, gone = game.gone;
+  for (let i = 0; i < v.length; i++) if (!gone[i]) for (let j = i + 1; j < v.length && j < i + 40; j++) if (reach(v, gone, i, j) && (kind === "any" || (kind === "same" ? v[i] === v[j] : v[i] !== v[j]))) return [i, j];
+  return findPair(v, gone);
+}
+function helpOnFirstVisit() {
+  if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
+  const turn = G.yourTurn(() => game, g => { game = g; }, () => draw());
+  const tiles = p => p ? p.map(i => $("pile").children[i]) : [$("pile")];
+  const same = pairOf("same"), nine = pairOf("nine");
+  const steps = [
+    {say: "Clear two that match", els: tiles(same), try: {done: () => game.gone.some(Boolean), yes: "Cleared"}, ...turn.upTo},
+    {say: "Or that make nine", els: tiles(nine)},
+    {say: "Nothing between them", els: [$("pile")]},
+    {say: "Out of pairs? Add", els: [$("addBtn")]},
+    {say: "Stuck? Hint shows a pair", els: [$("hintBtn")]},
+  ];
+  G.spotlight({grid: $("pile"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+}
+
+for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
+$("levelSel").onchange = e => { G.closeCard(); startLevel(+e.target.value); };
+$("newBtn").onclick = () => { G.closeCard(); newPuzzle(); };
+$("helpBtn").onclick = showHelp;
+
+G.nav("luckynine");
+G.checkClock(game);
+G.setupTimer({name: "luckynine", game: () => game, playing: g => !g.won, save, label: levelName, noun: "level"});
+$("bestBtn").onclick = () => G.showBests("Best times", game ? game.level : settings.level);
+G.numbers.watch(() => { if (game) draw(); });
+window.addEventListener("resize", () => { if (game) { const p = $("pile").firstChild; if (p) $("pile").style.setProperty("--tw", p.getBoundingClientRect().width + "px"); } });
+if (!(settings.level >= 1 && settings.level <= MAX_LEVEL)) settings.level = 1;
+$("levelSel").value = settings.level;
+
+const shared = G.readShare("luckynine");
+const hadSave = !!game;
+if (hadSave) G.reopen(() => {
+    if (!LEVELS[game.level] || !validPile(game.orig, game.level) || !Array.isArray(game.cells) || game.gone.length !== game.cells.length || !(game.adds >= 0)) throw new Error("the saved pile doesn't fit its level");
+    draw(false);
+    if (game.won) finishCard(); else after();
+    helpOnFirstVisit();
+  }, why => { game = null; newPuzzle(); G.note(why, 0); });
+else if (!shared) newPuzzle();
+const shareOpts = () => ({name: "Lucky Nine", inProgress: !!(game && !game.won && game.gone.some(Boolean)), open: openShared, after: helpOnFirstVisit});
+if (shared) G.offerShare(shared, {...shareOpts(), fresh: hadSave ? null : why => Promise.resolve(newPuzzle()).then(() => { G.note(why, 6000); })});
+window.addEventListener("hashchange", () => { const d = G.readShare("luckynine"); if (d) G.offerShare(d, shareOpts()); });
+</script>
+<!-- Visit counts (GoatCounter: no cookies, nothing personal) -->
+<script data-goatcounter="https://rhymes-with-tree.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
