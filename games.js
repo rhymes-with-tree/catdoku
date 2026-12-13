@@ -117,10 +117,18 @@ const G = (() => {
   ];
   // A shelf's games, A to Z by name (ignoring punctuation, so L-M-N-O-Pom sits among the Ls). GAMES itself keeps its own
   // order, which today's challenge takes its turns from.
-  const onShelf = key => GAMES.filter(g => g[4] === key)
+  // The Retirement home (the owner, 2026-12-13): launched games on their way out, taken off their own shelves and shown
+  // together after the others. If people take them up, they go back; if not, about four weeks after moving in
+  // (RETIRE_DAYS) the owner decides whether they retire fully. [slug]: the day it moved in. Today's challenge still
+  // includes them (taking them out would change every day's challenge from here on).
+  const RETIRING = {catwalk: "2026-12-13", kittencaboodle: "2026-12-13", birdwatch: "2026-12-13"};
+  const RETIRE_DAYS = 28;
+  const RETIRE_SHELF = ["retiring", "Retirement home", "On their way out: play them while they're here!"];
+  const retiring = slug => !!RETIRING[slug];
+  const onShelf = key => GAMES.filter(g => key === "retiring" ? RETIRING[g[1]] : g[4] === key && !RETIRING[g[1]])
     .sort((a, b) => a[0].replace(/[^A-Za-z0-9 ]/g, "").localeCompare(b[0].replace(/[^A-Za-z0-9 ]/g, ""), "en", {sensitivity: "base"}));
   // Each shelf's colour: its games' tiles on the front page and in the games menu, and its label and shortcut.
-  const SHELF_COLOUR = {logic: "#BD5538", numbers: "#ECA818", lines: "#73A7AE", words: "#B94588", teasers: "#7885BA", quick: "#6AA673", prowl: "#E16A4A"};
+  const SHELF_COLOUR = {logic: "#BD5538", numbers: "#ECA818", lines: "#73A7AE", words: "#B94588", teasers: "#7885BA", quick: "#6AA673", prowl: "#E16A4A", retiring: "#8A8590"};
   const $ = id => document.getElementById(id);
   // Fridge Magnets' alphabet magnets (shared with Junk Drawer, styled by .fmag in games.css): pacific blue, each letter
   // lying at its own tilt
@@ -417,6 +425,13 @@ const G = (() => {
       const d = load(GOLD);
       if (earnWhiskers(d)) { save(GOLD, d); note(`Golden whiskers! A gold paw on every level of ${shownName(CURRENT)}.`, 8000); }
     }, 1500);
+    // a game in the Retirement home says so, once on each device
+    if (CURRENT && RETIRING[CURRENT]) setTimeout(() => {
+      const seen = load("catdoku.retiring.v1");
+      if (seen[CURRENT]) return;
+      save("catdoku.retiring.v1", {...seen, [CURRENT]: true});
+      note(`${shownName(CURRENT)} is in the Retirement home. If you'd like it to stay, play it and send feedback!`, 8000);
+    }, 2200);
     const el = $("games"); el.innerHTML = "";
     const btn = document.createElement("button");
     btn.className = "gamesBtn"; btn.type = "button";
@@ -455,7 +470,7 @@ const G = (() => {
       favs.querySelector(".gamesGrid").replaceChildren(...list.map(tile));
       favs.hidden = !list.length || !!search.value.trim();
     }
-    const shelves = GROUPS.map(([key, title]) => section(title, onShelf(key), key));
+    const shelves = [...GROUPS, RETIRE_SHELF].filter(([key]) => onShelf(key).length).map(([key, title]) => section(title, onShelf(key), key));
     const none = document.createElement("p"); none.className = "gamesNone"; none.hidden = true; none.textContent = "No games match that.";
     const dslug = daily(), dgame = GAMES.find(g => g[1] === dslug);
     const todays = section(dailyDoneToday() ? "Today's challenge: done" : "Today's challenge", [dgame]);
@@ -3478,6 +3493,6 @@ const G = (() => {
     }
   }
 
-  return {COFFEE, coffeeLink, sound, ladder, ANOTHER, CHANGE, MAGNET, POMS, poms: () => load(POMS).poms !== false, pomSwitch, tally, emoText, radios, pawLost, pieces, GAMES, BETA, MODES, MODE_OF, MODE_PAGES, shownName, GROUPS, SHELF_COLOUR, onShelf, favorites, favStar, matches, $, nav, daily, dailyStreak, dailyDoneToday, dailyWon, dailyLine, load, save, builder, openCard, closeCard, winCard, loseCard, homeBtn, sizeUp, otherSize, levelMenu, note, helpLater, cellAt, hinter, HINT, HINT_MS, gridKeys, nearestThatWay, CURSOR, track, reopen, fullScreen, zoom: zoomer, lives, history: undoList, pad: digitPad, admire, uses, sideways, relabel, icon: iconSVG, guesser, yourTurn, describe, at, listed, andMore, slower, switch: makeSwitch, SETTINGS, ROWS, readSetting, writeSetting, pendingOf, rowMode, setRow, rowGames, meaning, plainText, breakable,
+  return {COFFEE, coffeeLink, sound, ladder, ANOTHER, CHANGE, MAGNET, POMS, poms: () => load(POMS).poms !== false, pomSwitch, tally, emoText, radios, pawLost, pieces, GAMES, BETA, MODES, MODE_OF, MODE_PAGES, shownName, GROUPS, SHELF_COLOUR, onShelf, RETIRING, RETIRE_DAYS, RETIRE_SHELF, retiring, favorites, favStar, matches, $, nav, daily, dailyStreak, dailyDoneToday, dailyWon, dailyLine, load, save, builder, openCard, closeCard, winCard, loseCard, homeBtn, sizeUp, otherSize, levelMenu, note, helpLater, cellAt, hinter, HINT, HINT_MS, gridKeys, nearestThatWay, CURSOR, track, reopen, fullScreen, zoom: zoomer, lives, history: undoList, pad: digitPad, admire, uses, sideways, relabel, icon: iconSVG, guesser, yourTurn, describe, at, listed, andMore, slower, switch: makeSwitch, SETTINGS, ROWS, readSetting, writeSetting, pendingOf, rowMode, setRow, rowGames, meaning, plainText, breakable,
           setupTimer, freshClock, streak, breakStreak, spotlight, toysOff, saveToys, needToys, numbers, goldPaw, goldPaws, mastered, whiskers, masterPill, bestName, shareResult, checkClock, finishClock, timeLineEl, showBests, readShare, offerShare, shareCard, shareGame, puzzleNow, retry, RETRIED, againBtn, sendLink, feedbackCard, feedbackFor, toyPicker, pickLook};
 })();
