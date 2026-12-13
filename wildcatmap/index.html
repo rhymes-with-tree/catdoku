@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wild-cat Map</title>
+<script src="../move.js?v=2026-12-13.9"></script>
+<meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
+<!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
+<meta name="robots" content="noindex">
+<script>
+// A home-screen app can keep showing an old saved copy of this page. Check for a newer
+// version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
+(function () {
+  var BUILD = "2026-12-13.9"; window.SITE_BUILD = BUILD;
+  fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
+    v = v.trim(); var tried = null;
+    try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
+    if (v && v !== BUILD && tried !== v) { try { sessionStorage.setItem("catdoku.reloadedFor", v); } catch (e) {} location.reload(); }
+  }).catch(function () {});
+})();
+</script>
+
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ECEEE7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1F1C24" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../games.css?v=2026-12-13.9">
+<style>
+.title{display:flex;align-items:flex-end;gap:6px}
+.star{display:block;height:46px;width:auto;margin-bottom:-4px}
+/* the map, and under it the piece to put back */
+.mapbox{position:relative;width:var(--board);height:auto;margin:0 auto;box-sizing:border-box;--aspect:1;
+  background:var(--panel);border:3px solid var(--ink);border-radius:12px;overflow:hidden}
+.mapbox > svg{display:block;width:100%;height:auto;max-height:calc(100svh - 300px);min-height:180px;touch-action:none;user-select:none;-webkit-user-select:none;background:#C9DEE1}
+.mapbox path{vector-effect:non-scaling-stroke}
+.land{fill:color-mix(in srgb,#6AA673 30%,#fff);stroke:#2A2530;stroke-opacity:.35;stroke-width:.6}
+.hole{fill:#fff;stroke:#2A2530;stroke-width:1.2;stroke-dasharray:3 2}
+.placed{fill:#ECA818;stroke:#2A2530;stroke-width:1}
+.placed.now{fill:#E16A4A}
+@media (orientation:landscape) and (max-height:500px){.mapbox > svg{max-height:calc(100svh - 130px);min-height:0}}
+.tray{display:flex;align-items:center;justify-content:center;gap:10px;min-height:96px;padding:6px;border-top:2px solid var(--ink);background:var(--panel)}
+.piece{touch-action:none;cursor:grab;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:60px;min-height:60px;justify-content:center}
+.piece svg path{fill:#ECA818;stroke:#2A2530;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.piece small{font-size:calc(11px*var(--ts));color:var(--ink-soft)}
+.ghost{position:fixed;z-index:50;pointer-events:none;opacity:.85}
+.ghost path{fill:#ECA818;stroke:#2A2530;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.miss{fill:none;stroke:#BD5538;stroke-width:2.5;vector-effect:non-scaling-stroke}
+.card img.leappic{display:block;width:40%;max-width:160px;height:auto;margin:0 auto 6px}
+.card .wild{display:block;width:100%;max-height:200px;object-fit:cover;border-radius:10px;border:2px solid var(--ink);margin:0 0 4px}
+.card .wild[hidden]{display:none}
+.card .credit{font-size:calc(11px*var(--ts));color:var(--ink-soft);margin:0 0 10px}
+</style>
+</head>
+<body>
+<main>
+  <header><div class="title"><h1>Wild-cat Map</h1><span class="beta" title="Still being made: things may change">Beta</span><img class="star" id="star" src="../cats/willow-1.webp" alt="Willow, a Siamese, sitting"></div><div class="stripe"></div><p class="tagline">Put back the countries where Willow's wild cousins live</p></header>
+  <nav class="games" id="games" aria-label="Games"></nav>
+
+  <div class="status"><span id="count"></span><button class="timer" id="timer" hidden></button><span class="msg" id="msg" aria-live="polite"></span></div>
+
+  <div class="wrap stage mapbox" id="board"><svg id="map" role="img" aria-label="The map"></svg><div class="tray" id="tray"></div></div>
+  <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+
+  <div class="actions">
+    <button id="hintBtn">Hint</button>
+    <button id="undoBtn">Undo</button>
+    <button id="restartBtn">Restart</button>
+    <button id="linkBtn">Share</button>
+    <button id="bestBtn">Best times</button>
+    <button id="helpBtn">How to play</button>
+  </div>
+  <div class="bar">
+    <label>Level <select id="levelSel" aria-label="Level"></select></label>
+    <button id="newBtn" class="primary">New cat</button>
+  </div>
+
+</main>
+
+<script src="../games.js?v=2026-12-13.9"></script>
+<script src="../places.js?v=2026-12-13.9"></script>
+<script>
+/* ---------- the cats and where they live ---------- */
+// Each wild cat and the countries it lives in today (native and still there), Catlas's codes. From the IUCN Red List's
+// range maps as best known, checked against GBIF sightings since 1990 (tools/atlas/gbif_counts.json); countries where
+// a cat is only possibly still found, or only in zoos, are left out. (A check against the IUCN API is in TODO.md.)
+const RANGES = {
+  iberian: ["the Iberian lynx", "Iberian lynx", "ESP PRT"],
+  kodkod: ["the kodkod", "Kodkod", "ARG CHL"],
+  canada: ["the Canada lynx", "Canada lynx", "CAN USA"],
+  bobcat: ["the bobcat", "Bobcat", "CAN MEX USA"],
+  blackfoot: ["the black-footed cat", "Black-footed cat", "BWA NAM ZAF"],
+  rusty: ["the rusty-spotted cat", "Rusty-spotted cat", "IND LKA NPL"],
+  andean: ["the Andean cat", "Andean mountain cat", "ARG BOL CHL PER"],
+  geoffroy: ["Geoffroy's cat", "Geoffroy's cat", "ARG BOL BRA CHL PRY URY"],
+  fishing: ["the fishing cat", "Fishing cat", "BGD IND NPL LKA THA KHM MMR"],
+  tiger: ["the tiger", "Tiger", "BGD BTN CHN IND IDN MYS MMR NPL RUS THA"],
+  clouded: ["the clouded leopard", "Clouded leopard", "BGD BTN KHM CHN IND LAO MYS MMR NPL THA VNM"],
+  snow: ["the snow leopard", "Snow leopard", "AFG BTN CHN IND KAZ KGZ MNG NPL PAK RUS TJK UZB"],
+  manul: ["Pallas's cat", "Pallas's cat", "AFG BTN CHN IND IRN KAZ KGZ MNG NPL PAK RUS TJK TKM UZB"],
+  jaguar: ["the jaguar", "Jaguar", "ARG BLZ BOL BRA COL CRI ECU GUF GTM GUY HND MEX NIC PAN PRY PER SUR VEN"],
+  cheetah: ["the cheetah", "Cheetah", "DZA AGO BEN BWA TCD ETH IRN KEN MWI MOZ NAM NER SDS ZAF TZA UGA ZMB ZWE"],
+  ocelot: ["the ocelot", "Ocelot", "ARG BLZ BOL BRA COL CRI ECU GUF GTM GUY HND MEX NIC PAN PRY PER SUR TTO USA VEN"],
+  puma: ["the puma", "Cougar", "ARG BLZ BOL BRA CAN CHL COL CRI ECU GUF GTM GUY HND MEX NIC PAN PRY PER SUR USA VEN"],
+  golden: ["the African golden cat", "African golden cat", "AGO BDI CMR CAF COG COD GNQ GAB GHA GIN GNB CIV KEN LBR NGA RWA SEN SLE SDS TGO UGA"],
+  lion: ["the lion", "Lion", "AGO BEN BWA BFA CMR CAF TCD COD SWZ ETH IND KEN MWI MOZ NAM NER NGA RWA SEN SDS ZAF TZA UGA ZMB ZWE"],
+  sand: ["the sand cat", "Sand cat", "DZA EGY IRN ISR JOR KAZ KWT LBY MLI MRT MAR NER OMN PAK QAT SAU SAH SDN TUN TKM ARE UZB YEM TCD IRQ"],
+  wildcat: ["the European wildcat", "European wildcat", "ALB AUT BEL BIH BGR HRV CZE FRA GEO DEU GRC HUN ITA LUX MDA MNE NLD MKD POL PRT ROU RUS SRB SVK SVN ESP CHE TUR UKR GBR AZE ARM"],
+  serval: ["the serval", "Serval", "AGO BEN BWA BFA BDI CMR CAF TCD COG COD ETH GMB GHA GIN GNB CIV KEN LSO MWI MLI MOZ NAM NER NGA RWA SEN SLE SDS SWZ ZAF TZA TGO UGA ZMB ZWE"],
+  lynx: ["the Eurasian lynx", "Eurasian lynx", "AFG ALB ARM AUT AZE BLR BIH CHN HRV CZE EST FIN FRA GEO DEU IND IRN ITA KAZ KGZ LVA LTU MNG MNE MKD NPL NOR PAK POL ROU RUS SRB SVK SVN SWE CHE TJK TUR UKR UZB"],
+};
+// Where a range takes in only a corner of a huge country (the wildcat's bit of Russia, the ocelot's of Texas), the map
+// shows the part the cat lives in (longitudes west to east, then latitudes south to north) rather than the whole country.
+const VIEWS = {wildcat: [-11, 50, 34, 60], snow: [58, 106, 24, 54], manul: [42, 122, 23, 56], tiger: [66, 142, -10, 52],
+  bobcat: [-128, -64, 13, 57], canada: [-170, -50, 35, 75], ocelot: [-118, -33, -36, 33], puma: [-130, -33, -56, 60]};
+// The levels: how many countries the cat lives in, one new size a level.
+const LEVELS = [null, ["iberian", "kodkod", "canada", "bobcat", "blackfoot", "rusty"], ["andean", "geoffroy", "fishing"],
+  ["tiger", "clouded", "snow"], ["manul", "jaguar", "cheetah"], ["ocelot", "puma", "golden"], ["lion", "sand"], ["wildcat", "serval", "lynx"]];
+const MAX_LEVEL = 7;
+const nameOf = c => NAMES[c] || (DEPS[c] && DEPS[c][0]) || c;
+
+/* ---------- the map ---------- */
+// Catlas's map (../atlas/world.json): [code, name, subregion, region, kind, multipolygon in longitude and latitude].
+// Each country's pieces are kept on one side of the date line (Russia's far east, the Aleutians), and the map is drawn
+// with longitudes squeezed by the cosine of the middle latitude, so shapes look about right.
+let WORLD = null;
+function prepare(raw) {
+  const out = {};
+  for (const [code, , , , , geom] of raw) {
+    const polys = geom.map(p => p.map(r => r.map(([x, y]) => [x, y])));
+    let sum = 0, n = 0; for (const p of polys) for (const [x] of p[0]) { sum += x; n++; }
+    const mean = sum / n;
+    for (const p of polys) { const m = p[0].reduce((a, [x]) => a + x, 0) / p[0].length; const d = m - mean > 180 ? -360 : mean - m > 180 ? 360 : 0;
+      if (d) for (const r of p) for (const pt of r) pt[0] += d; }
+    out[code] = polys;
+  }
+  return out;
+}
+function bboxOf(polys) {
+  let a = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const p of polys) for (const [x, y] of p[0]) a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)];
+  return a;
+}
+// a round's view: the cat's countries, with a margin (and no further north than 75°)
+function viewFor(codes, cat) {
+  let b = [Infinity, Infinity, -Infinity, -Infinity];
+  if (VIEWS[cat]) { const [w, e, so, n] = VIEWS[cat]; b = [w, so, e, n]; }
+  else for (const c of codes) { const q = bboxOf(WORLD[c]); b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], Math.min(75, q[3]))]; }
+  const k = Math.cos((b[1] + b[3]) / 2 * Math.PI / 180), w = (b[2] - b[0]) * k, h = b[3] - b[1], m = Math.max(w, h) * .06;
+  return {k, x: b[0] * k - m, y: -b[3] - m, w: w + 2 * m, h: h + 2 * m, lon: [b[0], b[2]], lat: [b[1], b[3]]};
+}
+const proj = (v, [x, y]) => [x * v.k, -y];
+// the part of a country's box that's on the map (all of it, but for Russia and the like)
+function shownBox(c) {
+  const b = bboxOf(WORLD[c]), v = view, w = Math.max(b[0], v.x / v.k), e = Math.min(b[2], (v.x + v.w) / v.k), s = Math.max(b[1], -(v.y + v.h)), n = Math.min(b[3], -v.y);
+  return w < e && s < n ? [w, s, e, n] : b;
+}
+function pathOf(v, polys) {
+  return polys.map(p => p.map(r => "M" + r.map(pt => proj(v, pt).map(n => n.toFixed(3)).join(" ")).join("L") + "Z").join("")).join("");
+}
+
+/* ---------- game state ---------- */
+// game: {level, cat, seed, order (the countries, in the order they come), placed (how many), misses, won, hinted…}
+const STORE = "catdoku.wildcatmap.v1";
+const $ = G.$;
+let state = G.load(STORE);
+let settings = Object.assign({level: 1}, state.settings);
+let game = state.game || null, view = null, running = false;
+G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.misses > 0);
+const save = () => G.save(STORE, {settings, game});
+const playing = () => game && WORLD && !game.won && !running && !$("overlay").classList.contains("show") && !document.querySelector(".spot:not(.trying)");   // (the walkthrough lets taps through only on its try step)
+const levelName = n => `Level ${n} · ${n === 1 ? "2 or 3" : n === 2 ? "4 to 7" : n === 3 ? "10 to 12" : n === 4 ? "14 to 18" : n === 5 ? "20 or 21" : n === 6 ? "25" : "32 to 40"} countries`;
+const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
+const codesOf = cat => RANGES[cat][2].split(" ");
+const current = () => game.order[game.placed];
+function shuffled(list, seed) {
+  let s0 = seed >>> 0 || 1;
+  const rnd = () => { s0 ^= s0 << 13; s0 >>>= 0; s0 ^= s0 >>> 17; s0 ^= s0 << 5; s0 >>>= 0; return s0 / 4294967296; };
+  const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a;
+}
+
+/* ---------- drawing ---------- */
+const hints = G.hinter({game: () => game, key: () => game ? `${game.placed}` : "", draw: () => draw()});   // marks {show: true}
+let cursor = -1, missAt = null;
+const pxPerUnit = () => { const m = $("map").getScreenCTM(); return m ? m.a : 1; };
+function draw() {
+  if (!game || !WORLD) return;
+  queueMicrotask(say);
+  view = view || viewFor(codesOf(game.cat), game.cat);
+  const v = view, mine = new Set(codesOf(game.cat)), done = new Set(game.order.slice(0, game.placed));
+  $("map").setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`);
+  $("map").style.aspectRatio = `1 / ${Math.min(1.3, Math.max(.55, v.h / v.w)).toFixed(3)}`;   // a tall range (Chile) is shown with sea either side
+  let land = "", holes = "", placed = "";
+  for (const [c, polys] of Object.entries(WORLD)) {
+    const b = bboxOf(polys);
+    if (b[2] * v.k < v.x || b[0] * v.k > v.x + v.w || -b[1] < v.y || -b[3] > v.y + v.h) continue;
+    const d = pathOf(v, polys);
+    if (!mine.has(c)) land += `<path class="land" d="${d}"/>`;
+    else if (done.has(c)) placed += `<path class="placed${c === game.order[game.placed - 1] && !game.won ? " now" : ""}" data-c="${c}" d="${d}"/>`;
+    else holes += `<path class="hole" data-c="${c}" d="${d}"/>`;
+  }
+  let marks = "";
+  const m = hints.current(), u = 1 / pxPerUnit();
+  if (m && m.show) { const b = shownBox(current()), r = Math.max((b[2] - b[0]) * v.k, b[3] - b[1]) / 2 + 10 * u;
+    marks += `<circle class="hintsq" cx="${(b[0] + b[2]) / 2 * v.k}" cy="${-(b[1] + b[3]) / 2}" r="${r}" style="stroke-width:3;vector-effect:non-scaling-stroke"/>`; }
+  if (missAt) marks += `<path class="miss" d="M${missAt[0] - 7 * u} ${missAt[1] - 7 * u}l${14 * u} ${14 * u}m0 ${-14 * u}l${-14 * u} ${14 * u}"/>`;
+  const spots = holeSpots();
+  if (cursor >= 0 && spots[cursor]) marks += `<circle class="kbring" cx="${spots[cursor][1]}" cy="${spots[cursor][2]}" r="${12 * u}" style="vector-effect:non-scaling-stroke"/>`;
+  $("map").innerHTML = land + holes + placed + marks;
+  drawPiece();
+  update();
+}
+// the piece to put back, at the map's own scale where that's big enough to hold, else bigger (or, for Russia, smaller)
+function drawPiece() {
+  const tray = $("tray");
+  if (game.won) { tray.innerHTML = `<small>All ${game.order.length} back in place</small>`; return; }
+  const c = current(), b = bboxOf(WORLD[c]), w = (b[2] - b[0]) * view.k, h = b[3] - b[1], s = pxPerUnit() || 1;
+  const big = Math.max(w, h) * s, size = Math.max(40, Math.min(84, big));
+  const pad = Math.max(w, h) * .04;
+  tray.innerHTML = `<div class="piece" id="piece" role="button" tabindex="0" aria-label="The next country to put back: drag it to its place on the map, or tap the map where it goes">
+    <svg viewBox="${b[0] * view.k - pad} ${-b[3] - pad} ${w + 2 * pad} ${h + 2 * pad}" width="${(size * (w / Math.max(w, h))).toFixed(0)}" height="${(size * (h / Math.max(w, h))).toFixed(0)}"><path d="${pathOf(view, WORLD[c])}"/></svg>
+    <small>${game.placed + 1} of ${game.order.length}${big < 36 ? " · shown bigger" : big > 88 ? " · shown smaller" : ""}</small></div>`;
+}
+function update() {
+  $("count").textContent = game.won ? `All ${game.order.length} found` : `${game.placed} of ${game.order.length} back · ${game.misses} miss${game.misses === 1 ? "" : "es"}`;
+  undo.sync(); $("hintBtn").disabled = game.won;
+}
+function say() {
+  if (!game || !WORLD) return;
+  const left = game.order.length - game.placed;
+  G.describe($("map"), `A map with ${left} gap${left === 1 ? "" : "s"} where ${RANGES[game.cat][0]} lives, ${game.placed} already put back` +
+    (game.placed ? `: ${G.listed(game.order.slice(0, game.placed).map(nameOf))}` : "") + ". " +
+    (game.won ? "All done." : "Drag the piece under the map to its gap, or tap the gap. The arrow keys move between the gaps and Space puts the piece there."));
+}
+
+/* ---------- placing ---------- */
+// Is a point on the map (in the map's units) inside the country, or within a fingertip of it?
+function inside(pt, ring) {
+  let a = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) a = !a;
+  }
+  return a;
+}
+function near(c, pt, tol) {
+  const polys = WORLD[c].map(p => p.map(r => r.map(q => proj(view, q))));
+  for (const p of polys) if (inside(pt, p[0]) && !p.slice(1).some(h => inside(pt, h))) return true;
+  for (const p of polys) for (const r of p) for (let i = 1; i < r.length; i++) {
+    const [ax, ay] = r[i - 1], [bx, by] = r[i], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, ((pt[0] - ax) * dx + (pt[1] - ay) * dy) / L)) : 0;
+    if (Math.hypot(ax + t * dx - pt[0], ay + t * dy - pt[1]) <= tol) return true;
+  }
+  return false;
+}
+function tryAt(pt) {
+  if (!playing()) return;
+  game.started = true;
+  const c = current(), tol = 14 / pxPerUnit();
+  if (near(c, pt, tol)) {
+    hints.clear(); undo.push(); missAt = null;
+    game.placed++; G.sound.play("put");
+    if (game.placed === game.order.length) win(); else { save(); draw(); }
+    return;
+  }
+  // somewhere else: a miss, said in words for which country is there, if any
+  game.misses++; missAt = pt; G.sound.play("wrong");
+  if (game.misses === 3 && !document.querySelector(".spot")) slip();   // (a try in the walkthrough is put back, so it's never a slip)
+  const there = codesOf(game.cat).find(o => o !== c && game.order.indexOf(o) >= game.placed && near(o, pt, 0));
+  G.note(there ? "That gap's another country's." : "Not there.", 2500);
+  save(); draw();
+  setTimeout(() => { if (missAt === pt) { missAt = null; draw(); } }, 1200);
+}
+const mapPoint = (x, y) => { const m = $("map").getScreenCTM().inverse(); return [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]; };
+$("map").addEventListener("pointerdown", e => { if (!playing()) return; e.preventDefault(); tryAt(mapPoint(e.clientX, e.clientY)); });
+// dragging the piece: a copy follows the finger, and where it's let go (over the map) is where it's tried
+$("tray").addEventListener("pointerdown", e => {
+  const p = e.target.closest(".piece"); if (!p || !playing()) return;
+  e.preventDefault();
+  const svg = p.querySelector("svg"), s = pxPerUnit(), vb = svg.viewBox.baseVal;
+  const ghost = svg.cloneNode(true); ghost.classList.add("ghost");
+  const gw = vb.width * s, gh = vb.height * s;
+  ghost.setAttribute("width", Math.max(gw, 14)); ghost.setAttribute("height", Math.max(gh, 14));
+  document.body.append(ghost);
+  const move = ev => { ghost.style.left = ev.clientX - Math.max(gw, 14) / 2 + "px"; ghost.style.top = ev.clientY - Math.max(gh, 14) / 2 - 30 + "px"; };
+  move(e);
+  let moved = false;
+  const mv = ev => { moved = true; move(ev); };
+  const up = ev => {
+    removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); ghost.remove();
+    if (!moved || ev.type === "pointercancel") return;
+    const r = $("map").getBoundingClientRect(), x = ev.clientX, y = ev.clientY - 30;
+    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) tryAt(mapPoint(x, y));
+  };
+  addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+});
+const undo = G.history({game: () => game, take: () => ({placed: game.placed}), back: (h, g) => { g.placed = h.placed; }, can: playing,
+  after: () => { draw(); save(); }, restart: true});
+$("restartBtn").onclick = () => { if (undo.restart(g => { g.placed = 0; })) { slip(); G.note("The gaps are empty again. Undo puts them back.", 4000); } };
+// keys: the arrows go from gap to gap (left to right), Space puts the piece in the gap at the cursor
+function holeSpots() {
+  if (!game || !view) return [];
+  return game.order.slice(game.placed).map(c => { const b = shownBox(c); return [c, (b[0] + b[2]) / 2 * view.k, -(b[1] + b[3]) / 2]; }).sort((a, b) => a[1] - b[1]);
+}
+const keys = G.gridKeys({on: () => playing(), size: () => [Math.max(1, holeSpots().length), 1], start: () => 0,
+  show: i => { cursor = i; requestAnimationFrame(draw); }, act: i => { const s = holeSpots()[i]; if (s) tryAt(nearPointOf(s[0])); }});
+// a point inside a country (the middle of its biggest piece, or a point of its outline)
+function nearPointOf(c) {
+  const polys = WORLD[c].map(p => p[0].map(q => proj(view, q)));
+  let best = polys[0], area = 0;
+  for (const r of polys) { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); if (Math.abs(a) > area) { area = Math.abs(a); best = r; } }
+  const cx = best.reduce((s, p) => s + p[0], 0) / best.length, cy = best.reduce((s, p) => s + p[1], 0) / best.length;
+  return inside([cx, cy], best) ? [cx, cy] : best[0];
+}
+
+/* ---------- hints ---------- */
+// First names the country; asked again, rings the place it goes.
+$("hintBtn").onclick = () => {
+  if (!playing()) return;
+  game.hinted = true; slip(); game.started = true; save();
+  if (hints.level() > 0) hints.show({show: true}, `${nameOf(current())} goes in the gold ring.`);
+  else hints.show({}, `This piece is ${nameOf(current())}.`);
+};
+
+/* ---------- endings ---------- */
+const climb = G.ladder("wildcatmap", MAX_LEVEL);
+function slip() {
+  if (game.slipped || game.won) return;
+  game.slipped = true;
+  const r = climb.lost(game.level);
+  if (r.down) { game.down = r.next; settings.level = r.next; $("levelSel").value = r.next; }
+  save();
+}
+function win() {
+  game.won = true; G.finishClock(game); hints.clear(); G.sound.play("word");
+  let next = game.down || game.level;
+  if (!game.slipped) { const r = climb.won(game.level); next = r.next; game.climbLine = climb.say(r); }
+  settings.level = next; $("levelSel").value = next; save();
+  draw();
+  G.track(`Wild-cat Map solved level ${game.level}`);
+  running = true;
+  const g = game;
+  setTimeout(() => { running = false; if (game === g) finishCard(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 400 : 1100);
+}
+// the cat's photo from Wikipedia (fetched on the player's device), with its photographer and licence, as Catlas does
+const wikiPics = {};
+function wikiPic(title) {
+  const plain = html => new DOMParser().parseFromString(html || "", "text/html").body.textContent.trim();
+  return wikiPics[title] = wikiPics[title] || fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title.replace(/ /g, "_")))
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(async s => {
+      const pic = {page: s.content_urls?.desktop?.page || "https://en.wikipedia.org/wiki/" + encodeURIComponent(title.replace(/ /g, "_")), src: s.thumbnail?.source, credit: ""};
+      const file = s.originalimage?.source && decodeURIComponent(s.originalimage.source.split("/").pop());
+      if (!pic.src || !file) return pic;
+      try {
+        const q = await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=extmetadata&titles=File:" + encodeURIComponent(file)).then(r => r.json());
+        const m = Object.values(q.query.pages)[0].imageinfo[0].extmetadata;
+        pic.credit = [plain(m.Artist?.value), m.LicenseShortName?.value].filter(Boolean).join(", ");
+      } catch (e) { /* no credit line, then */ }
+      return pic;
+    });
+}
+function finishCard() {
+  const next = settings.level, gold = !game.restarted && !game.hinted && !game.misses, [label, page] = RANGES[game.cat];
+  const n = game.order.length;
+  const text = `${label[0].toUpperCase() + label.slice(1)} lives in ${n === 2 ? "both" : `all ${n}`} of these countries.` +
+    (game.misses ? ` (${game.misses} miss${game.misses === 1 ? "" : "es"}.)` : "") + " " +
+    (game.down ? `That's 3 slips at level ${game.level}, so next comes level ${game.down}.`
+      : game.slipped ? "A map with a hint, a restart or 3 misses doesn't count toward moving up." : game.climbLine || "");
+  const pic = new Image(); pic.className = "leappic"; pic.src = catSrc("willow-6"); pic.alt = "Willow, stretching";
+  G.winCard(text, () => { G.closeCard(); startLevel(next); }, "Look at the map", game.result,
+    {title: "Cousin found!", gold, goldWhy: "Every country first time, with no hints!", goldPic: [pic, wildFig(page, label)], pic: [wildFig(page, label)],
+     next: G.ANOTHER, after: G.otherSize($("levelSel"), next, startLevel, G.CHANGE)});
+}
+// the cousin's photo, once it comes (and only if it does), linking to its page, with the photographer and licence
+function wildFig(page, label) {
+  const fig = document.createElement("div");
+  fig.innerHTML = `<a class="photo" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/${encodeURIComponent(page.replace(/ /g, "_"))}"><img class="wild" alt="Photo: ${label}" hidden></a>` +
+    `<p class="credit"><a class="more" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/${encodeURIComponent(page.replace(/ /g, "_"))}">Meet ${label} on Wikipedia</a><span></span></p>`;
+  const img = fig.querySelector("img");
+  img.onload = () => { img.hidden = false; };
+  wikiPic(page).then(p => {
+    for (const a of fig.querySelectorAll("a")) a.href = p.page;
+    if (p.src) img.src = p.src;
+    if (p.credit) fig.querySelector("span").textContent = " · Photo: " + p.credit;
+  }).catch(() => {});
+  return fig;
+}
+
+/* ---------- new maps ---------- */
+function startLevel(n) { settings.level = n; $("levelSel").value = n; save(); newPuzzle(); }
+function begin(level, cat, seed) {
+  game = {level, cat, seed, order: shuffled(codesOf(cat), seed), placed: 0, misses: 0, history: [], won: false, ...G.freshClock()};
+  view = null; hints.clear(); cursor = -1; missAt = null;
+}
+function newPuzzle() {
+  const n = settings.level, pool = LEVELS[n].filter(c => !game || c !== game.cat);
+  begin(n, pool[Math.floor(Math.random() * pool.length)], Math.floor(Math.random() * 4e9));
+  G.closeCard(); G.note(`Where does ${RANGES[game.cat][0]} live?`, 0);
+  draw(); save();
+  G.track(`Wild-cat Map new puzzle level ${n}`);
+  helpOnFirstVisit();
+}
+
+/* ---------- sharing ---------- */
+$("linkBtn").onclick = () => { if (game) G.shareCard({name: "Wild-cat Map", won: game.won, what: "map",
+  puzzle: () => ({g: "wildcatmap", N: game.level, c: game.cat, s: game.seed})}); };
+function openShared(d) {
+  if (!LEVELS[d.N] || !LEVELS[d.N].includes(d.c) || !(d.s >= 0 && d.s < 2 ** 32)) return G.note("That share link didn't work.", 5000);
+  begin(d.N, d.c, d.s); settings.level = d.N; $("levelSel").value = d.N;
+  draw(); save();
+}
+
+/* ---------- how to play ---------- */
+function showHelp() {
+  settings.seenHelp = false; helpOnFirstVisit();
+  if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
+}
+function helpOnFirstVisit() {
+  if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
+  const turn = G.yourTurn(() => game, g => { game = g; save(); }, () => draw());
+  const steps = [
+    {say: "Willow's wild cousin lives in the gaps", els: [$("map")]},
+    {say: "Drag this country to its gap", els: [$("tray"), $("map")], try: {done: () => game.placed > 0 || game.misses > 0, yes: "Tried"}, ...turn.upTo},
+    {say: "Or tap the gap where it goes", els: [$("map")]},
+    {say: "Stuck? Hint names the country", els: [$("hintBtn")]},
+  ];
+  G.spotlight({grid: $("map"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+}
+
+for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
+$("levelSel").onchange = e => { G.closeCard(); startLevel(+e.target.value); };
+$("newBtn").onclick = () => { G.closeCard(); newPuzzle(); };
+$("helpBtn").onclick = showHelp;
+addEventListener("resize", () => { if (game && WORLD) draw(); });
+
+G.nav("wildcatmap");
+G.checkClock(game);
+G.setupTimer({name: "wildcatmap", game: () => game, playing: g => !g.won, save, label: levelName, noun: "level"});
+$("bestBtn").onclick = () => G.showBests("Best times", game ? game.level : settings.level);
+if (!(settings.level >= 1 && settings.level <= MAX_LEVEL)) settings.level = 1;
+$("levelSel").value = settings.level;
+$("count").textContent = "Unfolding the map…";
+
+(window.WORLD_RAW ? Promise.resolve(window.WORLD_RAW) : fetch("../atlas/world.json?v=" + window.SITE_BUILD).then(r => r.json())).then(raw => {
+  WORLD = prepare(raw);
+  const shared = G.readShare("wildcatmap");
+  const hadSave = !!game;
+  if (hadSave) G.reopen(() => {
+      if (!LEVELS[game.level] || !RANGES[game.cat] || !Array.isArray(game.order) || game.order.some(c => !WORLD[c]) || !(game.placed >= 0 && game.placed <= game.order.length)) throw new Error("the saved map doesn't fit its level");
+      view = null; draw();
+      if (game.won) finishCard();
+      helpOnFirstVisit();
+    }, why => { game = null; newPuzzle(); G.note(why, 0); });
+  else if (!shared) newPuzzle();
+  const shareOpts = () => ({name: "Wild-cat Map", inProgress: !!(game && !game.won && game.placed > 0), open: openShared, after: helpOnFirstVisit});
+  if (shared) G.offerShare(shared, {...shareOpts(), fresh: hadSave ? null : why => Promise.resolve(newPuzzle()).then(() => { G.note(why, 6000); })});
+  window.addEventListener("hashchange", () => { const d = G.readShare("wildcatmap"); if (d) G.offerShare(d, shareOpts()); });
+}).catch(() => G.note("The map didn't load. Check the connection and reload.", 0));
+</script>
+
+<script data-goatcounter="https://rhymes-with-tree.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

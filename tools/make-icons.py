@@ -688,6 +688,29 @@ def kaleidocat():
     return frame(PAPER, out)
 
 
+def wildcatmap():
+    # the Iberian lynx's two countries: Spain put back in gold, Portugal's gap still dashed, with its piece on the way,
+    # France and Morocco in land green over a pale sea (outlines from Catlas's map)
+    import json, math
+    world = {r[0]: r[5] for r in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "atlas", "world.json")))}
+    x0, y0, s, k = -12.5, 48, 5.6, math.cos(math.radians(40))
+    def d(code, dx=0, dy=0):
+        out = ""
+        for poly in world[code]:
+            ring = poly[0]
+            if max(x for x, _ in ring) < -14 or min(x for x, _ in ring) > 14 or min(y for _, y in ring) > 48 or max(y for _, y in ring) < 28: continue
+            out += "M" + "L".join(f"{10 + (x - x0) * k * s + dx:.1f} {14 + (y0 - y) * s + dy:.1f}" for x, y in ring) + "Z"
+        return out
+    out = f'<clipPath id="wcm"><rect x="5.5" y="5.5" width="89" height="89" rx="18.5"/></clipPath><g clip-path="url(#wcm)"><rect x="4" y="4" width="92" height="92" fill="#C9DEE1"/>'
+    for c in ("FRA", "MAR", "AND", "DZA", "ITA", "CHE"):
+        out += f'<path d="{d(c)}" fill="{tint("#6AA673", .3)}" stroke="{INK}" stroke-width=".8" stroke-opacity=".5"/>'
+    out += f'<path d="{d("ESP")}" fill="{YELLOW}" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>'
+    out += f'<path d="{d("PRT")}" fill="#fff" stroke="{INK}" stroke-width="1.5" stroke-dasharray="3 2"/></g>'
+    out += f'<rect x="4" y="4" width="92" height="92" rx="20" fill="none" stroke="{INK}" stroke-width="3"/>'
+    out += f'<path d="{d("PRT", 52, 14)}" fill="{YELLOW}" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round" transform="rotate(-14 77 76)"/>'
+    return frame(PAPER, out)
+
+
 def upatree():
     # a cat tree of three perches climbing CAT, COT, DOT, with Dottie at the top and the feather above her
     out = f'<rect x="47" y="30" width="6" height="58" fill="#C99A62" stroke="#5A3D25" stroke-width="1.5"/>'
@@ -1405,7 +1428,7 @@ def yarngolf():
 ICONS = {"catdoku": catdoku, "pounceup": pounceup, "yarn": yarn, "patches": patches, "sunbeams": sunbeams, "toybox": toybox, "pounce": pounce,
          "twirl": twirl, "toebeans": toebeans, "knockitoff": knockitoff, "hideseek": hideseek, "pawlette": pawlette,
          "tangle": tangle, "catwalk": catwalk, "tango": tango, "bubbles": bubbles,
-         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "morningstretch": morningstretch, "luckynine": luckynine, "cushionstack": cushionstack, "pawstcards": pawstcards, "clawmarks": clawmarks, "kaleidocat": kaleidocat, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "warmspot": warmspot, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten, "yarngolf": yarngolf}
+         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "morningstretch": morningstretch, "luckynine": luckynine, "cushionstack": cushionstack, "pawstcards": pawstcards, "clawmarks": clawmarks, "kaleidocat": kaleidocat, "wildcatmap": wildcatmap, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "warmspot": warmspot, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten, "yarngolf": yarngolf}
 
 if __name__ == "__main__":
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "icons")

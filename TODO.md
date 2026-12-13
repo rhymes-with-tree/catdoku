@@ -65,6 +65,7 @@ Beta label and `noindex` line come out.
   making a word, which the rules now allow), and re-run the ladder calibration. On a phone: is the soft purr too loud
   or too quiet (`purring.base`), and should Moonpie tremble a little while it's on (offered)?
 - [ ] **Lucky 9** (in beta since 2026-12-12; README "Lucky 9"; Willow picked at random as its star; built from the owner's screenshot of a number pair-clearing puzzle, then reworked with the owner the same day: a 9 clears on its own, emptied rows and columns close up, Spotlight and Colours switches): play it. Are the eight levels (rows and Adds; level 8 has no Adds) too easy or hard (the plain player left 81% of Adds unused at level 1, and finishes only half of undealt level-8 piles), is Add (copying what's left) fun, should a score or coins come back, and are 29 to 37 pixel tiles big enough to tap?
+- [ ] **Wild-cat Map** (in beta since 2026-12-13; README "Wild-cat Map"; Willow picked at random as her star): play it. Is dragging a small country onto its gap easy enough on a phone (it counts within about 14 pixels), are three misses the right line for a slip, and are the ranges right? They're the IUCN's maps as best known, checked against GBIF; an IUCN Red List API key (a network secret for `api.iucnredlist.org`) would let a session check them country by country. Ideas: Odd One Out rounds, a world level with several cats. Then it joins `GAMES`.
 - [ ] **Kaleidocat** (in beta since 2026-12-13; README "Kaleidocat"; Marmalade picked at random as its star): play it. Are the colours easy to tell apart (especially green from teal, and the deep blue), is turning only clockwise right (or should there be a way back), and is the level shape right (2 to 6 panes)? Ideas: panes that flip as well as turn. Then it joins `GAMES`.
 - [ ] **Claw Marks** (in beta since 2026-12-13; README "Claw Marks"; Ferguson picked at random as its star): play it. Do the fold pictures read well on a phone (dashed line, arrow, darker paper where it's thicker), is checking once every hole is marked right (or should there be an Unfold button), and is the level shape right? Ideas: diagonal folds, or the other way round (fold it so the claws make these holes). Then it joins `GAMES`.
 - [ ] **Cushion Stack** (in beta since 2026-12-13; README "Cushion Stack"; Pinecone its star, the owner's call): play it. Is the level shape right (4 to 8 cushions, then 4 to 7 with patterned sides from level 6), is par too strict for the gold paw on the bigger stacks, and does the flip read well on a phone? Then it joins `GAMES`.
@@ -275,8 +276,6 @@ Shortlisted, not yet in the order:
 - [ ] **Moonpurrs** (rhythm game, On the Prowl): Moonpie hops cloud to cloud in dreamland in time with her purr,
   gathering purrs, until it sputters into snores.
 - [ ] **Find the Twins** (Dobble, Spot It; Kitten Play): bowls of toys; find the two that match.
-- [ ] **Wild-cat map** (a working name; map jigsaw or odd one out, On the Prowl): put back the countries where the
-  snow leopard (or puma, or tiger) lives.
 
 ### Other ideas, by shelf
 

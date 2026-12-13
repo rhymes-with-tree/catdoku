@@ -80,6 +80,7 @@ const G = (() => {
     ["Cushion Stack", "cushionstack", "Flip the cushions into a stack for Pinecone", "#73A7AE", "teasers", "pancake sorting flipping burnt pancakes stack order flip pinecone", "2026-12-13"],
     ["Claw Marks", "clawmarks", "Ferguson claws through folded paper: where are the holes?", "#BD5538", "teasers", "fold and punch paper folding hole punch spatial reasoning claw ferguson", "2026-12-13"],
     ["Kaleidocat", "kaleidocat", "Turn the coloured glass to light Marmalade's nap spot", "#B94588", "teasers", "colorscope glass layers stained glass colour mixing rotate panes kaleidoscope marmalade", "2026-12-13"],
+    ["Wild-cat Map", "wildcatmap", "Put back the countries where Willow's wild cousins live", "#6AA673", "prowl", "map jigsaw geography countries wild cats range snow leopard tiger lynx jaguar willow", "2026-12-13"],
   ];
   // A game in modes (L-M-N-O-Pom, 2026-12-06, the owner's call: it took in Swap-a-Pom and Junk Drawer and gained Fit):
   // each mode is a page of its own with its own saves, levels and best times, switched by a row of tabs under the
@@ -1614,6 +1615,7 @@ const G = (() => {
     cushionstack: ["Arrow keys: move up and down the stack", "Space or Enter: flip that cushion and everything above it"],
     clawmarks: ["Arrow keys: move over the open sheet", "Space or Enter: mark a square with a hole, or take the mark off"],
     kaleidocat: ["Left and right arrows: pick a pane", "Space or Enter: turn it a quarter clockwise"],
+    wildcatmap: ["Left and right arrows: move from gap to gap", "Space or Enter: put the country in the gap at the cursor"],
     morningstretch: ["Letters: put them in the word", "Backspace: take the last letter back", "Tap a letter in the word to take it back"],
     upatree: ["Letters: change the letter picked, or type a whole word", "Enter: climb with the word typed", "Backspace: take a letter off, or with none typed, step back down a perch"],
     toydoku: ["Arrow keys: pick a square", "1 to 9: put in a toy", "Backspace or 0: take it out", "N: notes on or off", "Escape: let go of the square"],
