@@ -96,13 +96,17 @@
 .pp-done[open] > summary { margin-bottom:10px }
 .pp-empty { color:var(--ink-soft); font-size:15px; margin:0 }
 
-/* the latest update: what the morning run found, in four panels */
+/* the latest update: what the newest run found, a panel for each kind that has anything, the empty ones named in one line */
 .pp-upd { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap:10px; align-items:start }
 .pp-upd h3 { margin:0 0 8px; font-size:18px; font-weight:800 }
 .pp-upd ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px }
 .pp-upd li { position:relative; padding-left:14px; font-size:15px; overflow-wrap:anywhere }
 .pp-upd li::before { content:""; position:absolute; left:0; top:.55em; width:6px; height:6px; border-radius:50%; background:var(--c, var(--ink-soft)) }
 .pp-upd li a { color:var(--ink); font-weight:700 }
+.pp-upd .pp-fix { display:block; color:var(--ink-soft); margin-top:2px }
+.pp-upd .pp-since { color:var(--ink-soft); font-size:13px; white-space:nowrap }
+.pp-quiet { color:var(--ink-soft); font-size:15px; margin:10px 0 0 }
+.pp-quiet:empty { display:none }
 .pp-upd #upd-new { --c:var(--words) } .pp-upd #upd-moved { --c:var(--lines) } .pp-upd #upd-levels { --c:var(--logic) } .pp-upd #upd-todo { --c:var(--teasers) } .pp-upd #upd-skipped { --c:var(--warn) }
 
 /* the days chart */
@@ -223,11 +227,12 @@
   <p class="pp-lede" data-draw="updRun" data-source="update">—</p>
   <div class="pp-upd">
     <div class="pp-panel" id="upd-new"><h3>New feedback and errors</h3><ul data-draw="updNew" data-source="update"></ul></div>
-    <div class="pp-panel" id="upd-moved"><h3>Moved a lot since the day before</h3><ul data-draw="updMoved" data-source="update"></ul></div>
-    <div class="pp-panel" id="upd-levels"><h3>New levels where people stop</h3><ul data-draw="updLevels" data-source="update"></ul></div>
     <div class="pp-panel" id="upd-todo"><h3>To-do items that look done</h3><ul data-draw="updTodo" data-source="update"></ul></div>
     <div class="pp-panel" id="upd-skipped"><h3>Failed or skipped</h3><ul data-draw="updSkipped" data-source="update"></ul></div>
+    <div class="pp-panel" id="upd-levels"><h3>New levels where people stop</h3><ul data-draw="updLevels" data-source="update"></ul></div>
+    <div class="pp-panel" id="upd-moved"><h3>Moved a lot</h3><ul data-draw="updMoved" data-source="update"></ul></div>
   </div>
+  <p class="pp-quiet" data-draw="updQuiet" data-source="update"></p>
 </section>
 
 <section class="pp-sec" id="notes">
@@ -637,35 +642,41 @@ dash.draw("notesDone", drawNotes(false));
 </script>
 
 <script>
-// the latest update: update.json, a row for each thing the morning run found (kind run, new, moved, levels, todo
-// or skipped), each with the run's time in `at` and, for a new note, its id in `note`
-const updRows = (kind) => (dash.data("update").data || []).filter((r) => r.kind === kind);
+// the latest update: update.json, a row for each thing the run found (kind run, new, moved, levels, todo or
+// skipped), each with the run's time in `at`, the day it was first said in `since` (a takeaway still true from an
+// earlier run keeps its first day, so it's said once, not again each morning), and for a new note its id in `note`.
+// Only the newest run's rows are shown; a panel with none is hidden and named in the one quiet line under them.
+const updAt = () => { const d = dash.data("update"); return d.status === "ok" ? (d.data.find((r) => r.at) || {}).at : null; };
+const updRows = (kind) => { const at = updAt(); return (dash.data("update").data || []).filter((r) => r.kind === kind && r.at === at); };
+const updDay = (iso) => new Date(iso.length > 10 ? iso : iso + "T12:00:00Z").toLocaleDateString("en-GB", {timeZone: "America/New_York", day: "numeric", month: "short"});
+const UPD = [["new", "feedback and errors"], ["todo", "to-do"], ["skipped", "failures"], ["levels", "levels"], ["moved", "big moves"]];
 dash.draw("updWhen", (el) => {
-  const d = dash.data("update"); const at = d.status === "ok" && (d.data.find((r) => r.at) || {}).at;
+  const at = updAt();
   el.textContent = at ? new Date(at).toLocaleString("en-US", {timeZone: "America/New_York", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit"}) + ", New York time" : "—";
 });
 dash.draw("updRun", (el) => {
   const r = dash.data("update").status === "ok" && updRows("run")[0];
   el.textContent = r ? r.text : "—";
 });
-const updList = (kind, none) => (ul) => {
-  const d = dash.data("update");
+const updList = (kind) => (ul) => {
+  const d = dash.data("update"), panel = ul.closest(".pp-panel");
   ul.replaceChildren();
-  if (d.status !== "ok") return;
-  const rows = updRows(kind);
-  if (!rows.length) { ul.append(ppMk("li", "muted", none)); return; }
+  if (d.status !== "ok") { panel.hidden = false; return; }
+  const rows = updRows(kind), today = updDay(updAt());
+  panel.hidden = !rows.length;
   rows.forEach((r) => {
     const li = ppMk("li");
-    if (r.note) { const a = ppMk("a", null, r.text); a.href = "#note-" + r.note; li.append(a); } else li.textContent = r.text;
-    if (r.fix) li.append(document.createTextNode(" " + r.fix));
+    if (r.note) { const a = ppMk("a", null, r.text); a.href = "#note-" + r.note; li.append(a); } else li.append(document.createTextNode(r.text));
+    if (r.since && updDay(r.since) !== today) li.append(document.createTextNode(" "), ppMk("span", "pp-since", "since " + updDay(r.since)));
+    if (r.fix) li.append(ppMk("span", "pp-fix", r.fix));
     ul.append(li);
   });
 };
-dash.draw("updNew", updList("new", "Nothing new."));
-dash.draw("updMoved", updList("moved", "Nothing moved much."));
-dash.draw("updLevels", updList("levels", "No new ones."));
-dash.draw("updTodo", updList("todo", "None found."));
-dash.draw("updSkipped", updList("skipped", "Everything ran."));
+UPD.forEach(([kind]) => dash.draw("upd" + kind[0].toUpperCase() + kind.slice(1), updList(kind)));
+dash.draw("updQuiet", (el) => {
+  const quiet = dash.data("update").status === "ok" ? UPD.filter(([kind]) => !updRows(kind).length).map(([, name]) => name) : [];
+  el.textContent = quiet.length ? "Nothing new: " + quiet.join(", ") + "." : "";
+});
 </script>
 
 <script>

@@ -95,8 +95,8 @@ owner can ask for one any time.
    unrelated; read the item whole and check the likely ones (`git show`, the code, README.md) and call it done only
    when the commit and the code show it. Never edit `TODO.md` here (the morning task commits nothing but step 5's played-next list): list each
    item that looks done, or partly done, in `update.json` (step 4) as a row of kind `todo`, `text` the item in a few
-   words and `fix` what did it ("Done by 1a2b3c4, 30 Nov: …; take it out"), and in the message to the owner, who
-   takes it out or asks a chat to. Once that's read, store the new state (step 4's batch: `set` `state/todo` with
+   words and `fix` what did it ("Done by 1a2b3c4, 30 Nov: …; take it out"), for the owner, who takes it out or asks
+   a chat to. An item with nothing done gets no row. Once that's read, store the new state (step 4's batch: `set` `state/todo` with
    `todo-state-new.json`'s object, pinned with the version you read), so tomorrow looks only at newer commits; a
    run that stops first stores nothing and the next looks again. An item reworded in `TODO.md` gets a new key and
    is looked at afresh from its date.
@@ -104,9 +104,25 @@ owner can ask for one any time.
    true`, one `file_path` per call). Then one `ArtifactData` `batch` that `update`s each `datasets/<id>` (ids `daily`,
    `game_days`, `visits`, `levels`, `errors`, `cloudflare`, `notes`, `update`) with the new `source.url` and `updated: {at, by}`, each pinned with the
    `if_version` you read. Then delete the old blobs (`Artifact` `delete`, `url` and `path` the old blob id), which are
-   nothing's now. `update.json` is what this run found, shown under Latest update: `{rows, meta}`, a row each with
-   `at` (the run's time), `kind` (`run`, a line on how it ran; `new`, new notes and their fixes, with `note` the
-   note's id; `moved`; `levels`; `todo`; `skipped`) and `text` (and `fix`); keep the last three runs' rows.
+   nothing's now. `update.json` is what this run found, shown under Latest update: `{rows, meta}`, this run's rows
+   only (the page shows only the newest `at`'s). Each row has `at` (the run's time), `since` (the day it was first
+   said), `kind` and `text` (and `fix`, and `note` for a note's id). The owner reads it for the day's takeaways, and
+   has ADHD, so write it to be taken in at a glance:
+   - **Only what's there.** A kind with nothing gets no row: no "nothing new", "nothing looks done" or "not
+     rechecked". The page hides an empty panel and names it in one line ("Nothing new: levels, to-do.").
+   - **Said once.** Read the current `update.json` first. A takeaway that's still true (the same Open note, the same
+     game still down) keeps its earlier row's `text` and `since`, and the page marks it "since 11 Dec", rather than
+     a fresh line saying it again. Drop it once it no longer holds or the owner has acted on it.
+   - **Short.** A line is one fact, about 12 words, the game or note first, with the number that matters ("Toy Box:
+     30 started, down from 68"). The suggested fix goes in `fix`, one sentence.
+   The kinds: `run`, one line on how it ran, shown under the heading ("Ran clean." or what went wrong, briefly);
+   `new`, a new note or a note whose status changed, `note` its id, `fix` its suggested fix; `todo`, an item that
+   looks done or partly done (only those, see step 3); `skipped`, a step that failed or was skipped; `levels`, a
+   line of `stops.py`'s `new` each (run `python3 -I .claude/skills/dashboard/stops.py <scratchpad>/pawprints`: the
+   levels that began to stand out in the last 28 days, flagged as the Levels section flags them); `moved`, a figure
+   that moved a lot: the last 7 full days against the 7 before, visits, puzzles started and solved, and any game
+   whose starts doubled or halved with 10 or more on one side, or a bot spike. At most five `moved` rows, biggest
+   first.
 5. **The win card's played-next list, once a week** (the owner's call, 2026-12-04): on Mondays (New York time), or
    when the owner asks, `python3 -I .claude/skills/dashboard/played_next.py <scratchpad>/pawprints` rewrites
    `playednext.json` from the new `visits.json` (the games people go on to after each game, last 28 days). If it
@@ -117,10 +133,16 @@ owner can ask for one any time.
 6. **Look at how it ran.** `ArtifactData` `get` `data/users/me` `check` (and `runs` if it exists) until `check` says
    `passed`, or fix what it names. `still_loading` or `checking` that doesn't move means the owner hasn't got it open;
    say so.
-7. **Tell the owner** in chat (or, in the morning task, in the session's last message, which reaches their phone), briefly: what's new since the last update (new notes and their suggested fixes, figures
-   that moved a lot, games that stand out, to-do items that look done), and the link. Offer to make any Open fix. For each note that wants a
-   reply and is ready for one (Fixed or Done and not yet answered), say who to follow up with, by the Contact they
-   left, and what to tell them; the chat is only the owner's, so the contact goes there and never in a note or file.
+7. **Tell the owner** in chat (or, in the morning task, in the session's last message, which reaches their phone).
+   The takeaways are on Pawprints, so don't repeat them here: the message is the link and only what needs the owner
+   and can't go on the page, a few short lines at most:
+   - a reply to send: for each note that wants one and is ready (Fixed or Done and not yet answered), who to follow
+     up with, by the Contact they left, and what to tell them (the chat is only the owner's, so the contact goes
+     here and never in a note or file);
+   - the played-next PR to merge (step 5), if one was opened;
+   - a step that failed and wants them (the page couldn't be checked, a source refused);
+   - one line offering to make any new Open fix.
+   With none of those, the message is the link alone. The morning task sends no notification for a quiet run.
 
 ## Changing the page
 
