@@ -58,6 +58,8 @@ NIGHT_PLAIN = [0, 3, 6, 9, 10, 11, 12, 13, 14, 15]   # nightlight/index.html, PL
 POUNCEUP_OLD = [0, 1, 8, 5, 7, 4, 2, 9, 6, 11, 10, 3, 12]   # pounceup/index.html, OLD: old level n is now OLD[n]
 WINDUP_ORDER = {15: 16, 16: 17, 17: 20, 18: 15, 19: 18, 20: 19}   # windup/index.html, REORDER
 LEVEL_MOVES = {
+    # the two hallways became one level: 2 to 12 became 1 to 11
+    "movingday": lambda d, n: max(1, n - 1) if d < "2026-12-13" else n,
     # × got a level of its own at 3: 3 to 7 became 4 to 8
     "opendoor": lambda d, n: n + 1 if d < "2026-11-12" and n >= 3 else n,
     # two beginner's blocks came in front: 1 to 5 became 3 to 7
