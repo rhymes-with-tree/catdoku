@@ -30,7 +30,8 @@ Nine games are in beta (`BETA` in `games.js`). Each joins `GAMES` (with the date
 Beta label and `noindex` line come out.
 
 - [ ] **Moving Day** (in beta again since 2026-11-24 while it's reworked; README "Moving Day", simulated players in
-  `tools/movingday/`). The owner and the tester play the rework and say what's not quite there yet. Open questions:
+  `tools/movingday/`). Getting ready to leave beta (the owner, 2026-12-13): sounds and the walkthrough are in; what's
+  left below is the owner's call after playing. The owner and the tester play the rework and say what's not quite there yet. Open questions:
   - level 12 (the whole flat): a careless player wins only about 5% of rooms; more food if it feels unfair;
   - level 8: a label a cat wrote can be wrong with no way to tell, so it's more luck than skill; maybe a wrong one
     gives a hint (a crossed-out word);
@@ -39,7 +40,6 @@ Beta label and `noindex` line come out.
     If it should be a real risk, later rooms need more kinds of thing so odd ones pile up;
   - the finished room could come to life before the win card (a rug unrolls, the cats curl up somewhere cosy);
     offered, not built;
-  - a walkthrough on the real room in place of the How to play card (now just the owner's four lines, 2026-11-27).
   Tried and dropped: carrying from further away costing more; running out of room as a way to lose.
 - [ ] **Case Clawsed** (in beta again since 2026-11-24): the house (2026-11-30, from the owner's mock-up), on a phone.
   Does dragging feel right? Are the notes (22 pixels) big enough to tap? Should the crime open full screen first and
