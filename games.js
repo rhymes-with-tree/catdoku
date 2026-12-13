@@ -80,7 +80,7 @@ const G = (() => {
     ["Cushion Stack", "cushionstack", "Flip the cushions into a stack for Pinecone", "#73A7AE", "teasers", "pancake sorting flipping burnt pancakes stack order flip pinecone", "2026-12-13"],
     ["Claw Marks", "clawmarks", "Ferguson claws through folded paper: where are the holes?", "#BD5538", "teasers", "fold and punch paper folding hole punch spatial reasoning claw ferguson", "2026-12-13"],
     ["Kaleidocat", "kaleidocat", "Turn the coloured glass to light Marmalade's nap spot", "#B94588", "teasers", "colorscope glass layers stained glass colour mixing rotate panes kaleidoscope marmalade", "2026-12-13"],
-    ["Wild-cat Map", "wildcatmap", "Put back the countries where Willow's wild cousins live", "#6AA673", "prowl", "map jigsaw geography countries wild cats range snow leopard tiger lynx jaguar willow", "2026-12-13"],
+    ["Wild Country", "wildcatmap", "Put back the countries where Willow's wild cousins live", "#6AA673", "prowl", "map jigsaw wild-cat map wildcat geography countries wild cats range snow leopard tiger lynx jaguar willow", "2026-12-13"],
     ["Scent Trail", "scenttrail", "Help Higgins follow his nose, word to same-meaning word, to the treat", "#B3B94B", "words", "synonym trail thesaurus synonyms same meaning word chain word ladder higgins", "2026-12-13"],
     ["Paw-ball", "pawball", "Rayla's paws are the flippers: keep the ball in play and score the treats", "#7885BA", "prowl", "pinball flippers bumpers arcade ball rayla", "2026-12-13"],
   ];
@@ -411,6 +411,12 @@ const G = (() => {
   function nav(current, base = "../") {
     CURRENT = current || null; HOME = base || "./";
     if (CURRENT) fetchPlayedNext();
+    // golden whiskers already earned (every level's gold paw won before they were a thing, or on a level added since):
+    // given as the page settles, once its level picker is filled
+    if (CURRENT) setTimeout(() => {
+      const d = load(GOLD);
+      if (earnWhiskers(d)) { save(GOLD, d); note(`Golden whiskers! A gold paw on every level of ${shownName(CURRENT)}.`, 8000); }
+    }, 1500);
     const el = $("games"); el.innerHTML = "";
     const btn = document.createElement("button");
     btn.className = "gamesBtn"; btn.type = "button";
@@ -762,6 +768,27 @@ const G = (() => {
   // gold paws at each level or size (kept since 2026-11; earlier ones were counted for the game only)
   const goldAt = (slug, n) => ((load(GOLD).levels || {})[slug] || {})[n] || 0;
   const mastered = slug => !!(load(GOLD).top || {})[slug];
+  // Golden whiskers (the owner, 2026-12-13): a gold paw on every level (or size) of a game, Endless left out. Kept as
+  // whiskers[slug], the day they were earned, since the front page has no level pickers to work it out from. A game
+  // with only one level, or none, has none to earn.
+  const whiskers = slug => !!(load(GOLD).whiskers || {})[slug];
+  const pickerLevels = () => { const sel = $("levelSel") || $("size"); return sel ? [...new Set([...sel.options].map(o => +o.value).filter(v => !isNaN(v) && v !== ENDLESS_AT))] : []; };
+  const allGold = l => { const vals = pickerLevels(); return vals.length > 1 && !!l && vals.every(v => l[v] > 0); };
+  function earnWhiskers(d) {   // marks them in d (saved by the caller) and says whether they're new
+    if (!CURRENT || (d.whiskers || {})[CURRENT] || !allGold((d.levels || {})[CURRENT])) return false;
+    d.whiskers = {...d.whiskers, [CURRENT]: new Date().toISOString().slice(0, 10)};
+    track(`${shownName(CURRENT)} golden whiskers`);
+    return true;
+  }
+  // gold whiskers, for the win card that earns them: a little gold nose with three whiskers each side
+  function goldWhiskers() {
+    const box = document.createElement("div");
+    const ws = [[-8, -17], [0, 0], [8, 17]].map(([y0, y1]) => [`M38 ${50 + y0 / 2} Q20 ${48 + y0} 3 ${48 + y1}`, `M62 ${50 + y0 / 2} Q80 ${48 + y0} 97 ${48 + y1}`]).flat();
+    box.innerHTML = `<svg class="goldwhiskers" viewBox="0 20 100 56" aria-hidden="true"><g fill="none" stroke-linecap="round">
+      ${ws.map(d => `<path d="${d}" stroke="#2A2530" stroke-width="6.5"/><path d="${d}" stroke="#ECA818" stroke-width="3.5"/>`).join("")}</g>
+      <path d="M41 40 L59 40 L50 53 Z" fill="#E0A526" stroke="#2A2530" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+    return box.firstChild;
+  }
   // A game made over into a new game at the same address starts its gold paws afresh: Mastered, and the gold paws
   // counted at each level and in all, on each device once (the owner, 2026-11-22, when Case Clawsed showed Mastered
   // from Mewstermind; Moving Day, made over into the move-in game, too). [slug]: the day it was made over.
@@ -805,13 +832,17 @@ const G = (() => {
   const bestName = slug => BEST_NAME[slug] || slug;
   // A mastered game's tile keeps its shelf's colour and gets a small gold Mastered label; extra (the front page's "12 solved")
   // joins it as "Mastered · 12 solved", and a phone, short of room, shows just "Mastered" in the gold label.
-  const masterPill = (extra = "") => {
-    const m = document.createElement("span"); m.className = "masterPill"; m.title = "Mastered: a gold paw at the top level";
-    if (!extra) m.textContent = "Mastered";
+  // Golden whiskers (whisk true) take Mastered's place: "Golden whiskers · 12 solved".
+  const masterPill = (extra = "", whisk = false) => {
+    const m = document.createElement("span"), word = whisk ? "Golden whiskers" : "Mastered";
+    m.className = "masterPill" + (whisk ? " whiskers" : ""); m.setAttribute("aria-label", word + (extra ? ` · ${extra}` : "")); m.title = whisk ? "Golden whiskers: a gold paw on every level" : "Mastered: a gold paw at the top level";
+    if (!extra && !whisk) m.textContent = word;
     else {   // "Mastered · 12 solved"; a phone tile, short of room, shows just "Mastered" (index.html)
-      const w = document.createElement("span"); w.className = "masterWord"; w.textContent = "Mastered";
+      const w = document.createElement("span"); w.className = "masterWord";
+      if (whisk) w.innerHTML = '<span class="wGolden">Golden </span>whiskers';   // a phone tile shows just "Whiskers" (index.html)
+      else w.textContent = word;
       const c = document.createElement("span"); c.className = "masterCount"; c.textContent = ` · ${extra}`;
-      m.append(w, c);
+      m.append(w); if (extra) m.append(c);
     }
     return m;
   };
@@ -826,7 +857,9 @@ const G = (() => {
     counts[CURRENT] = (counts[CURRENT] || 0) + 1;
     if (result && result.n != null) { const l = levels[CURRENT] || (levels[CURRENT] = {}); l[result.n] = (l[result.n] || 0) + 1; }
     if (top ?? (result && result.n != null && result.n === topLevel())) tops[CURRENT] = true;
-    save(GOLD, {...d, counts, top: tops, levels, seen: [...seen, sig].slice(-30)});   // ...d keeps the rest (fresh: see MADE_OVER)
+    const all = {...d, counts, top: tops, levels, seen: [...seen, sig].slice(-30)}, whisk = earnWhiskers(all);
+    save(GOLD, all);   // ...d keeps the rest (fresh: see MADE_OVER)
+    return whisk;
   }
   // The owner's Buy Me a Coffee page (2026-11-18): a link at the foot of the front page and a quiet line at the foot of
   // every win card, never in the way of play. A tap opens it in a new tab and counts "Buy me a coffee: front page" or
@@ -847,7 +880,12 @@ const G = (() => {
     if (o.sound !== false) sound.play(o.gold ? "gold" : "win");
     const media = document.createElement("div"); media.className = "winmedia";
     // what earned the gold paw ("No hints or restarts!"), under the paw
-    if (o.gold) { countGold(result, text, o.top); media.append(goldPaw()); if (o.goldWhy) { const g = document.createElement("p"); g.className = "goldwhy"; g.textContent = o.goldWhy; media.append(g); } }
+    const whisk = o.gold && countGold(result, text, o.top);
+    if (whisk) {   // golden whiskers, just earned: said first, with the whiskers above the paw
+      const w = document.createElement("p"); w.className = "goldwhy"; w.textContent = `A gold paw on every level of ${shownName(CURRENT)}: golden whiskers!`;
+      media.append(goldWhiskers(), w);
+    }
+    if (o.gold) { media.append(goldPaw()); if (o.goldWhy) { const g = document.createElement("p"); g.className = "goldwhy"; g.textContent = o.goldWhy; media.append(g); } }
     const p = document.createElement("p"); p.textContent = text;
     const name = document.createElement("p"); name.className = "catname";
     name.textContent = `Meet ${NAMES[Math.floor(Math.random() * NAMES.length)]}!`;
@@ -867,7 +905,7 @@ const G = (() => {
     if (admire !== null) btns.push([admire, () => { closeCard(); if (o.onAdmire) o.onAdmire(); else note(admireNote(), 0); if (admiring) admiring.set(true); }]);
     btns.push([SHARE_LABEL, e => shareResult(result, o.gold, e.currentTarget)],
       homeBtn());
-    openCard(o.gold ? o.goldTitle || "Gold paw!" : o.title || "Solved!", "", btns, media, o.after);
+    openCard(whisk ? "Golden whiskers!" : o.gold ? o.goldTitle || "Gold paw!" : o.title || "Solved!", "", btns, media, o.after);
     // one big Next, and the rest as small icon buttons in a row under it, each with its word small underneath
     // (decided 2026-11-08); the other sizes (o.after, G.otherSize) show as a small link under them (games.css)
     smallButtons((b, i) => i > 0);
@@ -1056,6 +1094,7 @@ const G = (() => {
     .timer{background:none;border:none;border-radius:8px;padding:0 6px;font:inherit;font-weight:600;color:var(--ink-soft);font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
     .timer:hover{background:none;color:var(--ink)}
     .card .goldpaw{width:84px;height:84px;margin:0 auto 10px;display:block}
+    .card .goldwhiskers{width:120px;height:67px;margin:0 auto 4px;display:block}
     .card p.goldwhy{margin:-4px 0 12px;font-weight:800;color:var(--gold-text)}
     .card .timeline{font-weight:800;color:var(--ink);margin:0 0 12px}
     .bests{width:100%;border-collapse:collapse;margin:0 0 14px;font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -1324,6 +1363,23 @@ const G = (() => {
   let feedbackPage = {};
   const feedbackFor = o => { feedbackPage = o || {}; };
   const feedbackDraft = {kind: "", message: "", contact: ""};
+  // Try again (the owner, 2026-12-13): a puzzle finished over par offers the same puzzle again on its win card, to try for
+  // par. puzzleNow() is the puzzle as dealt, as the page's Share would send it (the page deals it again with its own
+  // openShared); retry(g, next, what, par) marks the new go: a Restart, so no gold paw, and as the puzzle's win already
+  // counted, not counted again for moving up or down (g.retried holds the level that comes next, as the first win set it).
+  function puzzleNow() {
+    const b = $("linkBtn"); if (!b || typeof b.onclick !== "function") return null;
+    const peek = sharePeek = {};
+    try { b.onclick(); } catch (e) {} finally { sharePeek = null; }
+    return peek.o && peek.o.puzzle ? peek.o.puzzle() : null;
+  }
+  const RETRIED = "This one already counted toward moving up.";
+  function retry(g, next, what, par) {
+    Object.assign(g, {restarted: true, slipped: true, retried: next, climbed: {next, line: RETRIED}});   // climbed: for a page using ladder.end
+    closeCard(); note(`The same ${what} again: can you do it in ${par}?`, 4000);
+    track(`${shownName(CURRENT)} tried again`);
+  }
+  const againBtn = (what, fn) => [`Try this ${what} again`, fn];
   // What the page's Share button would send, without opening its card: every game's Share calls shareCard with the
   // puzzle (and its progress, when it can share that), so it's pressed with sharePeek set and shareCard hands its o
   // here instead. The link carries the board as it is (with progress) when it fits the form's field, else the puzzle
@@ -3404,5 +3460,5 @@ const G = (() => {
   }
 
   return {COFFEE, coffeeLink, sound, ladder, ANOTHER, CHANGE, MAGNET, POMS, poms: () => load(POMS).poms !== false, pomSwitch, tally, emoText, radios, pawLost, pieces, GAMES, BETA, MODES, MODE_OF, MODE_PAGES, shownName, GROUPS, SHELF_COLOUR, onShelf, favorites, favStar, matches, $, nav, daily, dailyStreak, dailyDoneToday, dailyWon, dailyLine, load, save, builder, openCard, closeCard, winCard, loseCard, homeBtn, sizeUp, otherSize, levelMenu, note, helpLater, cellAt, hinter, HINT, HINT_MS, gridKeys, nearestThatWay, CURSOR, track, reopen, fullScreen, zoom: zoomer, lives, history: undoList, pad: digitPad, admire, uses, sideways, relabel, icon: iconSVG, guesser, yourTurn, describe, at, listed, andMore, slower, switch: makeSwitch, SETTINGS, ROWS, readSetting, writeSetting, pendingOf, rowMode, setRow, rowGames, meaning, plainText, breakable,
-          setupTimer, freshClock, streak, breakStreak, spotlight, toysOff, saveToys, needToys, numbers, goldPaw, goldPaws, mastered, masterPill, bestName, shareResult, checkClock, finishClock, timeLineEl, showBests, readShare, offerShare, shareCard, shareGame, sendLink, feedbackCard, feedbackFor, toyPicker, pickLook};
+          setupTimer, freshClock, streak, breakStreak, spotlight, toysOff, saveToys, needToys, numbers, goldPaw, goldPaws, mastered, whiskers, masterPill, bestName, shareResult, checkClock, finishClock, timeLineEl, showBests, readShare, offerShare, shareCard, shareGame, puzzleNow, retry, RETRIED, againBtn, sendLink, feedbackCard, feedbackFor, toyPicker, pickLook};
 })();
