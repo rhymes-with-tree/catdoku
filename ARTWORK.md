@@ -273,6 +273,8 @@ each `skein-N` is the strands in ink and `skein-N-shape` its outline, which the 
   As a kitten: `marmalade-kitten-1` sitting (front); `-2` playing with a purple ball of yarn; `-3` curled up asleep;
   `-4` walking (front); `-5` reaching for a butterfly; `-6` in a cardboard box; `-7` curled up (from above); `-8`
   napping (side). Kitten Caboodle uses `marmalade-kitten-1`, `-2`, `-4`, `-5` and `-6` as kittens.
+  He stars in Kaleidocat (in beta, 2026-12-13, picked at random) too: `marmalade-1` beside the title, `marmalade-4`
+  waiting beside the nap spot, `marmalade-5` asleep in the sun once the light matches, and `marmalade-6` on the gold-paw card.
 - **Lady Nimbus** (a fluffy white longhair with blue eyes and pink ears; she's a she; named by the owner on
   2026-11-22) has no sheet of her own: her pictures are among the general cats, and keep their names there.
   `c18-29` sitting (front); `c18-17` sitting up; `c19-46` sitting, looking up; `c18-16` curled up; `c19-22` stretched

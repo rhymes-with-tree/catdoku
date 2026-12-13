@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kaleidocat</title>
+<script src="../move.js?v=2026-12-13.8"></script>
+<meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
+<!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
+<meta name="robots" content="noindex">
+<script>
+// A home-screen app can keep showing an old saved copy of this page. Check for a newer
+// version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
+(function () {
+  var BUILD = "2026-12-13.8"; window.SITE_BUILD = BUILD;
+  fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
+    v = v.trim(); var tried = null;
+    try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
+    if (v && v !== BUILD && tried !== v) { try { sessionStorage.setItem("catdoku.reloadedFor", v); } catch (e) {} location.reload(); }
+  }).catch(function () {});
+})();
+</script>
+
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ECEEE7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1F1C24" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../games.css?v=2026-12-13.8">
+<style>
+.title{display:flex;align-items:flex-end;gap:6px}
+.star{display:block;height:46px;width:auto;margin-bottom:-4px}
+/* the floor and the nap spot in one SVG, the panes as buttons under it */
+.windowbox{position:relative;width:var(--board);height:auto;margin:0 auto;box-sizing:border-box;--aspect:1;
+  background:var(--panel);border:3px solid var(--ink);border-radius:12px;overflow:hidden;padding:0 0 8px}
+.windowbox svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.panes{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:0 6px}
+.pane{width:52px;height:52px;padding:3px;border:2px solid #2A2530;border-radius:10px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pane svg{width:100%;height:100%}
+.pane.kbcursor{outline:3px solid #73A7AE;outline-offset:2px}
+.pane:disabled{cursor:default}
+.card img.leappic{display:block;width:60%;max-width:240px;height:auto;margin:0 auto 6px}
+.pane svg g{transform-origin:50% 50%;transform-box:view-box}
+</style>
+</head>
+<body>
+<main>
+  <header><div class="title"><h1>Kaleidocat</h1><span class="beta" title="Still being made: things may change">Beta</span><img class="star" id="star" src="../cats/marmalade-1.webp" alt="Marmalade, sitting"></div><div class="stripe"></div><p class="tagline">Turn the coloured glass to light Marmalade's nap spot</p></header>
+  <nav class="games" id="games" aria-label="Games"></nav>
+
+  <div class="status"><span id="count"></span><button class="timer" id="timer" hidden></button><span class="msg" id="msg" aria-live="polite"></span></div>
+
+  <div class="wrap stage windowbox" id="board"><svg id="floor" viewBox="0 0 320 236" role="img" aria-label="The light on the floor and Marmalade's nap spot"></svg><div class="panes" id="panes" role="group" aria-label="The glass panes"></div></div>
+  <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+
+  <div class="actions">
+    <button id="hintBtn">Hint</button>
+    <button id="undoBtn">Undo</button>
+    <button id="restartBtn">Restart</button>
+    <button id="linkBtn">Share</button>
+    <button id="bestBtn">Best times</button>
+    <button id="helpBtn">How to play</button>
+  </div>
+  <div class="bar">
+    <label>Level <select id="levelSel" aria-label="Level"></select></label>
+    <button id="newBtn" class="primary">New window</button>
+  </div>
+
+</main>
+
+<script src="../games.js?v=2026-12-13.8"></script>
+<script>
+/* ---------- the rules ---------- */
+// A sunny window has a few panes of coloured glass, each a shape, and the light through them falls on the floor. Tap
+// a pane to turn it a quarter clockwise about the window's middle. Where panes overlap the colours mix (gold, teal and
+// plum glass, like yellow, cyan and magenta: gold and teal make green, gold and plum coral, teal and plum periwinkle,
+// all three a deep blue). Turn them until the light on the floor matches Marmalade's nap spot. Only one way of
+// turning them makes it; par is the fewest turns from the start.
+/* LOGIC */
+const LEVELS = [null, {n: 3, panes: 2, size: 3}, {n: 3, panes: 3, size: 3}, {n: 4, panes: 3, size: 4}, {n: 4, panes: 4, size: 4},
+  {n: 5, panes: 4, size: 5}, {n: 5, panes: 5, size: 5}, {n: 6, panes: 5, size: 6}, {n: 6, panes: 6, size: 6}, {n: 6, panes: 6, size: 8}];
+// a pane: the cells it covers (indexes y*n+x) at turn 0; turned a quarter clockwise about the window's middle each time
+function turnCell(i, n, t) { let x = i % n, y = Math.floor(i / n); for (let k = 0; k < t % 4; k++) [x, y] = [n - 1 - y, x]; return y * n + x; }
+// the light on the floor: for each cell, which colours (bits 1 gold, 2 teal, 4 plum) shine through it
+function light(panes, turns, n) {
+  const out = new Array(n * n).fill(0);
+  panes.forEach((p, k) => { for (const c of p.cells) out[turnCell(c, n, turns[k])] |= p.colour; });
+  return out;
+}
+function makeWindow(level, seed) {
+  let s0 = seed >>> 0 || 1;
+  const rnd = () => { s0 ^= s0 << 13; s0 >>>= 0; s0 ^= s0 >>> 17; s0 ^= s0 << 5; s0 >>>= 0; return s0 / 4294967296; };
+  const L = LEVELS[level], n = L.n, N = n * n;
+  const shape = () => {   // a random connected shape of L.size cells, that looks different at each of its 4 turns
+    for (let t = 0; t < 100; t++) {
+      const set = new Set([Math.floor(rnd() * N)]);
+      while (set.size < L.size) {
+        const a = [...set][Math.floor(rnd() * set.size)], x = a % n, y = Math.floor(a / n);
+        const nb = [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].filter(([u, v]) => u >= 0 && v >= 0 && u < n && v < n);
+        const [u, v] = nb[Math.floor(rnd() * nb.length)]; set.add(v * n + u);
+      }
+      const cells = [...set].sort((a, b) => a - b), key = t => cells.map(c => turnCell(c, n, t)).sort((a, b) => a - b).join();
+      if (new Set([0, 1, 2, 3].map(key)).size === 4) return cells;
+    }
+    return null;
+  };
+  for (let tries = 0; tries < 300; tries++) {
+    const panes = [];
+    for (let k = 0; k < L.panes; k++) { const cells = shape(); if (!cells) break; panes.push({cells, colour: [1, 2, 4][k % 3]}); }
+    if (panes.length < L.panes) continue;
+    const sol = panes.map(() => Math.floor(rnd() * 4)), target = light(panes, sol, n), key = target.join();
+    // exactly one way to turn the panes to make it
+    let count = 0; const turns = new Array(L.panes).fill(0);
+    for (let m = 0; m < 4 ** L.panes && count < 2; m++) {
+      let r = m; for (let k = 0; k < L.panes; k++) { turns[k] = r % 4; r = Math.floor(r / 4); }
+      if (light(panes, turns, n).join() === key) count++;
+    }
+    if (count !== 1) continue;
+    if (new Set(target).size < Math.min(4, L.panes + 1)) continue;   // plenty of colours in the patch
+    // the panes start turned away, every one of them
+    const start = sol.map(s => (s + 1 + Math.floor(rnd() * 3)) % 4);
+    const par = sol.reduce((a, s, k) => a + (s - start[k] + 4) % 4, 0);
+    return {n, panes, sol, start, target, par};
+  }
+  return null;
+}
+/* END LOGIC */
+
+/* ---------- game state ---------- */
+// game: {level, seed, turns (each pane's), count (turns made), won, hinted, restarted, slipped…}; the window comes
+// again from the level and seed
+const STORE = "catdoku.kaleidocat.v1";
+const MAX_LEVEL = 9;
+const $ = G.$;
+let state = G.load(STORE);
+let settings = Object.assign({level: 1}, state.settings);
+let game = state.game || null, win0 = null, running = false;
+G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.count > win0.par);
+const save = () => G.save(STORE, {settings, game});
+const playing = () => game && !game.won && !running && !$("overlay").classList.contains("show");
+const levelName = n => `Level ${n} · ${LEVELS[n].panes} panes, ${LEVELS[n].n}×${LEVELS[n].n}`;
+const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
+// the colour of the light for each mix of glass (bits: 1 gold, 2 teal, 4 plum): all from the palette
+const LIGHT = ["#F7EBCB", "#ECA818", "#73A7AE", "#6AA673", "#B94588", "#E16A4A", "#7885BA", "#4E577D"];
+const GLASS = {1: "gold", 2: "teal", 4: "plum"};
+const MIX = ["sunlight", "gold", "teal", "green", "plum", "coral", "periwinkle", "deep blue"];
+const now = () => light(win0.panes, game.turns, win0.n);
+const solved = () => now().join() === win0.target.join();
+
+/* ---------- drawing ---------- */
+const hints = G.hinter({game: () => game, key: () => game ? game.turns.join("") : "", draw: () => draw()});   // marks {pane}
+let cursor = -1;
+function grid(cells, x0, y0, size, n, line = .2) {
+  const c = size / n; let out = "";
+  cells.forEach((v, i) => { out += `<rect x="${x0 + (i % n) * c}" y="${y0 + Math.floor(i / n) * c}" width="${c}" height="${c}" fill="${LIGHT[v]}" stroke="#2A2530" stroke-opacity="${line}"/>`; });
+  return out + `<rect x="${x0}" y="${y0}" width="${size}" height="${size}" fill="none" stroke="#2A2530" stroke-width="2.5" rx="2"/>`;
+}
+function draw() {
+  if (!game || !win0) return;
+  queueMicrotask(say);
+  const n = win0.n, F = 216, T = 84;
+  // the floor on the left, the nap spot (with Marmalade waiting by it) on the right
+  let out = `<text x="${10 + F / 2}" y="14" font-size="11" text-anchor="middle" fill="#2A2530" font-family="'Baloo 2',sans-serif" font-weight="700">The light on the floor</text>`;
+  out += `<g id="floorGrid">${grid(now(), 10, 18, F, n)}</g>`;
+  out += `<text x="${236 + T / 2}" y="14" font-size="11" text-anchor="middle" fill="#2A2530" font-family="'Baloo 2',sans-serif" font-weight="700">Nap spot</text>`;
+  out += `<g id="spot">${grid(win0.target, 236, 18, T, n, .15)}</g>`;
+  if (game.won) out += `<image href="${catSrc("marmalade-5")}" x="${10 + F * .08}" y="${18 + F * .3}" width="${F * .84}" height="${F * .84 * .55}" preserveAspectRatio="xMidYMid meet"/>`;
+  else out += `<image href="${catSrc("marmalade-4")}" x="236" y="${18 + T + 8}" width="${T}" height="${T * .8}" preserveAspectRatio="xMidYMid meet"/>`;
+  $("floor").innerHTML = out;
+  // the panes: each shows its glass at its turn
+  const box = $("panes"), m = hints.current();
+  if (box.children.length !== win0.panes.length) {
+    box.innerHTML = "";
+    win0.panes.forEach((p, k) => { const b = document.createElement("button"); b.className = "pane"; b.dataset.k = k; box.append(b); });
+  }
+  [...box.children].forEach((b, k) => {
+    const p = win0.panes[k], c = 40 / n;
+    const cells = p.cells.map(i => `<rect x="${(i % n) * c}" y="${Math.floor(i / n) * c}" width="${c}" height="${c}" fill="${LIGHT[p.colour]}" stroke="#2A2530" stroke-opacity=".35" stroke-width=".6"/>`).join("");
+    b.innerHTML = `<svg viewBox="-1 -1 42 42" aria-hidden="true"><rect x="0" y="0" width="40" height="40" fill="#fff" stroke="#2A2530" stroke-opacity=".25"/><g style="transform:rotate(${game.turns[k] * 90}deg)">${cells}</g></svg>`;
+    b.setAttribute("aria-label", `${GLASS[p.colour]} pane ${k + 1}, turned ${game.turns[k]} quarter${game.turns[k] === 1 ? "" : "s"}: tap to turn`);
+    b.classList.toggle("hintcell", !!m && m.pane === k);
+    b.classList.toggle("kbcursor", cursor === k);
+    b.disabled = game.won;
+  });
+  update();
+}
+function update() {
+  $("count").textContent = `${game.won ? "Done in " : ""}${game.count} turn${game.count === 1 ? "" : "s"} · par ${win0.par}`;
+  undo.sync(); $("hintBtn").disabled = game.won;
+}
+function say() {
+  if (!game || !win0) return;
+  const n = win0.n, desc = cells => { const rows = []; for (let y = 0; y < n; y++) rows.push(cells.slice(y * n, y * n + n).map(v => MIX[v]).join(", ")); return rows.map((r, y) => `row ${y + 1}: ${r}`).join("; "); };
+  G.describe($("floor"), `The light on the floor, ${desc(now())}. Marmalade's nap spot, ${desc(win0.target)}. ` +
+    (game.won ? "They match, and Marmalade is asleep in the sun." : "Tap a pane to turn it; the arrow keys pick a pane and Space turns it."));
+}
+
+/* ---------- playing ---------- */
+function turn(k) {
+  if (!playing() || !(k >= 0 && k < win0.panes.length)) return;
+  game.started = true; hints.clear(); undo.push();
+  game.turns[k] = (game.turns[k] + 1) % 4; game.count++;
+  G.sound.play("tap"); save(); draw();
+  if (solved()) win();
+}
+// on pointerdown (a redraw during the tap would lose the click), and on click only from the keyboard (Tab, then Space)
+$("panes").addEventListener("pointerdown", e => { const b = e.target.closest(".pane"); if (b) { e.preventDefault(); turn(+b.dataset.k); } });
+$("panes").addEventListener("click", e => { const b = e.target.closest(".pane"); if (b && e.detail === 0) turn(+b.dataset.k); });
+const undo = G.history({game: () => game, take: () => ({turns: game.turns.slice(), count: game.count}),
+  back: (h, g) => { g.turns = h.turns.slice(); g.count = h.count; }, can: playing, after: () => { draw(); save(); }, restart: true});
+$("restartBtn").onclick = () => {
+  if (undo.restart(g => { g.turns = win0.start.slice(); g.count = 0; })) { slip(); G.note("The panes are back as they were. Undo brings your turns back.", 4000); }
+};
+const keys = G.gridKeys({on: () => playing(), size: () => [win0.panes.length, 1], start: () => 0,
+  // (only the outline moves: redrawing the panes as a tap hides the cursor would lose that tap)
+  show: i => { cursor = i; [...$("panes").children].forEach((b, k) => b.classList.toggle("kbcursor", k === i)); }, act: i => turn(i)});
+
+/* ---------- hints ---------- */
+// Lights a pane that's not turned right yet (the one needing the fewest turns); asked again, says how many turns.
+$("hintBtn").onclick = () => {
+  if (!playing()) return;
+  const need = win0.sol.map((s, k) => (s - game.turns[k] + 4) % 4);
+  let k = -1; need.forEach((v, i) => { if (v && (k < 0 || v < need[k])) k = i; });
+  if (k < 0) return;
+  game.hinted = true; slip(); game.started = true; save();
+  hints.show({pane: k}, hints.level() > 0 ? `Turn the gold-lit pane ${need[k]} more time${need[k] === 1 ? "" : "s"}.` : "This pane isn't turned right yet.");
+};
+
+/* ---------- endings ---------- */
+const climb = G.ladder("kaleidocat", MAX_LEVEL);
+function slip() {
+  if (game.slipped || game.won) return;
+  game.slipped = true;
+  const r = climb.lost(game.level);
+  if (r.down) { game.down = r.next; settings.level = r.next; $("levelSel").value = r.next; }
+  save();
+}
+function win() {
+  game.won = true; G.finishClock(game); hints.clear(); G.sound.play("word");
+  let next = game.down || game.level;
+  if (!game.slipped) { const r = climb.won(game.level); next = r.next; game.climbLine = climb.say(r); }
+  settings.level = next; $("levelSel").value = next; save();
+  draw();
+  G.track(`Kaleidocat solved level ${game.level}`);
+  running = true;
+  const g = game;
+  setTimeout(() => { running = false; if (game === g) finishCard(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 400 : 1300);
+}
+function finishCard() {
+  const next = settings.level, gold = !game.restarted && !game.hinted && game.count <= win0.par;
+  let text = game.count <= win0.par ? `In ${game.count} turns, the fewest there are.` : `In ${game.count} turns (par ${win0.par}).`;
+  text += " " + (game.down ? `That's 3 hints or restarts at level ${game.level}, so next comes level ${game.down}.`
+    : game.slipped ? "A window with a hint or a restart doesn't count toward moving up." : game.climbLine || "");
+  const pic = new Image(); pic.className = "leappic"; pic.src = catSrc("marmalade-6"); pic.alt = "Marmalade, belly up in the sun";
+  G.winCard(text, () => { G.closeCard(); startLevel(next); }, "Admire the light", game.result,
+    {title: "Sun's out!", gold, goldWhy: "In par, with no hints or restarts!", goldPic: [pic], next: G.ANOTHER,
+     after: G.otherSize($("levelSel"), next, startLevel, G.CHANGE)});
+}
+
+/* ---------- new windows ---------- */
+function startLevel(n) { settings.level = n; $("levelSel").value = n; save(); newPuzzle(); }
+function begin(level, seed) {
+  win0 = makeWindow(level, seed);
+  game = {level, seed, turns: win0.start.slice(), count: 0, history: [], won: false, ...G.freshClock()};
+  hints.clear(); cursor = -1; $("panes").innerHTML = "";
+}
+function newPuzzle() {
+  const n = settings.level;
+  begin(n, Math.floor(Math.random() * 4e9));
+  G.closeCard(); G.note(n === 4 && !settings.seen4 ? "New: two panes of the same colour." : "");
+  if (n === 4) settings.seen4 = true;
+  draw(); save();
+  G.track(`Kaleidocat new puzzle level ${n}`);
+  helpOnFirstVisit();
+}
+
+/* ---------- sharing ---------- */
+$("linkBtn").onclick = () => { if (game) G.shareCard({name: "Kaleidocat", won: game.won, what: "window",
+  puzzle: () => ({g: "kaleidocat", N: game.level, s: game.seed})}); };
+function openShared(d) {
+  if (!LEVELS[d.N] || !(d.s >= 0 && d.s < 2 ** 32) || !makeWindow(d.N, d.s)) return G.note("That share link didn't work.", 5000);
+  begin(d.N, d.s); settings.level = d.N; $("levelSel").value = d.N;
+  draw(); save();
+}
+
+/* ---------- how to play ---------- */
+function showHelp() {
+  settings.seenHelp = false; helpOnFirstVisit();
+  if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
+}
+function helpOnFirstVisit() {
+  if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
+  const turnIt = G.yourTurn(() => game, g => { game = g; }, () => draw());
+  const panes = () => [...$("panes").children];
+  const steps = [
+    {say: "Tap a pane to turn it", els: panes(), try: {done: () => game.count > 0, yes: "Turned"}, ...turnIt.upTo},
+    {say: "Overlapping colours mix", els: [$("floorGrid")]},
+    {say: "Make the light match the nap spot", els: [$("spot")]},
+    {say: "Par: the fewest turns", els: [$("count")]},
+    {say: "Stuck? Hint shows a pane", els: [$("hintBtn")]},
+  ];
+  G.spotlight({grid: $("floor"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+}
+
+for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
+$("levelSel").onchange = e => { G.closeCard(); startLevel(+e.target.value); };
+$("newBtn").onclick = () => { G.closeCard(); newPuzzle(); };
+$("helpBtn").onclick = showHelp;
+
+G.nav("kaleidocat");
+G.checkClock(game);
+G.setupTimer({name: "kaleidocat", game: () => game, playing: g => !g.won, save, label: levelName, noun: "level"});
+$("bestBtn").onclick = () => G.showBests("Best times", game ? game.level : settings.level);
+if (!(settings.level >= 1 && settings.level <= MAX_LEVEL)) settings.level = 1;
+$("levelSel").value = settings.level;
+
+const shared = G.readShare("kaleidocat");
+const hadSave = !!game;
+if (hadSave) G.reopen(() => {
+    if (!LEVELS[game.level] || !(win0 = makeWindow(game.level, game.seed)) || !Array.isArray(game.turns) || game.turns.length !== win0.panes.length) throw new Error("the saved window doesn't fit its level");
+    draw();
+    if (game.won) finishCard();
+    helpOnFirstVisit();
+  }, why => { game = null; newPuzzle(); G.note(why, 0); });
+else if (!shared) newPuzzle();
+const shareOpts = () => ({name: "Kaleidocat", inProgress: !!(game && !game.won && game.count > 0), open: openShared, after: helpOnFirstVisit});
+if (shared) G.offerShare(shared, {...shareOpts(), fresh: hadSave ? null : why => Promise.resolve(newPuzzle()).then(() => { G.note(why, 6000); })});
+window.addEventListener("hashchange", () => { const d = G.readShare("kaleidocat"); if (d) G.offerShare(d, shareOpts()); });
+</script>
+
+<script data-goatcounter="https://rhymes-with-tree.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
