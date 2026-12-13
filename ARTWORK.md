@@ -61,7 +61,7 @@ Most of the cats are just cats, and any game can use them. The `c14-…`, `c15-�
 have names, and most have their own files (`name-1.webp`, `name-2.webp`, …). Every named cat can also be used as an ordinary cat
 anywhere, but keep track of who they are, because they'll be featured in games of their own.
 
-**Stars decided** (the owner, 2026-11-12): **Pangur Bán** (Pangur for short) stars in Cat Burglar and **Fitzwilliam Darcy** (Fitz) in Pawlette (pictures in, 2026-12-11; see their entries below; the gold-paw cards, taglines and front-page icons are still to do).
+**Stars decided** (the owner, 2026-11-12): **Pangur Bán** (Pangur for short) stars in Cat Burglar and **Fitzwilliam Darcy** (Fitz) in Pawlette and Kaleidocat (pictures in, 2026-12-11; see their entries below; the gold-paw cards, taglines and front-page icons are still to do).
 **Crow**, the shop cat at a witch's supply shop (The Raven's Wing Magical Co-Op in Portland, Oregon,
 https://theravenswing.com/; the shop wants the publicity, so name it and link to it; the game's shop is the site's own version, drawn in the
 site's colours, not the shop's), is to star
@@ -111,7 +111,7 @@ Warm Spot's star is Ezer once his pictures are in; until then it's Smudge (the o
   boxes as `c16-3`, `c16-5`, `jan-brady-15` and `jan-brady-33`, his tail is up beside the title in
   `jan-brady-22`, and `jan-brady-31` looks up from the gold-paw card).
 - **Pangur Bán** (`pangur-…`, a white cat with orange-cream tabby patches and blue eyes) stars in Cat Burglar (`pangur-1`, his face, peeks round the corner of the title). Cut 2026-12-11 from a generated sheet that had a painted-on checkerboard rather than real transparency, so a few pictures still have a thin dark edge and whisker fragments. Kept: `pangur-1` face, `-4` standing tail up, `-6` loaf, `-7` curled asleep, `-10` walking, `-12` crouched with a blue ball, `-15` neutral, `-16` eyes shut, `-17` yawning, `-18` looking up, `-19` licking, `-20` open mouth (all faces) and `-21` paw pads. Left out as badly cut: the sitting-front, sitting-looking-up, crouch, lying, belly-up, stretch, leap and from-behind poses; re-cut them from the sheet (or ask for a transparent one) before use.
-- **Fitzwilliam Darcy** (Fitz; `fitz-…`, a black and white long-haired cat with a white bib and green-yellow eyes) stars in Pawlette (`fitz-9`, curled asleep, beside the title). Cut the same way as Pangur. Kept: `fitz-3` sitting looking up, `-5` standing tail up, `-8` lying, `-9` curled asleep, `-11` crouched, `-12` leaping, `-14` sitting looking over his shoulder, `-15` neutral face, `-17` yawning, `-18` licking, `-19` open mouth, `-20` paw pads. Others were cut badly and are left out.
+- **Fitzwilliam Darcy** (Fitz; `fitz-…`, a black and white long-haired cat with a white bib and green-yellow eyes) stars in Pawlette (`fitz-9`, curled asleep, beside the title) and, since 2026-12-13 (the owner's pick), Kaleidocat: `fitz-14` beside the title, `fitz-11`, crouched, waiting beside the nap spot, `fitz-9` curled asleep in the sun once the light matches, and `fitz-12`, leaping, on the gold-paw card. Cut the same way as Pangur. Kept: `fitz-3` sitting looking up, `-5` standing tail up, `-8` lying, `-9` curled asleep, `-11` crouched, `-12` leaping, `-14` sitting looking over his shoulder, `-15` neutral face, `-17` yawning, `-18` licking, `-19` open mouth, `-20` paw pads. Others were cut badly and are left out.
 - **Higgins** (`higgins-…`, brown tabby, overweight, with a big thick neck from going through puberty; looks like Gus,
   but they aren't the same cat) is a one-of-a-kind character too, and the mascot of
   Catdoku: `higgins-1` sits beside the title, `higgins-face` (cut from it) is every cat on the board, in the counter, the walkthrough and the cat facts, and `higgins-2` stretches out on the gold-paw card.
@@ -276,8 +276,7 @@ each `skein-N` is the strands in ink and `skein-N-shape` its outline, which the 
   As a kitten: `marmalade-kitten-1` sitting (front); `-2` playing with a purple ball of yarn; `-3` curled up asleep;
   `-4` walking (front); `-5` reaching for a butterfly; `-6` in a cardboard box; `-7` curled up (from above); `-8`
   napping (side). Kitten Caboodle uses `marmalade-kitten-1`, `-2`, `-4`, `-5` and `-6` as kittens.
-  He stars in Kaleidocat (in beta, 2026-12-13, picked at random) too: `marmalade-1` beside the title, `marmalade-4`
-  waiting beside the nap spot, `marmalade-5` asleep in the sun once the light matches, and `marmalade-6` on the gold-paw card.
+  He starred in Kaleidocat at first (in beta, 2026-12-13, picked at random), until Fitz took over the same day.
 - **Lady Nimbus** (a fluffy white longhair with blue eyes and pink ears; she's a she; named by the owner on
   2026-11-22) has no sheet of her own: her pictures are among the general cats, and keep their names there.
   `c18-29` sitting (front); `c18-17` sitting up; `c19-46` sitting, looking up; `c18-16` curled up; `c19-22` stretched
