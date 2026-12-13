@@ -26,6 +26,10 @@ is described in `README.md`, not here; git keeps the history.
 
 ### Betas: play them and say what's not there yet
 
+- [ ] **Show the beta questions' answers in Pawprints** (since 2026-12-13 a beta game's win and lose cards ask one
+  question; answers are GoatCounter moments "<Game> beta: <question> <answer> (level N)"). Until then they're in
+  GoatCounter itself. `pull.py` should count them per game and question, not as levels.
+
 The games in beta are (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
 Beta label and `noindex` line come out.
 
