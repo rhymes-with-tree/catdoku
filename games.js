@@ -579,6 +579,8 @@ const G = (() => {
     const s = document.createElement("div"); s.className = "stripe"; card.append(s);
     if (text) { const p = document.createElement("p"); emoText(p, text); card.append(p); }
     if (media) card.append(media);
+    // a game in beta asks one question on its win and lose cards (the cards with Back to the front page)
+    if (btns.some(b => b && b[0] === HOME_LABEL)) { const q = betaQuestion(title); if (q) card.append(q); }
     const row = document.createElement("div"); row.className = "btns";
     for (const [label, fn, primary] of btns) {
       const b = document.createElement("button"); b.textContent = label; if (primary) b.className = "primary";
@@ -594,6 +596,38 @@ const G = (() => {
     return true;
   }
   function closeCard() { $("overlay").classList.remove("show"); }
+  // One question on a beta game's win or lose card (the owner, 2026-12-13), at most one a card, the answer counted on
+  // GoatCounter as "<Game> beta: <question key> <answer> (level N)". The first win asks whether the rules were clear and
+  // the second whether you'd play it again (each once on a device); every other win asks how hard it was. The first
+  // loss asks whether it felt fair, later ones how hard. Kept: catdoku.betaq.v1, {slug: {clear, again, fair, n}}.
+  const BETAQ = "catdoku.betaq.v1";
+  const BETA_QS = {
+    clear: ["Were the rules clear?", ["Yes", "Mostly", "Not really"]],
+    again: ["Would you play this again?", ["Yes!", "Maybe", "No"]],
+    level: ["How was this one?", ["Too easy", "Just right", "Too hard"]],
+    fair: ["Did losing feel fair?", ["Yes", "Sort of", "No"]],
+    hard: ["How hard was that?", ["About right", "A bit hard", "Too hard"]],
+  };
+  let winning = false;   // set by winCard while it opens its card: any other card with Back to the front page ends a game unwon
+  function betaQuestion(title) {
+    if (!CURRENT || !BETA.some(g => g[1] === CURRENT)) return null;
+    const all = load(BETAQ), d = all[CURRENT] || {}, win = winning;
+    const key = win ? (!d.clear ? "clear" : !d.again ? "again" : "level") : (!d.fair ? "fair" : "hard");
+    const [ask, answers] = BETA_QS[key], sel = $("levelSel") || $("size"), lv = sel && sel.value ? ` (level ${sel.value})` : "";
+    const box = document.createElement("div"); box.className = "betaQ"; box.setAttribute("role", "group"); box.setAttribute("aria-label", ask);
+    const p = document.createElement("p"); p.innerHTML = `<b>Beta question:</b> ${ask}`; box.append(p);
+    const row = document.createElement("div"); row.className = "betaA";
+    for (const a of answers) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = a;
+      b.onclick = () => {
+        const now = load(BETAQ), me = now[CURRENT] || {}; me[key] = a; me.n = (me.n || 0) + 1; now[CURRENT] = me; save(BETAQ, now);
+        track(`${shownName(CURRENT)} beta: ${key} ${a.toLowerCase().replace(/!$/, "")}${lv}`);
+        row.remove(); p.textContent = "Thanks! That helps.";
+      };
+      row.append(b);
+    }
+    box.append(row); return box;
+  }
   // Escape takes a card's way out where it has one (Close, Cancel, Keep playing, Done, or a look at the board), as
   // Escape cancels on Apple's platforms; a card that needs a choice (out of lives) stays.
   document.addEventListener("keydown", e => {
@@ -920,7 +954,8 @@ const G = (() => {
     if (admire !== null) btns.push([admire, () => { closeCard(); if (o.onAdmire) o.onAdmire(); else note(admireNote(), 0); if (admiring) admiring.set(true); }]);
     btns.push([SHARE_LABEL, e => shareResult(result, o.gold, e.currentTarget)],
       homeBtn());
-    openCard(whisk ? "Golden whiskers!" : o.gold ? o.goldTitle || "Gold paw!" : o.title || "Solved!", "", btns, media, o.after);
+    winning = true;
+    try { openCard(whisk ? "Golden whiskers!" : o.gold ? o.goldTitle || "Gold paw!" : o.title || "Solved!", "", btns, media, o.after); } finally { winning = false; }
     // one big Next, and the rest as small icon buttons in a row under it, each with its word small underneath
     // (decided 2026-11-08); the other sizes (o.after, G.otherSize) show as a small link under them (games.css)
     smallButtons((b, i) => i > 0);
