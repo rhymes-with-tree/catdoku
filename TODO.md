@@ -219,9 +219,6 @@ they're signs, not rates. Look again with a few more weeks of data; update the n
 - [ ] **Stars for Zoomies and Bed Hog.** Unused sheets that could each become one (2026-11-22): the black-and-white cat
   with a blue collar (`c17-…`, about 15 pictures in no game), the grey tabby (`c20-…`, about 20 in no game) and the
   brown tabby Zoomies already borrows (`c19-…`).
-- [ ] **Moving Day's shared pictures** (Stellyn's drawings in since 2026-12-13, `movingday/art/`): the pictures it
-  shares with other games (Copycat's boxes, Treat Time's fish, Knock It Off's bowl, cup of tea, pile of books and
-  succulents) wait for their own new versions. Her sheet 3 has new ones of all of them to cut when they're wanted.
 - [ ] **If It Fits:** more cat shapes welcome. No other whole lying-down Bowtie in `cats/` (checked 2026-11-08), so
   Bowtie keeps `bowtie-2` until there's a new picture.
 
