@@ -626,6 +626,19 @@ def luckynine():
     return frame(PAPER, out)
 
 
+def cushionstack():
+    # a stack of five cushions, biggest at the bottom in the rainbow of sizes, a black cat (Ferguson) asleep on top
+    out = f'<rect x="14" y="80" width="72" height="6" rx="3" fill="{tint(YELLOW, .3)}" stroke="{INK}" stroke-width="2"/>'
+    for i, (w, c) in enumerate(((66, RED), (56, YELLOW), (46, GREEN), (36, TEAL), (26, PLUM))):
+        y = 69 - i * 11
+        out += f'<rect x="{50 - w / 2}" y="{y}" width="{w}" height="10" rx="5" fill="{c}" stroke="{INK}" stroke-width="2"/>'
+    out += (f'<path d="M33 25Q33 15 46 15L58 15Q67 15 67 25Z" fill="{INK}"/>'
+            f'<path d="M60 17L62 9L66 16ZM54 16L57 9L60 15Z" fill="{INK}"/>'
+            f'<path d="M58 20q2 1.5 4 0M63 20q2 1.5 4 0" stroke="#ECA818" stroke-width="1.4" fill="none" stroke-linecap="round"/>'
+            f'<path d="M34 23Q26 22 28 14" stroke="{INK}" stroke-width="3" fill="none" stroke-linecap="round"/>')
+    return frame(PAPER, out)
+
+
 def upatree():
     # a cat tree of three perches climbing CAT, COT, DOT, with Dottie at the top and the feather above her
     out = f'<rect x="47" y="30" width="6" height="58" fill="#C99A62" stroke="#5A3D25" stroke-width="1.5"/>'
@@ -1343,7 +1356,7 @@ def yarngolf():
 ICONS = {"catdoku": catdoku, "pounceup": pounceup, "yarn": yarn, "patches": patches, "sunbeams": sunbeams, "toybox": toybox, "pounce": pounce,
          "twirl": twirl, "toebeans": toebeans, "knockitoff": knockitoff, "hideseek": hideseek, "pawlette": pawlette,
          "tangle": tangle, "catwalk": catwalk, "tango": tango, "bubbles": bubbles,
-         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "morningstretch": morningstretch, "luckynine": luckynine, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "warmspot": warmspot, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten, "yarngolf": yarngolf}
+         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "morningstretch": morningstretch, "luckynine": luckynine, "cushionstack": cushionstack, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "warmspot": warmspot, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten, "yarngolf": yarngolf}
 
 if __name__ == "__main__":
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "icons")
