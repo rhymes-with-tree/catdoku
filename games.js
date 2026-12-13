@@ -863,7 +863,7 @@ const G = (() => {
     const pic = document.createElement("div"); pic.className = "winpic";
     if (o.gold && o.goldPic) pic.append(...o.goldPic); else if (o.pic) pic.append(...o.pic); else pic.append(catPhoto(), name);
     media.append(pic);
-    const btns = [[o.next || "New puzzle", onNext, true]];
+    const btns = [[o.next || "New puzzle", onNext, true], ...(o.more || [])];   // o.more: a game's own small buttons ([words, fn])
     if (admire !== null) btns.push([admire, () => { closeCard(); if (o.onAdmire) o.onAdmire(); else note(admireNote(), 0); if (admiring) admiring.set(true); }]);
     btns.push([SHARE_LABEL, e => shareResult(result, o.gold, e.currentTarget)],
       homeBtn());
@@ -1282,6 +1282,11 @@ const G = (() => {
   }
   // The Share card: a fresh copy of the puzzle, or the puzzle with the moves so far (when o.progress is given;
   // a game played against the clock, like Pounce, shares only the fresh level).
+  // a link to the game's own page, with no puzzle in it: whoever opens it gets a puzzle of their own
+  function shareGame(name) {
+    track(`${name} shared the game`);
+    sendLink(name, `Come and play ${name}!`, location.origin + location.pathname);
+  }
   function shareCard(o) {
     if (sharePeek) { sharePeek.o = o; return; }   // the feedback card asking what Share would send (see sharedNow)
     const send = (data, what) => {
@@ -1291,9 +1296,11 @@ const G = (() => {
     };
     const won = o.won;
     const what = o.what || "puzzle";
-    openCard(`Share this ${what}`, `Send a link so someone else can play this exact ${what}.`, [
-      [`Share this ${what}`, () => send(o.puzzle(), ""), true],
+    // two kinds of link (the owner, 2026-12-13): this exact puzzle (with progress, where the game can), or just the game
+    openCard("Share", `Send a link to this exact ${what}, or just to ${o.name}.`, [
+      [`Share this exact ${what}`, () => send(o.puzzle(), ""), true],
       ...(o.progress ? [[won ? "Share my solved board" : "Share with my progress", () => send(Object.assign(o.puzzle(), {p: o.progress()}), "with progress")]] : []),
+      ["Share just the game", () => shareGame(o.name)],
       ["Cancel", closeCard],
     ]);
   }
@@ -3397,5 +3404,5 @@ const G = (() => {
   }
 
   return {COFFEE, coffeeLink, sound, ladder, ANOTHER, CHANGE, MAGNET, POMS, poms: () => load(POMS).poms !== false, pomSwitch, tally, emoText, radios, pawLost, pieces, GAMES, BETA, MODES, MODE_OF, MODE_PAGES, shownName, GROUPS, SHELF_COLOUR, onShelf, favorites, favStar, matches, $, nav, daily, dailyStreak, dailyDoneToday, dailyWon, dailyLine, load, save, builder, openCard, closeCard, winCard, loseCard, homeBtn, sizeUp, otherSize, levelMenu, note, helpLater, cellAt, hinter, HINT, HINT_MS, gridKeys, nearestThatWay, CURSOR, track, reopen, fullScreen, zoom: zoomer, lives, history: undoList, pad: digitPad, admire, uses, sideways, relabel, icon: iconSVG, guesser, yourTurn, describe, at, listed, andMore, slower, switch: makeSwitch, SETTINGS, ROWS, readSetting, writeSetting, pendingOf, rowMode, setRow, rowGames, meaning, plainText, breakable,
-          setupTimer, freshClock, streak, breakStreak, spotlight, toysOff, saveToys, needToys, numbers, goldPaw, goldPaws, mastered, masterPill, bestName, shareResult, checkClock, finishClock, timeLineEl, showBests, readShare, offerShare, shareCard, sendLink, feedbackCard, feedbackFor, toyPicker, pickLook};
+          setupTimer, freshClock, streak, breakStreak, spotlight, toysOff, saveToys, needToys, numbers, goldPaw, goldPaws, mastered, masterPill, bestName, shareResult, checkClock, finishClock, timeLineEl, showBests, readShare, offerShare, shareCard, shareGame, sendLink, feedbackCard, feedbackFor, toyPicker, pickLook};
 })();
