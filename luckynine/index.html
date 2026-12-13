@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lucky 9</title>
-<script src="../move.js?v=2026-12-13.26"></script>
+<script src="../move.js?v=2026-12-13.27"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-13.26"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-13.27"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-13.26">
+<link rel="stylesheet" href="../games.css?v=2026-12-13.27">
 <style>
 /* Willow sits beside the title; she curls up as the pile gets smaller. */
 .title{display:flex;align-items:flex-end;gap:6px}
@@ -58,11 +58,16 @@
 .t.hintcell{box-shadow:0 0 0 3px #fff,0 0 0 6px #ECA818;position:relative;z-index:1}
 .t.kbcursor{outline:3px solid #73A7AE;outline-offset:2px}
 .t.bad{animation:shake .3s}
+/* a row or column that's just been emptied: lit gold, then folding away before the rest close up */
+.t.gone.closing{visibility:visible;background:color-mix(in srgb,#ECA818 55%,#fff);box-shadow:0 0 0 2px #ECA818;color:transparent;animation:foldRow .42s ease-in forwards}
+.t.gone.closing.col{animation-name:foldCol}
+@keyframes foldRow{0%,45%{transform:none;opacity:1}100%{transform:scaleY(.1);opacity:0}}
+@keyframes foldCol{0%,45%{transform:none;opacity:1}100%{transform:scaleX(.1);opacity:0}}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 button#addBtn.hintcell{box-shadow:0 0 0 3px #ECA818;border-radius:12px}
 .card img.leappic{display:block;width:60%;max-width:240px;height:auto;margin:0 auto 6px}
 @media (orientation:landscape) and (max-height:500px){body:not(.full) main > .pilebox.stage{height:calc(var(--board) * var(--aspect));max-height:none}}
-@media (prefers-reduced-motion:reduce){.t.bad{animation:none}}
+@media (prefers-reduced-motion:reduce){.t.bad,.t.gone.closing{animation:none}}
 </style>
 </head>
 <body>
@@ -92,7 +97,7 @@ button#addBtn.hintcell{box-shadow:0 0 0 3px #ECA818;border-radius:12px}
 
 </main>
 
-<script src="../games.js?v=2026-12-13.26"></script>
+<script src="../games.js?v=2026-12-13.27"></script>
 <script>
 /* ---------- the rules ---------- */
 // A pile of lives, 9 to a row, each a number from 1 to 9. Clear two at a time: the same number, or two that make nine
@@ -154,19 +159,19 @@ function findPair(v, gone, from = 0) {
 function addMore(v, gone) { const add = []; for (let i = 0; i < v.length; i++) if (!gone[i]) add.push(v[i]); for (const x of add) { v.push(x); gone.push(false); } return add.length; }
 // Close up the pile: a row whose lives are all cleared goes and the rows below move up; a column whose lives are all
 // cleared goes and the columns to its right move left; until nothing more closes. Returns the new width.
-function closeUp(v, gone, cols) {
+function closeUp(v, gone, cols, ids) {
   if (gone.every(Boolean)) return cols;
   for (let shut = true; shut;) {
     shut = false;
     for (let r = Math.ceil(v.length / cols) - 1; r >= 0; r--) {
       const a = r * cols, b = Math.min(a + cols, v.length);
       let all = true; for (let k = a; k < b; k++) if (!gone[k]) all = false;
-      if (all) { v.splice(a, b - a); gone.splice(a, b - a); shut = true; }
+      if (all) { v.splice(a, b - a); gone.splice(a, b - a); if (ids) ids.splice(a, b - a); shut = true; }
     }
     for (let c = cols - 1; c >= 0; c--) {
       const idx = []; for (let k = c; k < v.length; k += cols) idx.push(k);
       if (!idx.length || !idx.every(k => gone[k])) continue;
-      for (let n = idx.length - 1; n >= 0; n--) { v.splice(idx[n], 1); gone.splice(idx[n], 1); }
+      for (let n = idx.length - 1; n >= 0; n--) { v.splice(idx[n], 1); gone.splice(idx[n], 1); if (ids) ids.splice(idx[n], 1); }
       cols--; shut = true;
     }
   }
@@ -258,18 +263,17 @@ function tap(i) {
   if (!playing() || game.gone[i]) return;
   game.started = true;
   if (game.cells[i] === 9) {   // a lucky 9 clears on its own
-    undo.push(); game.gone[i] = true; sel = -1; hints.clear(); shut(); save();
-    G.sound.play("lucky.clear"); G.note(""); draw(); after(); return;
+    undo.push(); game.gone[i] = true; sel = -1; hints.clear();
+    G.sound.play("lucky.clear"); G.note(""); cleared(); return;
   }
   if (sel < 0) { sel = i; G.sound.play("tap"); draw(); return; }
   if (sel === i) { sel = -1; draw(); return; }
   const a = sel;
   if (reach(game.cells, game.gone, a, i)) {
     undo.push();
-    game.gone[a] = game.gone[i] = true; sel = -1; hints.clear(); shut(); save();
+    game.gone[a] = game.gone[i] = true; sel = -1; hints.clear();
     G.sound.play("lucky.clear"); G.note("");
-    draw();
-    after();
+    cleared();
     return;
   }
   const x = game.cells[a], y = game.cells[i];
@@ -285,6 +289,31 @@ $("pile").addEventListener("pointerdown", e => {
 $("pile").addEventListener("click", e => { e.preventDefault(); });
 // rows and columns emptied by a move close up
 function shut() { game.cols = COLS = closeUp(game.cells, game.gone, game.cols || 9); }
+// After a clear: if a row or column is now empty, it lights up gold and folds away, then the lives slide into the gap
+// (the owner, 2026-12-13: it just jumped). With reduced motion the gold still shows for a moment, with no sliding.
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function cleared() {
+  const cols = game.cols || 9, ids = game.cells.map((_, k) => k), v = game.cells.slice(), gone = game.gone.slice();
+  closeUp(v, gone, cols, ids); const kept = new Set(ids);
+  const goes = game.cells.map((_, k) => k).filter(k => !kept.has(k));
+  if (!goes.length || game.gone.every(Boolean)) { shut(); save(); draw(); after(); return; }
+  draw();
+  // which went: whole rows fold up, whole columns fold sideways
+  const rowGone = new Set(), pile = $("pile");
+  for (const k of goes) { const r = Math.floor(k / cols); let all = true; for (let x = r * cols; x < Math.min(r * cols + cols, game.cells.length); x++) if (kept.has(x)) all = false; if (all) rowGone.add(r); }
+  for (const k of goes) { const e = pile.children[k]; if (e) e.classList.add("closing", rowGone.has(Math.floor(k / cols)) ? "row" : "col"); }
+  const before = new Map(); for (const k of ids) { const e = pile.children[k]; if (e && !game.gone[k]) before.set(k, e.getBoundingClientRect()); }
+  busy = true;
+  setTimeout(() => {
+    busy = false; shut(); save(); draw();
+    if (!still()) game.cells.forEach((_, n) => {
+      const was = before.get(ids[n]), e = pile.children[n]; if (!was || !e) return;
+      const now = e.getBoundingClientRect(), dx = was.left - now.left, dy = was.top - now.top;
+      if (dx || dy) e.animate([{transform: `translate(${dx}px,${dy}px)`}, {transform: "none"}], {duration: 260, easing: "cubic-bezier(.3,.7,.3,1)"});
+    });
+    after();
+  }, still() ? 450 : 420);
+}
 const nineAt = () => game.cells.findIndex((v, i) => v === 9 && !game.gone[i]);
 // Spotlight: with a life picked, only the ones it can reach stay bright: the nearest live one in each of the 8
 // directions, and the last and next live ones in reading order (the pile wraps from a row's end to the next row's start)
