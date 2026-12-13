@@ -65,6 +65,7 @@ const G = (() => {
     ["Kit-Ten", "kitten", "Make 10s, then pair them up into 20, 40, 80…", "#ECA818", "quick", "make ten make 10 merge game merge 2 kitten kittens grow up tens add up sums chain join merge 2048 number tiles arithmetic maths math", "2026-11-22"],
     ["Warm Spot", "warmspot", "Shuffle the cats along to claim your warm spot before it cools", "#ECA818", "teasers", "rush hour unblock me traffic jam parking lot sliding block puzzle slide warm seat warm spot bed sleeping cats", "2026-12-06"],
     ["Case Clawsed", "stash", "Hear what the cats say, and work out who did it", "#7885BA", "logic", "clue cluedo whodunnit mystery logic grid puzzle einstein zebra deduction elimination notebook case detective toys rooms cats", "2026-12-13"],
+    ["Moving Day", "movingday", "Unpack the boxes and put everything away", "#ECA818", "quick", "merge game merge mansion travel town gossip harbor merge 2 combine moving boxes unpack put away tidy energy nap cats mischief", "2026-12-13"],
   ];
   // Games in beta: their pages work (open them by their address), but they're left off the front page, the games menu,
   // search, favorites and the daily challenge until they're finished. Same fields as GAMES.
@@ -74,7 +75,6 @@ const G = (() => {
     ["Boing!", "boing", "Place springs to bounce the ball to Ferguson", "#7885BA", "teasers", "incredible machine physics springs bounce ball boing trajectory ferguson", "2026-11-20"],
     ["Yarn Golf", "yarngolf", "Roll the yarn round the house into Lady Nimbus's basket", "#6AA673", "teasers", "mini golf minigolf putt putt crazy golf golf par hole in one bank shot physics yarn ball lady nimbus", "2026-12-07"],
     ["Pawstcards", "pawstcards", "Guess where Pinecone is from her postcards", "#73A7AE", "prowl", "geography countries wikipedia postcards guess the country clues redacted trivia travel pinecone", "2026-11-11"],
-    ["Moving Day", "movingday", "Unpack the boxes and put everything away", "#ECA818", "quick", "merge game merge mansion travel town gossip harbor merge 2 combine moving boxes unpack put away tidy energy nap cats mischief", "2026-11-20"],
     ["Morning Stretch", "morningstretch", "Wake Gus, one longer word at a time", "#E16A4A", "words", "upwordly unscramble anagram jumble words clue letters longer", "2026-12-11"],
     ["Lucky 9", "luckynine", "Match, make nine, or tap a 9", "#8D78AD", "quick", "number match take ten pairs clear matching numbers add sum nine lives pair solitaire tile lucky willow", "2026-12-12"],
     ["Cushion Stack", "cushionstack", "Flip the cushions into a stack for Pinecone", "#73A7AE", "teasers", "pancake sorting flipping burnt pancakes stack order flip pinecone", "2026-12-13"],
