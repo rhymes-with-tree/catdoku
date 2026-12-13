@@ -29,6 +29,8 @@ is described in `README.md`, not here; git keeps the history.
 - [ ] **Show the beta questions' answers in Pawprints** (since 2026-12-13 a beta game's win and lose cards ask one
   question; answers are GoatCounter moments "<Game> beta: <question> <answer> (level N)"). Until then they're in
   GoatCounter itself. `pull.py` should count them per game and question, not as levels.
+  Targeted ones (`G.betaAsk`) too: Moving Day's flat12, paws8, hall and room9, and Cushion Stack's flipway (which way a
+  tap should flip; if many expect the other way, think about a switch or turning the flip round).
 
 The games in beta are (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
 Beta label and `noindex` line come out.
