@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wild Country</title>
-<script src="../move.js?v=2026-12-13.22"></script>
+<script src="../move.js?v=2026-12-13.24"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-13.22"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-13.24"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-13.22">
+<link rel="stylesheet" href="../games.css?v=2026-12-13.24">
 <style>
 .title{display:flex;align-items:flex-end;gap:6px}
 .star{display:block;height:46px;width:auto;margin-bottom:-4px}
@@ -51,6 +51,23 @@
 .names button.found::before{content:"✓ "}
 .names button.wrong{background:transparent;border-style:dashed;border-color:var(--bad-text);color:var(--bad-text);text-decoration:line-through;cursor:default}
 .names button.hintcell{box-shadow:0 0 0 3px #ECA818}
+/* Answer: List and Type (as in Catlas): a box to type in, and for List every country narrowed to what's typed */
+.typebox{width:var(--board);margin:6px auto 0;display:flex;gap:8px}
+.typebox[hidden],.list[hidden],.names[hidden]{display:none}
+/* an editable line of text, not an <input>, as in Catlas: Safari on an iPhone offers contacts above the keyboard for inputs */
+.typebox .box{flex:1;min-width:0;font:inherit;font-size:calc(18px*var(--ts));font-weight:600;line-height:1.3;color:var(--ink);background:var(--hover);border:2px solid var(--ink);border-radius:10px;padding:7px 12px;
+  white-space:nowrap;overflow:hidden;cursor:text;-webkit-user-select:text;user-select:text}
+.typebox .box:focus{outline:2px solid var(--ink);outline-offset:1px}
+.typebox .box:empty::before{content:attr(data-placeholder);color:var(--ink-soft);font-weight:500;pointer-events:none}
+.list{width:var(--board);box-sizing:border-box;max-height:min(34vh,236px);overflow-y:auto;margin:6px auto 0;padding:4px;list-style:none;background:var(--panel);border:2px solid var(--line);border-radius:10px}
+.list li{padding:5px 10px;border-radius:7px;cursor:pointer;font-weight:600;font-size:calc(16px*var(--ts))}
+.list li:hover{background:var(--hover)}
+.list li[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.list li.none{color:var(--ink-soft);cursor:default;font-weight:500}
+body.typing .list{max-height:var(--list-h,108px)}
+body.typing .mapbox > svg{max-height:var(--map-h,40vh);min-height:0}
+/* in List and Type, the names under the question are only those tried: gold for found, struck for wrong */
+.names.tried button{min-height:32px;font-size:calc(14px*var(--ts));pointer-events:none}
 .wrongc{fill:color-mix(in srgb,#BD5538 45%,#fff);stroke:#BD5538;stroke-width:1.5}
 .card .wild{display:block;width:100%;max-height:200px;object-fit:cover;border-radius:10px;border:2px solid var(--ink);margin:0 0 4px}
 .card .wild[hidden]{display:none}
@@ -67,6 +84,11 @@
   <div class="wrap stage mapbox" id="board"><svg id="map" role="img" aria-label="The map"></svg></div>
   <p class="ask" id="ask"></p>
   <div class="names" id="names" role="group" aria-label="Countries to pick from"></div>
+  <form class="typebox" id="typebox" hidden autocomplete="off">
+    <div class="box" id="guess" role="textbox" aria-label="A country's name" data-placeholder="A country's name" contenteditable="plaintext-only" tabindex="0" enterkeyhint="go" inputmode="text" spellcheck="false" autocorrect="off" autocapitalize="words"></div>
+    <button type="submit" class="primary" id="goBtn">Go</button>
+  </form>
+  <ul class="list" id="list" role="listbox" aria-label="Countries" hidden></ul>
   <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
 
   <div class="actions">
@@ -81,11 +103,14 @@
     <label>Level <select id="levelSel" aria-label="Level"></select></label>
     <button id="newBtn" class="primary">New cat</button>
   </div>
+  <div class="bar toggles">
+    <div class="opt"><label>Answer <select id="styleSel" aria-label="How you answer"></select></label><span class="hint" id="styleHint"></span></div>
+  </div>
 
 </main>
 
-<script src="../games.js?v=2026-12-13.22"></script>
-<script src="../places.js?v=2026-12-13.22"></script>
+<script src="../games.js?v=2026-12-13.24"></script>
+<script src="../places.js?v=2026-12-13.24"></script>
 <script>
 /* ---------- the cats and where they live ---------- */
 // Each wild cat and the countries it lives in today (native and still there), Catlas's codes. From the IUCN Red List's
@@ -172,7 +197,7 @@ function pathOf(v, polys) {
 const STORE = "catdoku.wildcatmap.v1";
 const $ = G.$;
 let state = G.load(STORE);
-let settings = Object.assign({level: 1}, state.settings);
+let settings = Object.assign({level: 1, style: "pick"}, state.settings);
 let game = state.game || null, view = null, running = false;
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.misses > 0);
 const save = () => G.save(STORE, {settings, game});
@@ -229,16 +254,20 @@ function draw() {
 }
 // the names, made once a map (so a name keeps its place, and the keyboard its focus), then marked found or wrong
 function drawNames() {
-  const box = $("names"), key = `${game.cat}|${game.seed}`, m = hints.current();
+  const box = $("names"), pick = style() === "pick", key = pick ? `${game.cat}|${game.seed}` : `tried|${game.found.length}|${game.wrong.length}|${game.cat}`, m = hints.current();
+  box.classList.toggle("tried", !pick); box.setAttribute("aria-label", pick ? "Countries to pick from" : "Countries tried");
+  const typing = !pick && !game.won;
+  $("typebox").hidden = !typing; $("list").hidden = !typing || style() !== "list";
+  if (typing && style() === "list" && !$("list").children.length) fillList();
   if (box.dataset.key !== key) {
     box.dataset.key = key; box.innerHTML = "";
-    for (const c of game.names) { const b = document.createElement("button"); b.type = "button"; b.dataset.c = c; b.textContent = nameOf(c); b.onclick = () => pick(c); box.append(b); }
+    for (const c of pick ? game.names : [...game.found, ...game.wrong]) { const b = document.createElement("button"); b.type = "button"; b.dataset.c = c; b.textContent = nameOf(c); b.onclick = () => pick(c); box.append(b); }
   }
   for (const b of box.children) {
     const c = b.dataset.c, found = game.found.includes(c), wrong = game.wrong.includes(c);
     b.className = found ? "found" : wrong ? "wrong" : "";
     if (m && m.chip === c) b.classList.add("hintcell");
-    b.setAttribute("aria-disabled", String(found || wrong || game.won));
+    b.setAttribute("aria-disabled", String(found || wrong || game.won)); if (!pick) b.tabIndex = -1;
     b.setAttribute("aria-label", nameOf(c) + (found ? ", filled in" : wrong ? ", not one of them" : ""));
   }
 }
@@ -252,7 +281,7 @@ function say() {
   const left = codesOf(game.cat).length - game.found.length;
   G.describe($("map"), `A map of where ${RANGES[game.cat][0]} lives, with ${left} countr${left === 1 ? "y" : "ies"} still blank` +
     (game.found.length ? `; filled in: ${G.listed(game.found.map(nameOf))}` : "") + ". " +
-    (game.won ? "All done." : "Pick the countries' names from the list under the map."));
+    (game.won ? "All done." : style() === "pick" ? "Pick the countries' names from the list under the map." : "Type the countries' names in the box under the map."));
 }
 
 /* ---------- naming ---------- */
@@ -268,7 +297,7 @@ function pick(c) {
   }
   game.misses++; game.wrong.push(c); flash = c; G.sound.play("wrong");
   if (game.misses === 3 && !document.querySelector(".spot")) slip();   // (a try in the walkthrough is put back, so it's never a slip)
-  G.note(`Not ${nameOf(c)}: that's a neighbour.`, 2500);
+  G.note(style() === "pick" ? `Not ${nameOf(c)}: that's a neighbour.` : `Not ${nameOf(c)}.`, 2500);
   save(); draw();
   setTimeout(() => { if (flash === c) { flash = null; draw(); } }, 1400);
 }
@@ -282,6 +311,112 @@ $("names").addEventListener("keydown", e => {
   e.preventDefault();
   bs[(i + (e.key === "ArrowLeft" || e.key === "ArrowUp" ? bs.length - 1 : 1)) % bs.length].focus();
 });
+
+/* ---------- how the answer is given ---------- */
+// As in Catlas (the owner, 2026-12-13): Pick from the names under the map (the cat's countries and some neighbours),
+// type with a List of every country narrowed to what's typed, or Type with no help. Always the player's choice; a
+// name of a country that isn't the cat's is a miss whichever way it came.
+const STYLES = {pick: ["Pick", "Choose from a list of names, some of them neighbours."], list: ["List", "Type, with a list of every country to choose from."],
+  type: ["Type", "Type the name with no list. Makes it harder."]};
+const STYLE_ORDER = ["pick", "list", "type"];
+const style = () => STYLES[settings.style] ? settings.style : "pick";
+// What a typed name is compared by (as in Catlas): no accents, case, punctuation, "the", and "St" read as "Saint".
+function norm(s) {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, " and ")
+    .replace(/\bst\b\.?/g, "saint").replace(/[^a-z]+/g, " ").replace(/\bthe\b/g, " ").replace(/\s+/g, " ").trim();
+}
+let PLACES = null, LOOKUP = null;
+function places() {
+  if (!PLACES) {
+    PLACES = Object.keys(WORLD).filter(c => NAMES[c] || DEPS[c]).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+    LOOKUP = new Map(); for (const c of PLACES) for (const n of [nameOf(c), ...(AKA[c] || [])]) LOOKUP.set(norm(n), c);
+  }
+  return PLACES;
+}
+// List's countries: those whose name (or other name) starts with what's typed first, then those with a word that does
+function matching(q) {
+  const from = places(); q = norm(q); if (!q) return from;
+  const starts = [], words = [];
+  for (const c of from) {
+    const ns = [nameOf(c), ...(AKA[c] || [])].map(norm);
+    if (ns.some(n => n.startsWith(q))) starts.push(c); else if (ns.some(n => (" " + n).includes(" " + q))) words.push(c);
+  }
+  return [...starts, ...words];
+}
+let active = -1;
+function fillList() {
+  const list = $("list"), cs = matching($("guess").value);
+  list.innerHTML = "";
+  if (!cs.length) { const li = document.createElement("li"); li.className = "none"; li.textContent = "No country starts like that"; list.append(li); }
+  cs.forEach((c, i) => {
+    const li = document.createElement("li"); li.setAttribute("role", "option"); li.textContent = nameOf(c); li.dataset.c = c;
+    li.setAttribute("aria-selected", i === active);
+    li.onpointerdown = e => e.preventDefault();      // keep the keyboard up on phones
+    li.onclick = () => { $("guess").value = nameOf(c); active = 0; fillList(); list.scrollTop = 0; };   // fills the box; Go sends it
+    list.append(li);
+  });
+}
+// The box reads and sets like an input's value: one line of plain text, and Enter sends it as Go does (as in Catlas).
+{
+  const box = $("guess");
+  if (box.contentEditable !== "plaintext-only") box.contentEditable = "true";
+  Object.defineProperty(box, "value", {
+    get: () => box.textContent.replace(/\s+/g, " ").replace(/^ /, ""),
+    set: v => {
+      box.textContent = v;
+      if (document.activeElement === box && v) { const r = document.createRange(), sel = getSelection(); r.selectNodeContents(box); r.collapse(false); sel.removeAllRanges(); sel.addRange(r); }
+    }});
+  box.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("typebox").requestSubmit(); } });
+  box.addEventListener("paste", e => { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData.getData("text/plain") || "").replace(/\s+/g, " ")); });
+  box.addEventListener("input", () => { if (!box.textContent.trim() && box.innerHTML) box.innerHTML = ""; });
+}
+$("guess").addEventListener("input", () => { active = $("guess").value.trim() ? 0 : -1; if (style() === "list") { fillList(); $("list").scrollTop = 0; } });
+$("guess").addEventListener("keydown", e => {
+  if (style() !== "list" || !["ArrowDown", "ArrowUp"].includes(e.key)) return;
+  e.preventDefault();
+  const n = $("list").querySelectorAll("li[data-c]").length; if (!n) return;
+  active = (active + (e.key === "ArrowDown" ? 1 : -1) + n) % n; fillList();
+  const li = $("list").querySelectorAll("li[data-c]")[active]; if (li) li.scrollIntoView({block: "nearest"});
+});
+$("typebox").addEventListener("submit", e => {
+  e.preventDefault();
+  if (!game || !WORLD) return;
+  places();
+  const text = $("guess").value, exact = LOOKUP.get(norm(text));
+  let c = exact;
+  if (!c && style() === "list" && text.trim()) { const li = $("list").querySelectorAll("li[data-c]")[Math.max(active, 0)]; c = li && li.dataset.c; }
+  if (!text.trim()) return G.note("Type the name of a country.");
+  if (!c) return G.note(`There's no country called “${text.trim()}”. Check the spelling?`);
+  if (game.found.includes(c)) { $("guess").value = ""; return G.note(`${nameOf(c)} is filled in already.`); }
+  if (game.wrong.includes(c)) { $("guess").value = ""; return G.note(`${nameOf(c)} was tried already.`); }
+  $("guess").value = ""; active = -1; if (style() === "list") fillList();
+  pick(c);
+});
+// On a phone, while typing: the map shrinks so it, the question, the box and a short list fit above the keyboard
+function fitTyping() {
+  const vv = window.visualViewport, on = document.activeElement === $("guess") && vv && !matchMedia("(hover: hover)").matches;
+  document.body.classList.toggle("typing", !!on);
+  if (!on) return;
+  const list = $("list").hidden ? 0 : 108;
+  document.body.style.setProperty("--list-h", list + "px");
+  document.body.style.setProperty("--map-h", Math.max(140, vv.height - list - 190) + "px");
+  const top = $("board").getBoundingClientRect().top - vv.offsetTop - 4;
+  if (Math.abs(top) > 2) scrollBy(0, top);
+}
+{
+  let raf = 0;
+  const fit = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fitTyping); };
+  $("guess").addEventListener("focus", () => { fit(); setTimeout(fit, 350); });
+  $("guess").addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== $("guess")) fitTyping(); }, 0));
+  if (window.visualViewport) visualViewport.addEventListener("resize", fit);
+}
+function setStyle(s) {
+  settings.style = STYLES[s] ? s : "pick"; $("styleSel").value = settings.style; $("styleHint").textContent = STYLES[settings.style][1];
+  active = -1; save(); if (game && WORLD) draw();
+}
+for (const s of STYLE_ORDER) $("styleSel").append(new Option(STYLES[s][0], s));
+$("styleSel").onchange = () => setStyle($("styleSel").value);
+G.radios($("styleSel"), "Answer", {pick: "Pick from a list", list: "Type, with a list to choose from", type: "Type it, no help"});
 
 /* ---------- hints ---------- */
 // First rings a country still blank (the biggest on the map); asked again, names it and lights its name.
@@ -394,8 +529,10 @@ function helpOnFirstVisit() {
   const turn = G.yourTurn(() => game, g => { game = g; save(); }, () => draw());
   const steps = [
     {say: "Willow's wild cousin lives here", els: [$("map")]},
-    {say: "Tap a name to fill it in", els: [$("names"), $("map")], try: {done: () => game.found.length > 0 || game.misses > 0, yes: "Filled in!"}, ...turn.upTo},
-    {say: "Some names are neighbours", els: [$("names")]},
+    style() === "pick" ? {say: "Tap a name to fill it in", els: [$("names"), $("map")], try: {done: () => game.found.length > 0 || game.misses > 0, yes: "Filled in!"}, ...turn.upTo}
+      : {say: "Type a name to fill it in", els: [$("typebox"), $("map")], try: {done: () => game.found.length > 0 || game.misses > 0, yes: "Filled in!"}, ...turn.upTo},
+    ...(style() === "pick" ? [{say: "Some names are neighbours", els: [$("names")]}] : []),
+    {say: "Pick how you answer", els: [$("styleSelPills")]},
     {say: "Stuck? Hint shows one to name", els: [$("hintBtn")]},
   ];
   G.spotlight({grid: $("map"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
@@ -412,6 +549,7 @@ G.checkClock(game);
 G.setupTimer({name: "wildcatmap", game: () => game, playing: g => !g.won, save, label: levelName, noun: "level"});
 $("bestBtn").onclick = () => G.showBests("Best times", game ? game.level : settings.level);
 if (!(settings.level >= 1 && settings.level <= MAX_LEVEL)) settings.level = 1;
+setStyle(style());
 $("levelSel").value = settings.level;
 $("count").textContent = "Unfolding the map…";
 
