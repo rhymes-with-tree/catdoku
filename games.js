@@ -121,7 +121,7 @@ const G = (() => {
   // together after the others. If people take them up, they go back; if not, about four weeks after moving in
   // (RETIRE_DAYS) the owner decides whether they retire fully. [slug]: the day it moved in. Today's challenge still
   // includes them (taking them out would change every day's challenge from here on).
-  const RETIRING = {catwalk: "2026-12-13", kittencaboodle: "2026-12-13", birdwatch: "2026-12-13"};
+  const RETIRING = {catwalk: "2026-12-13", kittencaboodle: "2026-12-13", birdwatch: "2026-12-13", tailchase: "2026-12-13"};
   const RETIRE_DAYS = 28;
   const RETIRE_SHELF = ["retiring", "Retirement home", "On their way out: play them while they're here!"];
   const retiring = slug => !!RETIRING[slug];
