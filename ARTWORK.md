@@ -165,17 +165,24 @@ Warm Spot's star is Ezer once his pictures are in; until then it's Smudge (the o
     so. Whether the start is her purr sputtering out into the snores, or a fan, is the owner's to say.
   The snores were very quiet (turned up 28 to 34 dB), so the room's hum is turned up with them; a game plays them softly.
   The purrs' rumble is 26 to 30 Hz, too fast to tap to: a rhythm game's beat is her breathing.
+- **Pinecone** (`pinecone-…`, she/her, a sleek dark-brown black cat with big pink-lined ears and yellow-green eyes),
+  cut 2026-12-13 from the owner's sheet (its background was already clear): `pinecone-walk`, `-sit` (from the front),
+  `-lookup`, `-back`, `-reach` (standing tall, front legs stretched down), `-face` (a big head), `-trot`, `-stalk`,
+  `-play` (with a toy mouse), `-leap` (after an autumn leaf), `-groom`, `-stretch`, `-roll` (on her back), `-sleep`
+  (curled up, with z's), `-loaf`, and nine heads: `pinecone-face-calm`, `-ears`, `-happy`, `-yawn`, `-puzzled`,
+  `-side`, `-startled`, `-content` and `-tongue`. She stars in Pawstcards and in Cushion Stack (the owner's call,
+  2026-12-13: `pinecone-sit` beside the title, `pinecone-reach` on top of the finished stack with her front paws
+  hanging over the top cushion's front, `pinecone-leap` on the gold-paw card), and is one of Case Clawsed's suspects.
 - **Ferguson** (`ferguson-…`, a fluffy black cat with yellow eyes) has nine poses from the same sheet, the same set
   as Rayla's: `ferguson-sit`, `-crouch`, `-startled`, `-leap`, `-basket`, `-dive`, `-low`, `-bound` and `-crouch2`. Not
   for Pounce Up. Ferguson is the star of Boing! (the owner's call, 2026-11-13; in beta since 2026-11-20): `ferguson-sit`
   is beside the title, `ferguson-basket` is the basket on a cupboard that the ball has to land in, and `ferguson-leap` is on
-  the gold-paw card. Ferguson also stars in Cushion Stack (2026-12-13, picked at random): `ferguson-sit` beside the title,
-  `ferguson-low` asleep on top of the finished stack, and `ferguson-leap` on the gold-paw card. Boing!'s springs are cut from the owner's spring sheet (`boing/springs/`, see the README's Toy
+  the gold-paw card. Boing!'s springs are cut from the owner's spring sheet (`boing/springs/`, see the README's Toy
   library) and its balls are from `toys/`.
 
 Purrmutation has no star cat: its cats are shuffled too. Each puzzle draws one of 21 big, whole pictures as large as fits on a patchwork quilt and cuts the picture into pieces: the general cats `c14-34`, `c14-35`, `c14-36`, `c15-5`, `c15-6` (curled up), `c15-38` and `c14-63` (sitting), and the named cats `bowtie-6`, `bugsy-4`, `bugsy-6`, `bugsy-bowtie-boxes`, `crunch-4` to `crunch-7`, `dottie-5`, `dottie-22`, `laya-2`, `laya-3`, `laya-4` and `laya-7` (the list `PICS` in `catshuffle/index.html`). The win card names a named cat ("Crunch is back in the picture"), and the gold-paw card shows the finished picture.
 
-Pawstcards (in beta) has a stand-in for its star, Pinecone (she/her; the owner will draw her): a general black cat, `c18-27` sitting beside the title and on the win card, and `c19-15` on the gold-paw card. The paw print that covers the place's name on her postcards, and the big one she signs with, is drawn in the page (`PAW` in `pawstcards/index.html`).
+Pawstcards (in beta) stars Pinecone (see her entry above): `pinecone-sit` beside the title and on the win card, and `pinecone-leap` on the gold-paw card (until 2026-12-13 the general black cats `c18-27` and `c19-15` stood in). The paw print that covers the place's name on her postcards, and the big one she signs with, is drawn in the page (`PAW` in `pawstcards/index.html`).
 
 Meowbile puts a general cat beside its title, `c18-21` (a calico sitting and looking up at the mobile), and `c18-38` (a ginger cat leaping up) is on the gold-paw card.
 

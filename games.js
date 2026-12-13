@@ -77,7 +77,7 @@ const G = (() => {
     ["Moving Day", "movingday", "Unpack the boxes and put everything away", "#ECA818", "quick", "merge game merge mansion travel town gossip harbor merge 2 combine moving boxes unpack put away tidy energy nap cats mischief", "2026-11-20"],
     ["Morning Stretch", "morningstretch", "Wake Gus, one longer word at a time", "#E16A4A", "words", "upwordly unscramble anagram jumble words clue letters longer", "2026-12-11"],
     ["Lucky 9", "luckynine", "Match, make nine, or tap a 9", "#8D78AD", "quick", "number match take ten pairs clear matching numbers add sum nine lives pair solitaire tile lucky willow", "2026-12-12"],
-    ["Cushion Stack", "cushionstack", "Flip the cushions into a stack for Ferguson's nap", "#73A7AE", "teasers", "pancake sorting flipping burnt pancakes stack order flip ferguson", "2026-12-13"],
+    ["Cushion Stack", "cushionstack", "Flip the cushions into a stack for Pinecone", "#73A7AE", "teasers", "pancake sorting flipping burnt pancakes stack order flip pinecone", "2026-12-13"],
   ];
   // A game in modes (L-M-N-O-Pom, 2026-12-06, the owner's call: it took in Swap-a-Pom and Junk Drawer and gained Fit):
   // each mode is a page of its own with its own saves, levels and best times, switched by a row of tabs under the
