@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scent Trail</title>
+<script src="../move.js?v=2026-12-13.10"></script>
+<meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
+<!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
+<meta name="robots" content="noindex">
+<script>
+// A home-screen app can keep showing an old saved copy of this page. Check for a newer
+// version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
+(function () {
+  var BUILD = "2026-12-13.10"; window.SITE_BUILD = BUILD;
+  fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
+    v = v.trim(); var tried = null;
+    try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
+    if (v && v !== BUILD && tried !== v) { try { sessionStorage.setItem("catdoku.reloadedFor", v); } catch (e) {} location.reload(); }
+  }).catch(function () {});
+})();
+</script>
+
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ECEEE7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1F1C24" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../games.css?v=2026-12-13.10">
+<style>
+.title{display:flex;align-items:flex-end;gap:6px}
+.star{display:block;height:46px;width:auto;margin-bottom:-4px}
+/* the trail: the treat at the top, then each word Higgins has followed, then the words to sniff out next */
+.trailbox{height:auto;width:var(--board);margin:0 auto;box-sizing:border-box;background:var(--panel);border:3px solid var(--ink);border-radius:12px;
+  padding:10px 10px 12px;display:flex;flex-direction:column;gap:8px}
+.treat{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;justify-content:center;padding:4px 10px;border-radius:10px;cursor:pointer;
+  background:color-mix(in srgb,#ECA818 22%,#fff);border:2px solid #2A2530;color:#2A2530;font-size:calc(14px*var(--ts))}
+.treat img{width:34px;height:34px}
+.treat b{font-size:calc(22px*var(--ts));letter-spacing:.02em;overflow-wrap:anywhere;min-width:0}
+.trail{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 0;margin:0;padding:0;list-style:none}
+.trail li{display:flex;align-items:center}
+.trail li + li::before{content:"";width:16px;border-top:3px dotted color-mix(in srgb,#2A2530 45%,#fff);margin:0 2px}
+.word{min-height:44px;max-width:100%;overflow-wrap:anywhere;padding:2px 10px;border-radius:22px;border:2px solid #2A2530;background:#fff;color:#2A2530;
+  font:inherit;font-weight:700;font-size:calc(15px*var(--ts));cursor:pointer}
+.word.now{background:#73A7AE;color:#fff;font-size:calc(20px*var(--ts));padding:2px 14px}
+.word.got{background:#ECA818;color:#2A2530}
+.trail .higgins{height:50px;width:auto;margin-left:2px;pointer-events:none}
+@media (orientation:landscape) and (max-height:500px){.trailbox{max-height:calc(100svh - 12px);overflow-y:auto}}
+.sniff{margin:2px 0 0;text-align:center;font-size:calc(13px*var(--ts));color:color-mix(in srgb,#2A2530 85%,#fff)}
+.sniff b{color:#2A2530}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chip{min-height:44px;max-width:100%;overflow-wrap:anywhere;padding:4px 12px;border-radius:10px;border:2px solid #2A2530;background:color-mix(in srgb,#B3B94B 22%,#fff);color:#2A2530;
+  font:inherit;font-weight:600;font-size:calc(16px*var(--ts));cursor:pointer;position:relative}
+.chip.been{background:#fff;color:color-mix(in srgb,#2A2530 55%,#fff);border-style:dashed}
+.chip.hintcell{box-shadow:0 0 0 4px #ECA818}
+.chip.kbcursor{outline:3px solid #73A7AE;outline-offset:3px}
+.card .trailsay{font-weight:700;margin:0 0 8px}
+.card img.lounge{display:block;width:70%;max-width:260px;height:auto;margin:0 auto 6px}
+</style>
+</head>
+<body>
+<main>
+  <header><div class="title"><h1>Scent Trail</h1><span class="beta" title="Still being made: things may change">Beta</span><img class="star" id="star" src="../cats/higgins-1.webp" alt="Higgins, a tabby, sitting"></div><div class="stripe"></div><p class="tagline">Help Higgins follow his nose, word to same-meaning word, to the treat</p></header>
+  <nav class="games" id="games" aria-label="Games"></nav>
+
+  <div class="status"><span id="count"></span><button class="timer" id="timer" hidden></button><span class="msg" id="msg" aria-live="polite"></span></div>
+
+  <div class="wrap stage trailbox" id="board">
+    <div class="treat" id="treat" role="button" tabindex="0" aria-label="The treat: tap for what it means"><img src="../toys/fish.webp" alt=""><span>The treat:</span> <b id="goal"></b></div>
+    <ol class="trail" id="trail" aria-label="Higgins's trail so far"></ol>
+    <p class="sniff" id="sniff"></p>
+    <div class="chips" id="chips" role="group" aria-label="Words that mean the same"></div>
+  </div>
+  <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+
+  <div class="actions">
+    <button id="hintBtn">Hint</button>
+    <button id="undoBtn">Undo</button>
+    <button id="restartBtn">Restart</button>
+    <button id="linkBtn">Share</button>
+    <button id="bestBtn">Best times</button>
+    <button id="helpBtn">How to play</button>
+  </div>
+  <div class="bar">
+    <label>Level <select id="levelSel" aria-label="Level"></select></label>
+    <button id="newBtn" class="primary">New trail</button>
+  </div>
+
+</main>
+
+<script src="../games.js?v=2026-12-13.10"></script>
+<script>
+/* ---------- the words ---------- */
+// ../words/synonyms.json (made by tools/make-synonyms.py from Wiktionary's Synonyms, through kaikki.org): {words: the
+// familiar words that have a synonym, adj: for each word the numbers of the words that mean the same}.
+let WORDS = null, ADJ = null, INDEX = null;
+// The levels: how many steps the shortest trail takes (par), and how many words at most to sniff from at a time.
+const LEVELS = [null, [2, 8], [2, 12], [3, 10], [3, 14], [4, 12], [4, 16], [5, 14], [5, 18], [6, 18]];
+const MAX_LEVEL = 9;
+function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+// steps from every word to the goal (breadth first; -1 where there's no way)
+function distances(goal) {
+  const d = new Int16Array(WORDS.length).fill(-1), q = [goal]; d[goal] = 0;
+  for (let i = 0; i < q.length; i++) for (const n of ADJ[q[i]]) if (d[n] < 0) { d[n] = d[q[i]] + 1; q.push(n); }
+  return d;
+}
+// a trail: a start word and a goal par steps apart, both with a few synonyms (so they're everyday words with
+// meanings to go on), and the goal not one of the start's own synonyms' synonyms by more than one way
+function makeTrail(level, seed) {
+  const [par] = LEVELS[level], rnd = rng(seed), ok = i => ADJ[i].length >= 3 && ADJ[i].length <= 40;
+  for (let tries = 0; tries < 400; tries++) {
+    const goal = Math.floor(rnd() * WORDS.length);
+    if (!ok(goal)) continue;
+    const d = distances(goal), at = [];
+    for (let i = 0; i < WORDS.length; i++) if (d[i] === par && ok(i)) at.push(i);
+    if (!at.length) continue;
+    const start = at[Math.floor(rnd() * at.length)];
+    // not too easy: from the start, fewer than half of its synonyms lead closer
+    const closer = ADJ[start].filter(n => d[n] === par - 1).length;
+    if (par > 2 && closer * 2 > ADJ[start].length) continue;
+    return {start, goal, par};
+  }
+  return null;
+}
+// the words shown to sniff from at a word: all its synonyms, or as many as the level allows, always with one that leads
+// closer (and the treat itself, if it's one of them), the same each time the word's reached in this trail
+function choices(word) {
+  const all = ADJ[word], cap = LEVELS[game.level][1];
+  if (all.length <= cap) return all.slice().sort((a, b) => WORDS[a] < WORDS[b] ? -1 : 1);
+  const rnd = rng(game.seed ^ (word * 2654435761)), d = dist();
+  const near = all.filter(n => d[n] === d[word] - 1), pick = new Set();
+  if (all.includes(game.goal)) pick.add(game.goal);
+  pick.add(near[Math.floor(rnd() * near.length)]);
+  const rest = all.filter(n => !pick.has(n));
+  while (pick.size < cap) pick.add(rest.splice(Math.floor(rnd() * rest.length), 1)[0]);
+  return [...pick].sort((a, b) => WORDS[a] < WORDS[b] ? -1 : 1);
+}
+
+/* ---------- game state ---------- */
+// game: {level, seed, start, goal, par, path (word numbers, from the start), won, hinted…}
+const STORE = "catdoku.scenttrail.v1";
+const $ = G.$;
+let state = G.load(STORE);
+let settings = Object.assign({level: 1}, state.settings);
+let game = state.game || null, running = false, distFor = null, distMap = null;
+G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.path.length - 1 > game.par);
+const save = () => G.save(STORE, {settings, game});
+const playing = () => game && WORDS && !game.won && !running && !$("overlay").classList.contains("show") && !document.querySelector(".spot:not(.trying)");
+const levelName = n => `Level ${n} · ${LEVELS[n][0]} steps`;
+const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
+const here = () => game.path[game.path.length - 1];
+const dist = () => { if (distFor !== game.goal) { distMap = distances(game.goal); distFor = game.goal; } return distMap; };
+const steps = () => game.path.length - 1;
+
+/* ---------- drawing ---------- */
+const hints = G.hinter({game: () => game, key: () => game ? game.path.join(",") : "", draw: () => draw()});   // marks {word}
+let cursor = -1, shown = [];
+function draw() {
+  if (!game || !WORDS) return;
+  $("goal").textContent = WORDS[game.goal];
+  const at = here(), m = hints.current();
+  $("trail").innerHTML = game.path.map((w, i) => {
+    const last = i === game.path.length - 1, done = game.won && last;
+    return `<li class="${last ? "end" : ""}"><button class="word${last ? " now" : ""}${done ? " got" : ""}" data-i="${i}" aria-label="${WORDS[w]}${i === 0 ? ", the start" : ""}${last ? ", where Higgins is: tap for its meaning" : ""}">${WORDS[w]}</button>` +
+      (last ? `<img class="higgins" src="${catSrc(done ? "higgins-1" : "higgins-3")}" alt="">` : "") + `</li>`;
+  }).join("");
+  if (game.won) { $("sniff").innerHTML = "Higgins found the treat!"; $("chips").innerHTML = ""; shown = []; }
+  else {
+    shown = choices(at);
+    $("sniff").innerHTML = `Sniff out a word that means the same as <b>${WORDS[at]}</b>:`;
+    $("chips").innerHTML = shown.map((w, k) => `<button class="chip${game.path.includes(w) ? " been" : ""}${m && m.word === w ? " hintcell" : ""}${k === cursor ? " kbcursor" : ""}" data-w="${w}">${WORDS[w]}</button>`).join("");
+  }
+  update();
+}
+function update() {
+  $("count").textContent = `${steps()} step${steps() === 1 ? "" : "s"} · par ${game.par}`;
+  undo.sync(); $("hintBtn").disabled = game.won;
+}
+
+/* ---------- playing ---------- */
+function go(w) {
+  if (!playing()) return;
+  game.started = true;
+  if (game.path.includes(w)) { G.note(`Higgins has already sniffed “${WORDS[w]}”. Undo goes back along the trail.`, 3000); return; }
+  hints.clear(); undo.push();
+  game.path.push(w); G.sound.play("tap");
+  if (w === game.goal) win(); else { save(); draw(); }
+}
+$("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) go(+b.dataset.w); });
+// a word on the trail: what it means, from Wiktionary (on the player's device)
+$("trail").addEventListener("click", e => {
+  const b = e.target.closest(".word"); if (!b || !game) return;
+  const w = WORDS[game.path[+b.dataset.i]];
+  G.note(`Looking up ${w}…`, 0);
+  G.meaning(w).then(ms => G.note(`${w} (${ms[0].pos.toLowerCase()}): ${ms[0].text}`, 0)).catch(() => G.note(`Couldn't look up ${w} just now.`, 3000));
+});
+$("treat").addEventListener("click", () => { if (game) { const w = WORDS[game.goal]; G.meaning(w).then(ms => G.note(`${w} (${ms[0].pos.toLowerCase()}): ${ms[0].text}`, 0)).catch(() => {}); } });
+const undo = G.history({game: () => game, take: () => ({path: game.path.slice()}), back: (h, g) => { g.path = h.path.slice(); }, can: playing,
+  after: () => { draw(); save(); }, restart: true});
+$("restartBtn").onclick = () => { if (undo.restart(g => { g.path = [g.start]; })) { slip(); G.note("Back to the start of the trail. Undo puts it back.", 4000); } };
+const keys = G.gridKeys({on: () => playing(), size: () => [Math.max(1, shown.length), 1], start: () => 0,
+  show: i => { cursor = i; for (const [k, b] of [...$("chips").children].entries()) b.classList.toggle("kbcursor", k === i); },
+  act: i => { if (shown[i] != null) go(shown[i]); }});
+
+/* ---------- hints ---------- */
+// First marks a word that leads closer to the treat; asked again, says how far the treat is from there.
+$("hintBtn").onclick = () => {
+  if (!playing()) return;
+  const d = dist(), at = here(), next = shown.filter(w => d[w] === d[at] - 1 && !game.path.includes(w));
+  const w = next.includes(game.goal) ? game.goal : next[0];
+  if (w == null) return G.note("Every way on from here has been sniffed. Undo goes back.", 4000);
+  game.hinted = true; slip(); game.started = true; save();
+  if (hints.level() > 0) hints.show({word: w}, d[w] ? `From “${WORDS[w]}”, the treat is ${d[w]} more step${d[w] === 1 ? "" : "s"}.` : `“${WORDS[w]}” is the treat!`);
+  else hints.show({word: w}, `“${WORDS[w]}” leads closer to the treat.`);
+};
+
+/* ---------- endings ---------- */
+const climb = G.ladder("scenttrail", MAX_LEVEL);
+function slip() {
+  if (game.slipped || game.won) return;
+  game.slipped = true;
+  const r = climb.lost(game.level);
+  if (r.down) { game.down = r.next; settings.level = r.next; $("levelSel").value = r.next; }
+  save();
+}
+function win() {
+  game.won = true; G.finishClock(game); hints.clear(); G.sound.play("word");
+  let next = game.down || game.level;
+  if (!game.slipped) { const r = climb.won(game.level); next = r.next; game.climbLine = climb.say(r); }
+  settings.level = next; $("levelSel").value = next; save();
+  draw();
+  G.track(`Scent Trail solved level ${game.level}`);
+  running = true;
+  const g = game;
+  setTimeout(() => { running = false; if (game === g) finishCard(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 300 : 900);
+}
+function finishCard() {
+  const next = settings.level, n = steps(), gold = !game.restarted && !game.hinted && n <= game.par;
+  const text = (n <= game.par ? `${n} steps: par!` : `${n} steps; par was ${game.par}.`) + " " +
+    (game.down ? `That's 3 slips at level ${game.level}, so next comes level ${game.down}.`
+      : game.slipped ? "A trail with a hint or a restart doesn't count toward moving up." : game.climbLine || "");
+  const pic = new Image(); pic.className = "lounge"; pic.src = catSrc("higgins-2"); pic.alt = "Higgins, full of treats, lounging";
+  const trail = {textContent: game.path.map(w => WORDS[w]).join(" → ")};
+  G.winCard(text, () => { G.closeCard(); startLevel(next); }, "Look at the trail", game.result,
+    {title: "Treat found!", gold, goldWhy: "Par, with no hints or restarts!", goldPic: [pic], lines: [trail.textContent],
+     next: G.ANOTHER, after: G.otherSize($("levelSel"), next, startLevel, G.CHANGE)});
+}
+
+/* ---------- new trails ---------- */
+function startLevel(n) { settings.level = n; $("levelSel").value = n; save(); newPuzzle(); }
+function begin(level, seed, t) {
+  game = {level, seed, start: t.start, goal: t.goal, par: t.par, path: [t.start], history: [], won: false, ...G.freshClock()};
+  hints.clear(); cursor = -1;
+}
+function newPuzzle() {
+  const n = settings.level;
+  let seed, t;
+  do { seed = Math.floor(Math.random() * 4e9); t = makeTrail(n, seed); } while (!t);
+  begin(n, seed, t);
+  G.closeCard(); G.note("");
+  draw(); save();
+  G.track(`Scent Trail new puzzle level ${n}`);
+  helpOnFirstVisit();
+}
+
+/* ---------- sharing ---------- */
+$("linkBtn").onclick = () => { if (game) G.shareCard({name: "Scent Trail", won: game.won, what: "trail",
+  puzzle: () => ({g: "scenttrail", N: game.level, s: game.seed})}); };
+function openShared(d) {
+  const t = LEVELS[d.N] && d.s >= 0 && d.s < 2 ** 32 && makeTrail(d.N, d.s);
+  if (!t) return G.note("That share link didn't work.", 5000);
+  begin(d.N, d.s, t); settings.level = d.N; $("levelSel").value = d.N;
+  draw(); save();
+}
+
+/* ---------- how to play ---------- */
+function showHelp() {
+  settings.seenHelp = false; helpOnFirstVisit();
+  if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
+}
+function helpOnFirstVisit() {
+  if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
+  const turn = G.yourTurn(() => game, g => { game = g; save(); }, () => draw());
+  const steps = [
+    {say: "Higgins smells a treat", els: [$("treat")]},
+    {say: "Pick a word that means the same", els: [$("chips")], try: {done: () => game.path.length > 1, yes: "Sniffed!"}, ...turn.upTo},
+    {say: "Reach the treat in par steps", els: [$("count")]},
+    {say: "Tap a word to see what it means", els: [$("trail")], later: true},
+    {say: "Stuck? Hint sniffs one out", els: [$("hintBtn")]},
+  ];
+  G.spotlight({grid: $("board"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+}
+
+for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
+$("levelSel").onchange = e => { G.closeCard(); startLevel(+e.target.value); };
+$("newBtn").onclick = () => { G.closeCard(); newPuzzle(); };
+$("helpBtn").onclick = showHelp;
+
+G.nav("scenttrail");
+G.checkClock(game);
+G.setupTimer({name: "scenttrail", game: () => game, playing: g => !g.won, save, label: levelName, noun: "level"});
+$("bestBtn").onclick = () => G.showBests("Best times", game ? game.level : settings.level);
+if (!(settings.level >= 1 && settings.level <= MAX_LEVEL)) settings.level = 1;
+$("levelSel").value = settings.level;
+$("count").textContent = "Sniffing…";
+
+(window.SYN_RAW ? Promise.resolve(window.SYN_RAW) : fetch("../words/synonyms.json?v=" + window.SITE_BUILD).then(r => r.json())).then(raw => {
+  WORDS = raw.words; ADJ = raw.adj;
+  const shared = G.readShare("scenttrail");
+  const hadSave = !!game;
+  if (hadSave) G.reopen(() => {
+      if (!LEVELS[game.level] || !Array.isArray(game.path) || !game.path.length || game.path.some(w => !(w >= 0 && w < WORDS.length)) || game.path[0] !== game.start) throw new Error("the saved trail doesn't fit");
+      const t = makeTrail(game.level, game.seed);
+      if (!t || t.start !== game.start || t.goal !== game.goal) throw new Error("the words have changed since");
+      draw();
+      if (game.won) finishCard();
+      helpOnFirstVisit();
+    }, why => { game = null; newPuzzle(); G.note(why, 0); });
+  else if (!shared) newPuzzle();
+  const shareOpts = () => ({name: "Scent Trail", inProgress: !!(game && !game.won && game.path.length > 1), open: openShared, after: helpOnFirstVisit});
+  if (shared) G.offerShare(shared, {...shareOpts(), fresh: hadSave ? null : why => Promise.resolve(newPuzzle()).then(() => { G.note(why, 6000); })});
+  window.addEventListener("hashchange", () => { const d = G.readShare("scenttrail"); if (d) G.offerShare(d, shareOpts()); });
+}).catch(() => G.note("The words didn't load. Check the connection and reload.", 0));
+</script>
+
+<script data-goatcounter="https://rhymes-with-tree.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -117,6 +117,8 @@ Warm Spot's star is Ezer once his pictures are in; until then it's Smudge (the o
   Catdoku: `higgins-1` sits beside the title, `higgins-face` (cut from it) is every cat on the board, in the counter, the walkthrough and the cat facts, and `higgins-2` stretches out on the gold-paw card.
   The other tabbies on the Higgins sheet (`c20-…`) are general cats. Higgins hosts Treat Time too: `higgins-1` sits beside its title,
   the hungry cats at the ends of the rows and columns are the sitting tabbies from the sheet, and `c20-3` sleeps it off on the gold-paw card.
+  He stars in Scent Trail (in beta, 2026-12-13, picked at random): `higgins-1` beside the title, `higgins-3` (stalking a feather) beside
+  the word he's on, back to `higgins-1` once he's found the treat, and `higgins-2` (lounging) on the gold-paw card.
 - **Fred** (`fred-…`, white with tabby patches, blue collar with a star tag) is the mascot
   of Knock It Off: `fred-1` sits beside the title, `fred-14` bats a toy mouse on the gold-paw
   card, and the cat on the table is Fred drawn from above (slender and white, with a tabby cap split by a white
