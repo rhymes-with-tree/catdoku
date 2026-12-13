@@ -26,7 +26,7 @@ is described in `README.md`, not here; git keeps the history.
 
 ### Betas: play them and say what's not there yet
 
-Nine games are in beta (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
+The games in beta are (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
 Beta label and `noindex` line come out.
 
 - [ ] **Moving Day** (in beta again since 2026-11-24 while it's reworked; README "Moving Day", simulated players in
@@ -41,13 +41,7 @@ Beta label and `noindex` line come out.
   - the finished room could come to life before the win card (a rug unrolls, the cats curl up somewhere cosy);
     offered, not built;
   Tried and dropped: carrying from further away costing more; running out of room as a way to lose.
-- [ ] **Case Clawsed** (in beta again since 2026-11-24): getting ready to leave beta (the owner, 2026-12-13): its sounds
-  are in; what's left is the owner's play on a phone. The house (2026-11-30, from the owner's mock-up), on a phone.
-  Does dragging feel right? Are the notes (28 pixels, too close together for 44-pixel tap areas) big enough to tap? Should the crime open full screen first and
-  shrink on a tap? Do the five colours (with Initials on) read well, ideally checked by a colour-blind tester? Do the
-  unlit rooms in the dollhouse read as nobody's, and how do the stretched walls look on a small phone? Is the click
-  that sent the page back to the top on the owner's computer (2026-12-01) gone? Preview:
-  https://claude.ai/artifact/GF9XSnSjJgp5reLhgQPuqs (private to the owner). Later: its own pictures for a case (the
+- [ ] **Case Clawsed, later** (out of beta 2026-12-13): its own pictures for a case (the
   knocked-over mug, `c17-11` or `gus-7`; cats peeking round a corner, `c16-14`, `c19-21`, `c20-8`, `fred-6`) and more
   kinds of case (a time of day as a third thing, cats who saw each other).
 - [ ] **Under the Blanket** (in beta since 2026-11-16): the owner (2026-11-22) thinks it needs re-imagining, perhaps
