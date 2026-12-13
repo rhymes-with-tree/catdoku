@@ -632,6 +632,21 @@ const G = (() => {
         const now = load(BETAQ), me = now[CURRENT] || {}; me[key] = a; me.n = (me.n || 0) + 1; now[CURRENT] = me; save(BETAQ, now);
         track(`${shownName(CURRENT)} ${beta ? "beta" : "asked"}: ${key} ${a.toLowerCase().replace(/!$/, "")}${lv}`);
         row.remove(); p.textContent = "Thanks! That helps.";
+        // room to say more, if they like: it goes with Send feedback's notes (the Google Sheet), the question and answer with it
+        const more = document.createElement("div"); more.className = "betaMore";
+        const t = Object.assign(document.createElement("textarea"), {rows: 2, maxLength: 4000, placeholder: "Anything to add? (optional)"});
+        t.setAttribute("aria-label", "Anything to add?");
+        const go = document.createElement("button"); go.type = "button"; go.textContent = "Send";
+        go.onclick = async () => {
+          if (!t.value.trim()) { t.focus(); return; }
+          const info = feedbackInfo(); go.disabled = true; go.textContent = "Sending…";
+          try {
+            await sendFeedback({message: `Question: ${ask} ${a}\n\n${t.value.trim()}`, game: info.name, details: info.details, build: info.build, device: info.device, link: info.link});
+            track(`${info.name} feedback sent: answer`);
+            more.remove(); p.textContent = "Thanks! It's on its way.";
+          } catch (e) { go.disabled = false; go.textContent = "Try again"; }
+        };
+        more.append(t, go); box.append(more);
       };
       row.append(b);
     }
