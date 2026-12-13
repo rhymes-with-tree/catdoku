@@ -91,8 +91,10 @@ Cat Pile lays the napping cats from Sunbeams (the `SLEEPERS` list, the same in b
 
 Moving Day has no star cat: since the move-in game (2026-11-27) its cats are the named cats with a picture of them
 sitting up, Case Clawsed's list (`CATS` in `movingday/index.html`), two or three to a room on cushions, never two
-look-alikes. Its things are drawn in the page, and borrow Copycat's boxes (`boxes.js`), Treat Time's fish biscuit
-(`treats.js`) and Knock It Off's mug, bowl, pile of books and succulent (`tablethings.js`).
+look-alikes. Its things and most of its furniture are Stellyn's drawings (since 2026-12-13, `movingday/art/`, cut
+from the sheets in her "Moving Day drawings" artifact); the shoe rack, bookcase, key hook, front door and counter are
+still drawn in the page, and it borrows Copycat's boxes (`boxes.js`), Treat Time's fish biscuit (`treats.js`) and
+Knock It Off's mug, bowl, pile of books and succulent (`tablethings.js`).
 
 Day Light stars Lady Nimbus (see below): `c18-29` (sitting) beside the title, `c18-17` (sitting up) waiting in every dark flat, `c19-22` (stretched out) in every sunny one, and `c18-16` (curled up) on the gold-paw card. The same cat is `c19-46` (sitting, looking up) and `c19-33` (from behind), not used yet; `c18-20` looks like her but is drawn with a darker outline.
 
