@@ -30,7 +30,7 @@ TZ = ZoneInfo("America/New_York")
 SINCE = date(2026, 9, 1)   # before the counter's first day, so every day it has is pulled
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
-START_RE = re.compile(r"\b(started|new (puzzle|tangle|table|trip|board|floor|tower|round|skein|keyboard|game|case))\b", re.I)   # games.js
+START_RE = re.compile(r"\b(started|tried again|new (puzzle|tangle|table|trip|board|floor|tower|round|skein|keyboard|game|case))\b", re.I)   # games.js
 # what each game sends on a win and on a loss (their G.track calls; a moment that's neither isn't counted)
 # (Cat Burglar: "caught" is a win, "got away" a loss; its "round over …: 2 caught" is neither, and so is Toe Beans'
 # "finished level 3 5 away", stopping short of the number)
@@ -46,7 +46,8 @@ ROW_RE = re.compile(r"^(.+) in a row: (.+)$")
 # (not Toy Stash and Mewstermind, the Mastermind game that stash/ held before it became Case Clawsed: a different game,
 # so its numbers stay apart, under no game)
 OLD_NAMES = {"Pounce": "pounce", "Fuzzy Spelling": "fuzzyspelling", "Cat-astrophe": "catastrophe", "Toy Tango": "tango",
-             "Cat Shuffle": "catshuffle", "Nip Trip": "pawlette"}
+             "Cat Shuffle": "catshuffle", "Nip Trip": "pawlette",
+             "Wild-cat Map": "wildcatmap"}
 # a folder that held a different game before: its page opens count from the day the game in it now went live
 REMADE = {"stash": "2026-11-22"}
 # a game whose levels were renumbered: a moment sent before the day it went live carries the old number, so it's
@@ -317,7 +318,7 @@ def main():
                 visits[key] = {"day": d, "kind": kind, "label": label, "run": run, "count": visits.get(key, {}).get("count", 0) + n}
             continue
         g = game_of(p)
-        if not g or p.startswith("Daily challenge") or "feedback sent" in p or "Favorited" in p:
+        if not g or p.startswith("Daily challenge") or "feedback sent" in p or "Favorited" in p or " beta: " in p or " asked: " in p:
             continue
         f = None if NEITHER_RE.search(p) else "started" if START_RE.search(p) else "solved" if SOLVED_RE.search(p) else "lost" if LOST_RE.search(p) else None
         if f:
