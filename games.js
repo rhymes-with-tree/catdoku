@@ -1102,6 +1102,10 @@ const G = (() => {
     .bests th{font-size:calc(13px*var(--ts));color:var(--ink-soft);font-weight:600}
     .bests .bestnum{text-align:right}
     .bests tr.now td{font-weight:800}
+    .whiskline{display:flex;align-items:center;gap:10px;margin:0 0 12px;color:var(--ink)}
+    .card .whiskline .goldwhiskers{width:64px;height:36px;margin:0;flex:none}
+    .whiskline.todo .goldwhiskers{opacity:.35;filter:grayscale(1)}
+    .whiskline p{margin:0;text-align:left}
     .card h3{margin:4px 0 6px;font-size:calc(18px*var(--ts))}
     .spot{position:fixed;inset:0;z-index:35;overflow:hidden;cursor:pointer;animation:spotIn .35s ease-out;-webkit-tap-highlight-color:transparent;touch-action:none}
     .spot:focus{outline:none}
@@ -1213,6 +1217,15 @@ const G = (() => {
   function showBests(title, N) {
     const mine = load(BESTS)[T.name] || {}, sizes = Object.keys(mine).map(Number).sort((a, b) => a - b);
     const media = document.createElement("div");
+    // Golden whiskers: the day they were earned, or how many levels have a gold paw so far (once there's one)
+    const vals = pickerLevels(), got = vals.filter(v => goldAt(CURRENT, v)).length, won = (load(GOLD).whiskers || {})[CURRENT];
+    if (won || (vals.length > 1 && got)) {
+      const line = document.createElement("div"); line.className = "whiskline" + (won ? "" : " todo");
+      const p = document.createElement("p"), each = noun() === "size" ? "sizes" : noun() === "level" ? "levels" : noun() + "s";
+      if (won) { const day = new Date(won + "T12:00"); p.innerHTML = `<b>Golden whiskers!</b> A gold paw on every ${noun()}, since ${isNaN(day) ? won : day.toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"})}.`; }
+      else p.innerHTML = `<b>Golden whiskers:</b> gold paws on ${got} of ${vals.length} ${each}. Get one on every ${noun()} to earn them.`;
+      line.append(goldWhiskers(), p); media.append(line);
+    }
     if (!sizes.length) {
       const p = document.createElement("p"); p.textContent = T.emptyText || "Solve a puzzle and your times will show up here. They're kept on this device only."; media.append(p);
     } else {
