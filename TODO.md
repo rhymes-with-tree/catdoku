@@ -28,20 +28,17 @@ is described in `README.md`, not here; git keeps the history.
 
 - [ ] **Show the beta questions' answers in Pawprints** (since 2026-12-13 they're rows in the feedback Sheet starting
   "Question:", with the game and level; GoatCounter has the ones answered before that, as "<Game> beta: …"). Count them
-  per game, question and level rather than listing each as a note. Moving Day asks flat12, paws8, hall and room9;
+  per game, question and level rather than listing each as a note. Moving Day asks flat12, crossed, hall1 and room7 (paws8, hall and room9 before the levels moved);
   Cushion Stack asks which way a tap should flip (if many expect the other way, think about a switch or turning it round).
 - [ ] **Moving Day** (in beta again since 2026-11-24 while it's reworked; README "Moving Day", simulated players in
   `tools/movingday/`). Getting ready to leave beta (the owner, 2026-12-13): sounds and the walkthrough are in; what's
   left below is the owner's call after playing. The owner and the tester play the rework and say what's not quite there yet. Open questions:
-  - level 12 (the whole flat): a careless player wins only about 5% of rooms; more food if it feels unfair;
-  - level 8: a label a cat wrote can be wrong with no way to tell, so it's more luck than skill; maybe a wrong one
-    gives a hint (a crossed-out word);
-  - the hallway (levels 1 and 2) may be too easy: a little energy there, or one level instead of two;
-  - running out of room never loses a room. A player said so on 29 Nov ("there never was a challenge to find space").
-    If it should be a real risk, later rooms need more kinds of thing so odd ones pile up;
+  - decided 2026-12-13: the whole flat stays as it is; a wrong cat-written label shows the real one scribbled out;
+    the hallway is one level (so 11 levels); from level 7 the rooms are tighter, so running out of room is a risk.
+    The beta questions (flat12, crossed, hall1, room7) say whether these land;
   - the finished room could come to life before the win card (a rug unrolls, the cats curl up somewhere cosy);
     offered, not built;
-  Tried and dropped: carrying from further away costing more; running out of room as a way to lose.
+  Tried and dropped: carrying from further away costing more.
 - [ ] **Case Clawsed, later** (out of beta 2026-12-13): its own pictures for a case (the
   knocked-over mug, `c17-11` or `gus-7`; cats peeking round a corner, `c16-14`, `c19-21`, `c20-8`, `fred-6`) and more
   kinds of case (a time of day as a third thing, cats who saw each other).
