@@ -603,6 +603,7 @@ const G = (() => {
   const BETAQ = "catdoku.betaq.v1";
   const BETA_QS = {
     clear: ["Were the rules clear?", ["Yes", "Mostly", "Not really"]],
+    learn: ["Was it easy to learn?", ["Yes", "Took a while", "No"]],
     again: ["Would you play this again?", ["Yes!", "Maybe", "No"]],
     level: ["How was this one?", ["Too easy", "Just right", "Too hard"]],
     fair: ["Did losing feel fair?", ["Yes", "Sort of", "No"]],
@@ -620,7 +621,7 @@ const G = (() => {
     let own = null; try { own = betaAsk && betaAsk(sel ? +sel.value : 0, win); } catch (e) {}
     if (own && d[own.key]) own = null;
     if (!own && !beta) return null;   // a game out of beta asks only its own questions
-    const key = own ? own.key : win ? (!d.clear ? "clear" : !d.again ? "again" : "level") : (!d.fair ? "fair" : "hard");
+    const key = own ? own.key : win ? (!d.clear ? "clear" : !d.learn ? "learn" : !d.again ? "again" : "level") : (!d.fair ? "fair" : "hard");
     const [ask, answers] = own ? [own.ask, own.answers] : BETA_QS[key];
     const box = document.createElement("div"); box.className = "betaQ"; box.setAttribute("role", "group"); box.setAttribute("aria-label", ask);
     const p = document.createElement("p"); p.innerHTML = `<b>${beta ? "Beta" : "Quick"} question:</b> ${ask}`; box.append(p);
