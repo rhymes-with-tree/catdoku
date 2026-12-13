@@ -41,8 +41,9 @@ Beta label and `noindex` line come out.
   - the finished room could come to life before the win card (a rug unrolls, the cats curl up somewhere cosy);
     offered, not built;
   Tried and dropped: carrying from further away costing more; running out of room as a way to lose.
-- [ ] **Case Clawsed** (in beta again since 2026-11-24): the house (2026-11-30, from the owner's mock-up), on a phone.
-  Does dragging feel right? Are the notes (22 pixels) big enough to tap? Should the crime open full screen first and
+- [ ] **Case Clawsed** (in beta again since 2026-11-24): getting ready to leave beta (the owner, 2026-12-13): its sounds
+  are in; what's left is the owner's play on a phone. The house (2026-11-30, from the owner's mock-up), on a phone.
+  Does dragging feel right? Are the notes (28 pixels, too close together for 44-pixel tap areas) big enough to tap? Should the crime open full screen first and
   shrink on a tap? Do the five colours (with Initials on) read well, ideally checked by a colour-blind tester? Do the
   unlit rooms in the dollhouse read as nobody's, and how do the stretched walls look on a small phone? Is the click
   that sent the page back to the top on the owner's computer (2026-12-01) gone? Preview:

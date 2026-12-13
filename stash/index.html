@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Case Clawsed</title>
-<script src="../move.js?v=2026-12-13.31"></script>
+<script src="../move.js?v=2026-12-13.32"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-13.31"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-13.32"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-13.31">
+<link rel="stylesheet" href="../games.css?v=2026-12-13.32">
 <style>
 /* Case Clawsed (Mewstermind until 2026-11-22, and Toy Stash before that), since 2026-11-22 a case file: something happened in one of the rooms, each cat says what
    they know, and you work out where every cat was (and from level 3 which toy each had) by putting them in the rooms of
@@ -174,7 +174,7 @@
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-13.31"></script>
+<script src="../games.js?v=2026-12-13.32"></script>
 <script>
 /* ---------- levels ---------- */
 // [cats (and as many rooms, and toys), toys?, hard (no cat says outright where they were or what they had)]
@@ -729,8 +729,14 @@ const undo = G.history({game: () => game, list: g => g.undo, take: () => JSON.st
   back: (u, g) => { Object.assign(g, JSON.parse(u)); sel = null; }, after: () => { draw(); save(); }, restart: true,
   started: () => !!(game.at.some(p => p !== -1) || Object.keys(game.no).length || game.used.length || game.undo.length)});
 const SND = G.sound.kit;
+// Sounds (for launch, the owner, 2026-12-13): picking up a cat or toy is a wood-block tap; a cat set down in a room
+// soft paws, a toy a felt thump, either sent back under the house a soft pop out; a note crossed off a pencil scratch;
+// a line of what a cat said ticked off a pencil tick; a card brought out a page flick; anything refused a low buzz;
+// and the case cracked, a ta-ta-taaa before the card.
 G.sound.define({
   "mm.x": t => SND.noise({t, dur: .12, vol: .15, type: "highpass", f: 3500, a: .01}),   // a pencil scratch
+  "mm.pick": G.sound.get("tap"), "mm.cat": G.sound.get("catLands"), "mm.said": G.sound.get("mark"), "mm.card": G.sound.get("bookmark"),
+  "mm.solved": t => [[392, 0, .16], [370, .17, .16], [294, .34, .6]].forEach(([f, d, dur]) => SND.mallet({f, t: t + d, dur, vol: .2})),
 });
 // Put a cat or toy somewhere: a room, a place in the spare room, or back under the house (-1). Whoever (or whatever) of
 // the same kind was there goes back to where this one came from, and a cat and toy together in the spare room move as one.
@@ -738,7 +744,7 @@ function place(id, to) {
   if (!playing()) return;
   const kind = id[0], i = +id.slice(1), n = N(), idx = kind === "c" ? i : n + i, from = game.at[idx];
   if (from === to) return;
-  if (kind === "t" && to === cs.scene) { G.note(`The ${crime()[2]} is already in the ${roomName(cs.scene)}.`, 2500); return; }
+  if (kind === "t" && to === cs.scene) { G.note(`The ${crime()[2]} is already in the ${roomName(cs.scene)}.`, 2500); G.sound.play("wrong"); return; }
   undo.push(); game.started = true;
   const isCat = j => j < n;
   const partner = from >= SPARE && to !== -1 ? game.at.findIndex((p, j) => j !== idx && p === from && isCat(j) !== isCat(idx)) : -1;
@@ -749,7 +755,7 @@ function place(id, to) {
     game.at[j] = dest;
     if (inRoom(dest)) delete game.no[`${isCat(j) ? 0 : 2},${isCat(j) ? j : j - n},${dest}`];
   }
-  G.sound.play(to === -1 ? "erase" : "put");
+  G.sound.play(to === -1 ? "erase" : kind === "c" ? "mm.cat" : "put");
   draw(); save();
   if (solved()) win();
 }
@@ -775,7 +781,7 @@ $("board").addEventListener("click", e => {
   const tok = e.target.closest(".tok"), drop = e.target.closest("[data-drop]"), note = e.target.closest(".note");
   // a cat or toy: pick it up (or put it down again); with one picked up, a tap on another in a room or the spare room
   // puts the picked one there instead
-  if (tok && (!sel || tok.dataset.id === sel || tok.closest(".tray"))) { sel = sel === tok.dataset.id ? null : tok.dataset.id; draw(); return; }
+  if (tok && (!sel || tok.dataset.id === sel || tok.closest(".tray"))) { sel = sel === tok.dataset.id ? null : tok.dataset.id; if (sel) G.sound.play("mm.pick"); draw(); return; }
   if (sel && drop) { const id = sel; sel = null; place(id, +drop.dataset.drop); draw(); return; }
   if (note && note.dataset.sk) toggleSpareNote(note.dataset.sk);
   else if (note) toggleNote(note.dataset.k);
@@ -826,11 +832,12 @@ function markTab(card) {
   for (const t of $("saytabs").children) t.classList.toggle("on", !!card && t.dataset.c === card.dataset.c);
 }
 $("says").addEventListener("scroll", () => markTab(), {passive: true});
-$("saytabs").addEventListener("click", e => { const t = e.target.closest("button"); if (t) showSay($("says").querySelector(`.say[data-c="${t.dataset.c}"]`)); });
+$("saytabs").addEventListener("click", e => { const t = e.target.closest("button"); if (t) G.sound.play("mm.card"); if (t) showSay($("says").querySelector(`.say[data-c="${t.dataset.c}"]`)); });
 $("says").addEventListener("click", e => {
   const b = e.target.closest(".said"); if (!b || !playing()) return;
   const i = +b.dataset.i, k = game.used.indexOf(i);
   undo.push(); if (k >= 0) game.used.splice(k, 1); else game.used.push(i);
+  G.sound.play(k >= 0 ? "erase" : "mm.said");
   draw(); save();
 });
 // Restart: the same case, with the house emptied. It costs the gold paw.
@@ -892,7 +899,7 @@ function win() {
   game.won = true; G.finishClock(game);
   const next = steps.end(game, game.level, !goldOK(), {what: "cases without a gold paw", none: "Only a gold paw counts toward moving up: no hint or Restart."}).next;
   settings.level = next; $("levelSel").value = next; save(); draw();
-  G.track(`Case Clawsed solved level ${game.level}`);
+  G.track(`Case Clawsed solved level ${game.level}`); G.sound.play("mm.solved");
   const g = game;
   setTimeout(() => { if (game === g) finishCard(); }, 900);
 }
