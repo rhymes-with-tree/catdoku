@@ -209,8 +209,6 @@ they're signs, not rates. Look again with a few more weeks of data; update the n
 - [ ] **Ezer** stars in Warm Spot (the owner, 2026-12-06; Ezer or Eezer, to check): swap him in for Smudge (`c14-30`,
   `STAR` and the words in `warmspot/index.html`) beside the title, on the gold blanket and on the gold-paw card.
 - [ ] **Crow** stars in Crow's Drawers ("New games"); add Crow's poses to `ARTWORK.md` when they come.
-- [ ] **Pinecone** (she/her) for Pawstcards: her own pictures are beside the title and on the win and gold-paw cards
-  since 2026-12-13; still to do: the front-page icon.
 - [ ] **A star for Cross Stitch:** the owner picks one (or draws one); its samplers are mostly Gus, Peanut, Marmalade
   and Willow. Put them beside the title, in `ARTWORK.md`, and perhaps on the gold-paw card.
 - [ ] **Stars for Zoomies and Bed Hog.** Unused sheets that could each become one (2026-11-22): the black-and-white cat
