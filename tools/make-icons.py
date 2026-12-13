@@ -594,6 +594,30 @@ def treattime():
     return frame(PAPER, out)
 
 
+def scenttrail():
+    # a trail of words that mean the same (ODD, WEIRD, FUNNY) climbing from Higgins to a fish treat, joined by dotted steps
+    out = f'<path d="M33 74L60 57L37 40L64 22" fill="none" stroke="{INK}" stroke-width="2" stroke-dasharray="2 3" opacity=".55"/>'
+    for x, y, w, word, c in ((33, 74, 28, "ODD", "#fff"), (60, 57, 36, "WEIRD", "#fff"), (37, 40, 36, "FUNNY", TEAL)):
+        out += f'<rect x="{x - w / 2}" y="{y - 7}" width="{w}" height="14" rx="7" fill="{c}" stroke="{INK}" stroke-width="2"/>' + text(x, y + .3, word, 8.5, INK if c == "#fff" else "#fff")
+    x, y = 66, 21
+    out += (f'<path d="M{x-12} {y}C{x-8} {y-8} {x+2} {y-9} {x+6} {y-3}L{x+12} {y-7}C{x+11} {y-2} {x+11} {y+2} {x+12} {y+7}L{x+6} {y+3}C{x+2} {y+9} {x-8} {y+8} {x-12} {y}Z" '
+            f'fill="{YELLOW}" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/><circle cx="{x-6}" cy="{y-1.5}" r="1.4" fill="{INK}"/>')
+    out += tabbyface(72, 80, 10)
+    return frame(PAPER, out)
+
+
+def pawball():
+    # a pinball table: a coral spring bumper, two toy-mouse targets, the red ball, and Rayla's two silver paws as flippers
+    out = f'<path d="M14 90V42A36 36 0 0 1 86 42V90" fill="{tint(PERI, .16)}" stroke="{INK}" stroke-width="3"/>'
+    out += f'<circle cx="50" cy="40" r="10" fill="none" stroke="{ORANGE}" stroke-width="5"/><circle cx="50" cy="40" r="12.5" fill="none" stroke="{INK}" stroke-width="1.2"/><circle cx="50" cy="40" r="7.5" fill="none" stroke="{INK}" stroke-width="1.2"/>'
+    out += f'<circle cx="30" cy="30" r="5" fill="{tint(PLUM, .45)}" stroke="{INK}" stroke-width="1.5"/><circle cx="70" cy="30" r="5" fill="{tint(PLUM, .45)}" stroke="{INK}" stroke-width="1.5"/>'
+    for x1, x2 in ((22, 44), (78, 56)):
+        out += (f'<path d="M{x1} 70L{x2} 80" stroke="{INK}" stroke-width="13" stroke-linecap="round"/><path d="M{x1} 70L{x2} 80" stroke="{tint(INK, .2)}" stroke-width="10" stroke-linecap="round"/>'
+                f'<circle cx="{x2 + (x1 - x2) * .22}" cy="{80 - 10 * .22}" r="2.3" fill="{tint(PLUM, .55)}"/><circle cx="{x2 + (x1 - x2) * .05}" cy="{80 - 10 * .05 - 2.5}" r="1.4" fill="{tint(PLUM, .55)}"/><circle cx="{x2 + (x1 - x2) * .05}" cy="{80 - 10 * .05 + 2.5}" r="1.4" fill="{tint(PLUM, .55)}"/>')
+    out += f'<circle cx="57" cy="60" r="5.5" fill="{RED}" stroke="{INK}" stroke-width="1.5"/>'
+    return frame(PAPER, out)
+
+
 def dottieface(x, y, s):
     """Dottie: an all-black cat face with yellow-green eyes."""
     return (catface(x, y, s, "#221E26").split("<circle")[0]
@@ -662,6 +686,52 @@ def pawstcards():
     out += '</g>'
     out += pineconeface(36, 30, 15)
     out += f'<path d="M22 41Q26 47 30 41M42 41Q46 47 50 41" fill="{INK}" stroke="{INK}" stroke-width="2"/>'
+    return frame(PAPER, out)
+
+
+def clawmarks():
+    # a sheet opened out with its creases, and the four claw marks one claw made through it folded in four, mirrored across them
+    out = f'<rect x="18" y="18" width="64" height="64" rx="3" fill="{TEAL}" stroke="{INK}" stroke-width="2.5"/>'
+    out += f'<path d="M50 18V82M18 50H82" stroke="{INK}" stroke-width="1.8" stroke-dasharray="4 3"/>'
+    for cx, cy, fx, fy in ((30, 30, 1, 1), (70, 30, -1, 1), (30, 70, 1, -1), (70, 70, -1, -1)):
+        out += f'<rect x="{cx - 9}" y="{cy - 9}" width="18" height="18" rx="2" fill="{PAPER}"/>'
+        for d in (-5, 0, 5):
+            out += f'<path d="M{cx + d * fx - 2.5 * fx} {cy + 6 * fy}L{cx + d * fx + 2.5 * fx} {cy - 6 * fy}" stroke="{RED}" stroke-width="2.4" stroke-linecap="round"/>'
+    return frame(PAPER, out)
+
+
+def kaleidocat():
+    # a 3 x 3 patch of light from gold, teal and plum glass, the colours mixing where the panes overlap, with a sunbeam
+    light = ["#F7EBCB", YELLOW, TEAL, GREEN, PLUM, ORANGE, PERI, "#4E577D"]
+    grid = [[1, 3, 2], [5, 7, 6], [4, 6, 0]]
+    out = ""
+    for r, row in enumerate(grid):
+        for c, v in enumerate(row):
+            out += f'<rect x="{20 + c * 20}" y="{20 + r * 20}" width="20" height="20" fill="{light[v]}" stroke="{INK}" stroke-width="1.2"/>'
+    out += f'<rect x="20" y="20" width="60" height="60" rx="2" fill="none" stroke="{INK}" stroke-width="2.5"/>'
+    return frame(PAPER, out)
+
+
+def wildcatmap():
+    # the Iberian lynx's two countries: Spain put back in gold, Portugal's gap still dashed, with its piece on the way,
+    # France and Morocco in land green over a pale sea (outlines from Catlas's map)
+    import json, math
+    world = {r[0]: r[5] for r in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "atlas", "world.json")))}
+    x0, y0, s, k = -12.5, 48, 5.6, math.cos(math.radians(40))
+    def d(code, dx=0, dy=0):
+        out = ""
+        for poly in world[code]:
+            ring = poly[0]
+            if max(x for x, _ in ring) < -14 or min(x for x, _ in ring) > 14 or min(y for _, y in ring) > 48 or max(y for _, y in ring) < 28: continue
+            out += "M" + "L".join(f"{10 + (x - x0) * k * s + dx:.1f} {14 + (y0 - y) * s + dy:.1f}" for x, y in ring) + "Z"
+        return out
+    out = f'<clipPath id="wcm"><rect x="5.5" y="5.5" width="89" height="89" rx="18.5"/></clipPath><g clip-path="url(#wcm)"><rect x="4" y="4" width="92" height="92" fill="#C9DEE1"/>'
+    for c in ("FRA", "MAR", "AND", "DZA", "ITA", "CHE"):
+        out += f'<path d="{d(c)}" fill="{tint("#6AA673", .3)}" stroke="{INK}" stroke-width=".8" stroke-opacity=".5"/>'
+    out += f'<path d="{d("ESP")}" fill="{YELLOW}" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>'
+    out += f'<path d="{d("PRT")}" fill="#fff" stroke="{INK}" stroke-width="1.5" stroke-dasharray="3 2"/></g>'
+    out += f'<rect x="4" y="4" width="92" height="92" rx="20" fill="none" stroke="{INK}" stroke-width="3"/>'
+    out += f'<path d="{d("PRT", 52, 14)}" fill="{YELLOW}" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round" transform="rotate(-14 77 76)"/>'
     return frame(PAPER, out)
 
 
@@ -1382,7 +1452,7 @@ def yarngolf():
 ICONS = {"catdoku": catdoku, "pounceup": pounceup, "yarn": yarn, "patches": patches, "sunbeams": sunbeams, "toybox": toybox, "pounce": pounce,
          "twirl": twirl, "toebeans": toebeans, "knockitoff": knockitoff, "hideseek": hideseek, "pawlette": pawlette,
          "tangle": tangle, "catwalk": catwalk, "tango": tango, "bubbles": bubbles,
-         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "morningstretch": morningstretch, "luckynine": luckynine, "cushionstack": cushionstack, "pawstcards": pawstcards, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "warmspot": warmspot, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten, "yarngolf": yarngolf}
+         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "morningstretch": morningstretch, "luckynine": luckynine, "cushionstack": cushionstack, "pawstcards": pawstcards, "clawmarks": clawmarks, "kaleidocat": kaleidocat, "wildcatmap": wildcatmap, "scenttrail": scenttrail, "pawball": pawball, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "warmspot": warmspot, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten, "yarngolf": yarngolf}
 
 if __name__ == "__main__":
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "icons")

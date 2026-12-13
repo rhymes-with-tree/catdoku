@@ -65,6 +65,11 @@ Beta label and `noindex` line come out.
   making a word, which the rules now allow), and re-run the ladder calibration. On a phone: is the soft purr too loud
   or too quiet (`purring.base`), and should Moonpie tremble a little while it's on (offered)?
 - [ ] **Lucky 9** (in beta since 2026-12-12; README "Lucky 9"; Willow picked at random as its star; built from the owner's screenshot of a number pair-clearing puzzle, then reworked with the owner the same day: a 9 clears on its own, emptied rows and columns close up, Spotlight and Colours switches): play it. Are the eight levels (rows and Adds; level 8 has no Adds) too easy or hard (the plain player left 81% of Adds unused at level 1, and finishes only half of undealt level-8 piles), is Add (copying what's left) fun, should a score or coins come back, and are 29 to 37 pixel tiles big enough to tap?
+- [ ] **Paw-ball** (in beta since 2026-12-13; README "Paw-ball"; Rayla its star, the owner's call, with Ezer the other choice once his pictures are in): play it. Do the paws feel right (speed, how far up they go, tapping the halves of the table on a phone), is the table too plain or too busy, and are the targets right (1,000 to 6,000 points, set by a plain player that never aims)? Ideas: ramps, multiball, a nudge, a second table. Then it joins `GAMES`.
+- [ ] **Scent Trail** (in beta since 2026-12-13; README "Scent Trail"; Higgins picked at random as his star): play it. Are the trails fair (some words join through senses people may not know, like FAST and OBSCENE, or REGULAR and SOLDIER: should rarer senses be left out, or is tapping a word for its meaning enough), is the level shape right (par 2 to 6, 8 to 18 words to choose from), and should over par count as a slip? Ideas: pairs of same-meaning words as a second mode. Then it joins `GAMES`.
+- [ ] **Wild-cat Map** (in beta since 2026-12-13; README "Wild-cat Map"; Willow picked at random as her star): play it. Is dragging a small country onto its gap easy enough on a phone (it counts within about 14 pixels), are three misses the right line for a slip, and are the ranges right? They're the IUCN's maps as best known, checked against GBIF; an IUCN Red List API key (a network secret for `api.iucnredlist.org`) would let a session check them country by country. Ideas: Odd One Out rounds, a world level with several cats. Then it joins `GAMES`.
+- [ ] **Kaleidocat** (in beta since 2026-12-13; README "Kaleidocat"; Marmalade picked at random as its star): play it. Are the colours easy to tell apart (especially green from teal, and the deep blue), is turning only clockwise right (or should there be a way back), and is the level shape right (2 to 6 panes)? Ideas: panes that flip as well as turn. Then it joins `GAMES`.
+- [ ] **Claw Marks** (in beta since 2026-12-13; README "Claw Marks"; Ferguson picked at random as its star): play it. Do the fold pictures read well on a phone (dashed line, arrow, darker paper where it's thicker), is checking once every hole is marked right (or should there be an Unfold button), and is the level shape right? Ideas: diagonal folds, or the other way round (fold it so the claws make these holes). Then it joins `GAMES`.
 - [ ] **Cushion Stack** (in beta since 2026-12-13; README "Cushion Stack"; Pinecone its star, the owner's call): play it. Is the level shape right (4 to 8 cushions, then 4 to 7 with patterned sides from level 6), is par too strict for the gold paw on the bigger stacks, and does the flip read well on a phone? Then it joins `GAMES`.
 - [ ] **Morning Stretch** (in beta since 2026-12-11; README "Morning Stretch"; Gus picked at random as its star): play a few levels online (clues come from Wiktionary). Do the clues read well, is the level shape right (3 to 6 words, the new letter marked on levels 1 to 4, rarer words from 5 to 8), and is the tray big enough to tap? Ideas: a free second clue as a hint, a Daily mode. Then it joins `GAMES`.
 - [ ] **Pawstcards** (in beta since 2026-11-11, 60 countries): see whether the easier start of 2026-12-01 (Pick, three
@@ -254,12 +259,8 @@ a request, and it can bend round which new cats are drawn.
 1. [ ] **Cat Flap** (Fliptogram, Cat Spells): every letter is paired with another; flip the tiles, each a little cat
    flap swinging to its partner letter, until every row spells a word, in few flips. The puzzle maker has to pair the
    letters so every row can spell a word.
-2. [ ] **Paw-ball** (pinball, On the Prowl): a playroom table with paws for flippers, springs for bumpers, box ramps
-   and toy mice. Flippers are moving pieces Wind Up's physics doesn't have yet: the hardest to build.
-3. [ ] **Special Delivery** (Curious Cat): the cat carries each gift to the right person's shoes by the shortest
+2. [ ] **Special Delivery** (Curious Cat): the cat carries each gift to the right person's shoes by the shortest
    route, avoiding the dog. The rules for gifts, routes and dog still need working out.
-4. [ ] **Scent Trail** (synonym trail, Cat Spells): follow the nose from word to same-meaning word to the treat (Up a
-   Tree by meaning). Needs a thesaurus built first (Wiktionary's synonyms or WordNet).
 
 Shortlisted, not yet in the order:
 - [ ] **Crow's Drawers** (a working name; hot and cold, Cat Logic): Crow, the shop cat at a witch's supply shop (The
@@ -268,17 +269,11 @@ Shortlisted, not yet in the order:
   pictures ("Waiting on pictures").
 - [ ] **Number Crossword** (Cat Math): number tiles into the gaps of a grid of sums until every line is true. Theme
   not picked: perhaps number magnets on Fridge Magnets' fridge.
-- [ ] **Kaleidocat** (Colorscope, Curious Cat): turn coloured-glass panes in a sunny window until the light on the
-  floor matches the patch where the cat wants to nap.
-- [ ] **Claw Marks** (fold and punch, Curious Cat): the cat claws through folded paper; where are the holes once
-  it's opened?
 - [ ] **Pile of Cat Toys** (a working name; pick-up sticks, Curious Cat): wands, pipe cleaners and straws tipped out
   of the toy basket; take off one with nothing on it, until the heap's gone.
 - [ ] **Moonpurrs** (rhythm game, On the Prowl): Moonpie hops cloud to cloud in dreamland in time with her purr,
   gathering purrs, until it sputters into snores.
 - [ ] **Find the Twins** (Dobble, Spot It; Kitten Play): bowls of toys; find the two that match.
-- [ ] **Wild-cat map** (a working name; map jigsaw or odd one out, On the Prowl): put back the countries where the
-  snow leopard (or puma, or tiger) lives.
 
 ### Other ideas, by shelf
 

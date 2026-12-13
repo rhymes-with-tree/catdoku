@@ -67,7 +67,7 @@ https://theravenswing.com/; the shop wants the publicity, so name it and link to
 site's colours, not the shop's), is to star
 in Crow's Drawers, dowsing for things hidden in the shop's apothecary drawers (the owner, 2026-11-13; see `IDEAS.md`).
 **Ezer** is to be Knock It Off's second cat, the one to switch to (the owner, 2026-11-21: he likes to play on beds
-especially), and the star of Warm Spot (the owner, 2026-12-06; the spelling may be Eezer, to check); no pictures of him yet.
+especially), and the star of Warm Spot (the owner, 2026-12-06; the spelling may be Eezer, to check); no pictures of him yet. The owner named him or Rayla for Paw-ball (2026-12-13); Rayla has it for now, as Ezer has no pictures.
 Crow looks like Ferguson (a black cat with yellow eyes) but much sleeker, not fluffy; the owner will have pictures soon.
 
 Purrfect Square puts one of 24 general cats, picked at random each visit, beside its title: those sitting up and facing out
@@ -117,6 +117,8 @@ Warm Spot's star is Ezer once his pictures are in; until then it's Smudge (the o
   Catdoku: `higgins-1` sits beside the title, `higgins-face` (cut from it) is every cat on the board, in the counter, the walkthrough and the cat facts, and `higgins-2` stretches out on the gold-paw card.
   The other tabbies on the Higgins sheet (`c20-…`) are general cats. Higgins hosts Treat Time too: `higgins-1` sits beside its title,
   the hungry cats at the ends of the rows and columns are the sitting tabbies from the sheet, and `c20-3` sleeps it off on the gold-paw card.
+  He stars in Scent Trail (in beta, 2026-12-13, picked at random): `higgins-1` beside the title, `higgins-3` (stalking a feather) beside
+  the word he's on, back to `higgins-1` once he's found the treat, and `higgins-2` (lounging) on the gold-paw card.
 - **Fred** (`fred-…`, white with tabby patches, blue collar with a star tag) is the mascot
   of Knock It Off: `fred-1` sits beside the title, `fred-14` bats a toy mouse on the gold-paw
   card, and the cat on the table is Fred drawn from above (slender and white, with a tabby cap split by a white
@@ -131,7 +133,8 @@ Warm Spot's star is Ezer once his pictures are in; until then it's Smudge (the o
   along a shelf; `rayla-crouch` crouched on a shelf after landing; `rayla-leap` going up (and on the gold-paw card);
   `rayla-dive` dropping straight down; `rayla-bound` coming down sideways and running up with the zoomies;
   `rayla-startled` after a fright; `rayla-basket` curled up in the basket at the top; and `rayla-crouch2`, standing
-  safe on all four paws, on the card after a miss. They're cut from the owner's full-size sheet (2026-11-11, 2000 ×
+  safe on all four paws, on the card after a miss. She stars in Paw-ball too (in beta, 2026-12-13, the owner's call): `rayla-sit` beside the title, `rayla-low`
+  crouched under the table's paws (her paws are the flippers, drawn silver with pink beans), and `rayla-leap` on the gold-paw card. They're cut from the owner's full-size sheet (2026-11-11, 2000 ×
   1196 with a see-through background, so no white edge in Dark Mode; the second copy, with `rayla-bound` clear of
   `rayla-startled`), which has Moonpie and Ferguson too. Pounce Up draws every pose at one scale (`SC`, units per
   pixel of the sheet). `rayla-low` is turned 13.5° from the sheet so she lies level, her paws and hips on the floor
@@ -177,7 +180,8 @@ Warm Spot's star is Ezer once his pictures are in; until then it's Smudge (the o
   as Rayla's: `ferguson-sit`, `-crouch`, `-startled`, `-leap`, `-basket`, `-dive`, `-low`, `-bound` and `-crouch2`. Not
   for Pounce Up. Ferguson is the star of Boing! (the owner's call, 2026-11-13; in beta since 2026-11-20): `ferguson-sit`
   is beside the title, `ferguson-basket` is the basket on a cupboard that the ball has to land in, and `ferguson-leap` is on
-  the gold-paw card. Boing!'s springs are cut from the owner's spring sheet (`boing/springs/`, see the README's Toy
+  the gold-paw card. Ferguson also stars in Claw Marks (2026-12-13, picked at random): `ferguson-sit` beside the title
+  and `ferguson-bound` on the gold-paw card. Boing!'s springs are cut from the owner's spring sheet (`boing/springs/`, see the README's Toy
   library) and its balls are from `toys/`.
 
 Purrmutation has no star cat: its cats are shuffled too. Each puzzle draws one of 21 big, whole pictures as large as fits on a patchwork quilt and cuts the picture into pieces: the general cats `c14-34`, `c14-35`, `c14-36`, `c15-5`, `c15-6` (curled up), `c15-38` and `c14-63` (sitting), and the named cats `bowtie-6`, `bugsy-4`, `bugsy-6`, `bugsy-bowtie-boxes`, `crunch-4` to `crunch-7`, `dottie-5`, `dottie-22`, `laya-2`, `laya-3`, `laya-4` and `laya-7` (the list `PICS` in `catshuffle/index.html`). The win card names a named cat ("Crunch is back in the picture"), and the gold-paw card shows the finished picture.
@@ -272,6 +276,8 @@ each `skein-N` is the strands in ink and `skein-N-shape` its outline, which the 
   As a kitten: `marmalade-kitten-1` sitting (front); `-2` playing with a purple ball of yarn; `-3` curled up asleep;
   `-4` walking (front); `-5` reaching for a butterfly; `-6` in a cardboard box; `-7` curled up (from above); `-8`
   napping (side). Kitten Caboodle uses `marmalade-kitten-1`, `-2`, `-4`, `-5` and `-6` as kittens.
+  He stars in Kaleidocat (in beta, 2026-12-13, picked at random) too: `marmalade-1` beside the title, `marmalade-4`
+  waiting beside the nap spot, `marmalade-5` asleep in the sun once the light matches, and `marmalade-6` on the gold-paw card.
 - **Lady Nimbus** (a fluffy white longhair with blue eyes and pink ears; she's a she; named by the owner on
   2026-11-22) has no sheet of her own: her pictures are among the general cats, and keep their names there.
   `c18-29` sitting (front); `c18-17` sitting up; `c19-46` sitting, looking up; `c18-16` curled up; `c19-22` stretched
@@ -279,7 +285,7 @@ each `skein-N` is the strands in ink and `skein-N-shape` its outline, which the 
 - **Willow** (`willow-…`, a Siamese: slim and elegant, a short sleek cream coat with dark brown points, striking blue
   eyes, large ears and a long, slender tail) is a she, and friends with Gus, Peanut and Marmalade. She stars in Window Ledges: `willow-1` (sitting, front) is beside the title, `willow-4` (lying down) lies along the roof ridge, and `willow-6` (stretching) is on the gold-paw card. She stars in Mew Hue too: `willow-2` (standing, side) strolls past the title, her face (`willow-7`) rises over each line that clears, and `willow-5` (asleep, curled up) is on the gold-paw card. She's one of Kit-Ten's four kittens (in beta; see the kittens). From her sheet, grown up: `willow-1` sitting
   (front); `willow-2` standing (side); `willow-3` from behind; `willow-4` lying down, looking at you; `willow-5` asleep,
-  curled up; `willow-6` stretching; `willow-7` her face. She stars in Lucky 9 (2026-12-12, picked at random): `willow-1` sits beside the title and the picture goes through `willow-2` (out for a stroll) and `willow-6` (stretching) as the pile shrinks, and `willow-5` (curled up asleep) is on the win card. As a kitten: `willow-kitten-1` sitting (front); `-2` playing
+  curled up; `willow-6` stretching; `willow-7` her face. She stars in Wild-cat Map (in beta, 2026-12-13, picked at random): `willow-1` beside the title and `willow-6` (stretching) on the gold-paw card, beside her wild cousin's photo. She stars in Lucky 9 (2026-12-12, picked at random): `willow-1` sits beside the title and the picture goes through `willow-2` (out for a stroll) and `willow-6` (stretching) as the pile shrinks, and `willow-5` (curled up asleep) is on the win card. As a kitten: `willow-kitten-1` sitting (front); `-2` playing
   with a blue feather; `-3` curled up asleep; `-4` walking (front); `-5` looking up at a butterfly; `-6` in a round
   bed; `-7` belly up in the bed, playing; `-8` looking away (side). Kitten Caboodle uses `willow-kitten-1`, `-2`, `-4`, `-5`, `-6` and `-8` as
   kittens.

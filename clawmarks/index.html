@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claw Marks</title>
+<script src="../move.js?v=2026-12-13.11"></script>
+<meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
+<!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
+<meta name="robots" content="noindex">
+<script>
+// A home-screen app can keep showing an old saved copy of this page. Check for a newer
+// version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
+(function () {
+  var BUILD = "2026-12-13.11"; window.SITE_BUILD = BUILD;
+  fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
+    v = v.trim(); var tried = null;
+    try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
+    if (v && v !== BUILD && tried !== v) { try { sessionStorage.setItem("catdoku.reloadedFor", v); } catch (e) {} location.reload(); }
+  }).catch(function () {});
+})();
+</script>
+
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ECEEE7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1F1C24" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../games.css?v=2026-12-13.11">
+<style>
+.title{display:flex;align-items:flex-end;gap:6px}
+.star{display:block;height:46px;width:auto;margin-bottom:-4px}
+/* the folds along the top, then the sheet opened out to mark: one SVG */
+.sheetbox{position:relative;width:var(--board);height:auto;margin:0 auto;box-sizing:border-box;
+  background:var(--panel);border:3px solid var(--ink);border-radius:12px;overflow:hidden}
+.sheetbox svg{display:block;width:100%;height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+@media (min-width:600px) and (min-height:600px){.sheetbox{width:min(var(--board),calc((100svh - 160px) / var(--aspect)))}}
+.sq{cursor:pointer}
+.card img.leappic{display:block;width:60%;max-width:240px;height:auto;margin:0 auto 6px}
+</style>
+</head>
+<body>
+<main>
+  <header><div class="title"><h1>Claw Marks</h1><span class="beta" title="Still being made: things may change">Beta</span><img class="star" id="star" src="../cats/ferguson-sit.webp" alt="Ferguson, sitting"></div><div class="stripe"></div><p class="tagline">Ferguson claws through folded paper: where are the holes?</p></header>
+  <nav class="games" id="games" aria-label="Games"></nav>
+
+  <div class="status"><span id="count"></span><button class="timer" id="timer" hidden></button><span class="msg" id="msg" aria-live="polite"></span></div>
+
+  <div class="wrap stage sheetbox" id="board"><svg id="sheet" viewBox="0 0 320 400" role="img" aria-label="The folded paper and the sheet to mark"></svg></div>
+  <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+
+  <div class="actions">
+    <button id="hintBtn">Hint</button>
+    <button id="undoBtn">Undo</button>
+    <button id="restartBtn">Restart</button>
+    <button id="linkBtn">Share</button>
+    <button id="bestBtn">Best times</button>
+    <button id="helpBtn">How to play</button>
+  </div>
+  <div class="bar">
+    <label>Level <select id="levelSel" aria-label="Level"></select></label>
+    <button id="newBtn" class="primary">New sheet</button>
+  </div>
+
+</main>
+
+<script src="../games.js?v=2026-12-13.11"></script>
+<script>
+/* ---------- the rules ---------- */
+// A square sheet of paper is folded a few times, each fold along a line between squares, the shorter side laid over
+// the longer. Then Ferguson claws through the folded paper, through every layer at once. Mark the squares that will
+// have holes in them once it's opened out. Each mark on the folded paper makes a hole in every layer under it.
+const LEVELS = [null, {n: 4, folds: 1, marks: 1}, {n: 4, folds: 2, marks: 1}, {n: 4, folds: 2, marks: 2},
+  {n: 8, folds: 2, marks: 1}, {n: 8, folds: 2, marks: 2}, {n: 8, folds: 3, marks: 1},
+  {n: 8, folds: 2, marks: 2, off: true, least: 3}, {n: 8, folds: 3, marks: 2, off: true, least: 5}, {n: 8, folds: 4, marks: 2, off: true, least: 6}];
+const MAX_HOLES = 16;   // more than that is a chore to tap in
+// origami paper: one palette colour a sheet (gold is left out, as the hint's own colour)
+const PAPERS = ["#E16A4A", "#73A7AE", "#6AA673", "#B3B94B", "#8D78AD", "#7885BA", "#B94588"];
+const MAX_LEVEL = 9;
+/* LOGIC */
+// The folded paper ("packet"): w × h squares at (ox, oy) on the open sheet, each holding the squares of the open sheet
+// folded onto it (cells[y][x], a list of [x, y, up] from the bottom layer to the top; up is 1 while the square's
+// coloured side faces up, as on origami paper, and 0 once it's been turned over to its white back).
+function openPacket(n) { return {w: n, h: n, ox: 0, oy: 0, cells: [...Array(n)].map((_, y) => [...Array(n)].map((_, x) => [[x, y, 1]]))}; }
+// fold along the line p squares in from the left (v) or top (h); the shorter side goes over the longer (the left
+// side when they're equal and over is "a", the right when it's "b")
+function fold(pk, v, p, over) {
+  const len = v ? pk.w : pk.h, left = p < len - p || (p === len - p && over === "a");
+  const nw = v ? (left ? pk.w - p : p) : pk.w, nh = v ? pk.h : (left ? pk.h - p : p);
+  const cells = [...Array(nh)].map(() => [...Array(nw)].map(() => []));
+  for (let y = 0; y < pk.h; y++) for (let x = 0; x < pk.w; x++) {
+    let c = v ? x : y;
+    const moved = left ? c < p : c >= p;
+    if (moved) c = 2 * p - 1 - c;            // turned over onto the other side of the line
+    if (left) c -= p;
+    const tx = v ? c : x, ty = v ? y : c;
+    // a layer folded over lands on top, in the opposite order
+    if (moved) cells[ty][tx].push(...pk.cells[y][x].slice().reverse().map(([a, b, u]) => [a, b, 1 - u])); else cells[ty][tx].unshift(...pk.cells[y][x]);
+  }
+  return {w: nw, h: nh, ox: pk.ox + (v && left ? p : 0), oy: pk.oy + (!v && left ? p : 0), cells};
+}
+// a puzzle for a level from a seed: the folds, the marks on the folded paper and the holes they make
+function makeSheet(level, seed) {
+  let s0 = seed >>> 0 || 1;
+  const rnd = () => { s0 ^= s0 << 13; s0 >>>= 0; s0 ^= s0 >>> 17; s0 ^= s0 << 5; s0 >>>= 0; return s0 / 4294967296; };
+  const L = LEVELS[level];
+  for (let t = 0; t < 500; t++) {
+    let pk = openPacket(L.n); const folds = [], steps = [pk]; let offs = 0;
+    for (let f = 0; f < L.folds; f++) {
+      const opts = [];
+      for (const v of [true, false]) {
+        const len = v ? pk.w : pk.h; if (len < 2) continue;
+        if (L.off) { for (let p = 1; p < len; p++) if (len < 4 || (p >= 2 && len - p >= 2)) opts.push([v, p]); }   // no folding over a single strip
+        else if (len % 2 === 0) opts.push([v, len / 2]);
+      }
+      if (!opts.length) break;
+      const [v, p] = opts[Math.floor(rnd() * opts.length)], over = rnd() < .5 ? "a" : "b";
+      const len = v ? pk.w : pk.h; if (p * 2 !== len) offs++;
+      folds.push({v, p, over}); pk = fold(pk, v, p, over); steps.push(pk);
+    }
+    if (folds.length < L.folds || (L.off && offs < Math.min(2, L.folds - 1))) continue;
+    const spots = []; for (let y = 0; y < pk.h; y++) for (let x = 0; x < pk.w; x++) spots.push([x, y]);
+    for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+    const marks = spots.slice(0, L.marks);
+    if (marks.length < L.marks) continue;
+    const layers = marks.map(([x, y]) => pk.cells[y][x].length);
+    if (Math.max(...layers) < 2) continue;
+    if (L.off && Math.min(...layers) === Math.max(...layers)) continue;   // off the middle, the layers should differ
+    const total = layers.reduce((x, y) => x + y);
+    if (total > MAX_HOLES || total < (L.least || 0)) continue;
+    const holes = new Array(L.n * L.n).fill(false);
+    for (const [x, y] of marks) for (const [hx, hy] of pk.cells[y][x]) holes[hy * L.n + hx] = true;
+    return {n: L.n, folds, marks, holes, steps, colour: PAPERS[Math.floor(rnd() * PAPERS.length)]};
+  }
+  return null;
+}
+/* END LOGIC */
+
+/* ---------- game state ---------- */
+// game: {level, seed, marked (one per square of the open sheet), won, hinted, restarted, missed, slipped…}; the sheet
+// itself (folds, marks, holes) is made again from the level and seed
+const STORE = "catdoku.clawmarks.v1";
+const $ = G.$;
+let state = G.load(STORE);
+let settings = Object.assign({level: 1}, state.settings);
+let game = state.game || null, sheet = null, running = false;
+G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.missed);
+const save = () => G.save(STORE, {settings, game});
+const playing = () => game && !game.won && !running && !$("overlay").classList.contains("show");
+const levelName = n => `Level ${n} · ${LEVELS[n].folds} fold${LEVELS[n].folds > 1 ? "s" : ""}${LEVELS[n].off ? ", off the middle" : ""}`;
+const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
+const holeCount = () => sheet.holes.filter(Boolean).length;
+const markCount = () => game.marked.filter(Boolean).length;
+const wrong = () => game.marked.map((m, i) => m && !sheet.holes[i] ? i : -1).filter(i => i >= 0);
+const missing = () => sheet.holes.map((h, i) => h && !game.marked[i] ? i : -1).filter(i => i >= 0);
+
+/* ---------- drawing ---------- */
+const W = 320, GAP = 6, PAD = 10;
+const back = () => `color-mix(in srgb, ${sheet.colour} 22%, #fff)`;   // the back of the paper: nearly white
+const hints = G.hinter({game: () => game, key: () => game ? game.marked.map(Number).join("") : "", draw: () => draw()});   // marks {at, bad, packet}
+let cursor = -1;
+function layout() {
+  // the pictures of the folds in rows of up to three, then the open sheet (smaller when there are two rows)
+  // (on a phone held sideways, in columns of up to three to the left of the sheet, so the sheet gets the height)
+  const k = sheet.steps.length, lines = Math.ceil(k / 3), per = Math.ceil(k / lines), tw = 88;   // (in reading order, as even as they go)
+  if (G.sideways()) {
+    const gs = 3 * (tw + 18) - 18, gridX = PAD + lines * (tw + GAP) + 8, vw = gridX + gs + PAD;
+    const at = i => [PAD + (i % lines) * (tw + GAP), PAD + Math.floor(i / lines) * (tw + 18)];
+    return {k, tw, at, gs, gridX, gridY: PAD, H: gs + 2 * PAD + 4, vw};
+  }
+  const gs = lines > 1 ? 250 : W - 2 * PAD, gridY = PAD + lines * (tw + 18);
+  const at = i => { const r = Math.floor(i / per), inRow = Math.min(per, k - r * per), c = i - r * per;
+    return [(W - (inRow * tw + (inRow - 1) * GAP)) / 2 + c * (tw + GAP), PAD + r * (tw + 18)]; };
+  return {k, tw, at, gs, gridX: (W - gs) / 2, gridY, H: gridY + gs + PAD, vw: W};
+}
+// a claw mark: three slanting scratches filling a square of side s at (x, y)
+const claw = (x, y, s, col = "#2A2530", w = Math.max(1.2, s / 11)) =>
+  [.28, .5, .72].map(f => `<path d="M${x + s * (f - .1)} ${y + s * .8}L${x + s * (f + .12)} ${y + s * .2}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`).join("");
+// one picture of the paper part-way through: the sheet's outline, the folded paper (darker where it's thicker), the
+// next fold's line and an arrow from the side that goes over, or (the last) the claw marks
+function thumb(i, x0, y0, tw) {
+  const n = sheet.n, c = tw / n, pk = sheet.steps[i], f = sheet.folds[i];
+  let out = `<g class="thumb" data-t="${i}"><rect x="${x0}" y="${y0}" width="${tw}" height="${tw}" fill="none" stroke="#2A2530" stroke-opacity=".3" stroke-dasharray="2 2"/>`;
+  for (let y = 0; y < pk.h; y++) for (let x = 0; x < pk.w; x++) {
+    const layers = pk.cells[y][x], L = layers.length, X = x0 + (pk.ox + x) * c, Y = y0 + (pk.oy + y) * c;
+    // the top layer's side (coloured, or the paler back), darker the thicker the paper
+    out += `<rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="${layers[L - 1][2] ? sheet.colour : back()}"/>`;
+    if (L > 1) out += `<rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="#2A2530" opacity="${Math.min(.45, .1 * (L - 1))}"/>`;
+  }
+  const px = x0 + pk.ox * c, py = y0 + pk.oy * c;
+  for (let y = 1; y < pk.h; y++) out += `<path d="M${px} ${py + y * c}h${pk.w * c}" stroke="#2A2530" stroke-opacity=".15"/>`;
+  for (let x = 1; x < pk.w; x++) out += `<path d="M${px + x * c} ${py}v${pk.h * c}" stroke="#2A2530" stroke-opacity=".15"/>`;
+  out += `<rect x="${px}" y="${py}" width="${pk.w * c}" height="${pk.h * c}" fill="none" stroke="#2A2530" stroke-width="1.6"/>`;
+  if (f) {
+    const len = f.v ? pk.w : pk.h, left = f.p < len - f.p || (f.p === len - f.p && f.over === "a");
+    const span = left ? f.p : len - f.p, at = f.p * c;
+    // the fold line, ink dashes on a white line, and the arrow white with an ink edge, to show on every colour of paper
+    const line = f.v ? `M${px + at} ${py - 3}v${pk.h * c + 6}` : `M${px - 3} ${py + at}h${pk.w * c + 6}`;
+    out += `<path d="${line}" stroke="#fff" stroke-width="2.6"/><path d="${line}" stroke="#2A2530" stroke-width="1.6" stroke-dasharray="3 2"/>`;
+    // the arrow: from the middle of the side that moves, over the line, to where it lands
+    const d = span * c / 2 + .1, mid = f.v ? py + pk.h * c / 2 : px + pk.w * c / 2, sgn = left ? 1 : -1, bend = Math.min(tw / 4, d + 4);
+    const a = at - sgn * d, b = at + sgn * d;
+    const P = (u, w) => f.v ? `${px + u} ${w}` : `${w} ${py + u}`;
+    out += `<path d="M${P(a, mid)}Q${P(at, mid - bend)} ${P(b, mid - 2)}" fill="none" stroke="#2A2530" stroke-width="4.6" stroke-linecap="round"/>`;
+    out += `<path d="M${P(a, mid)}Q${P(at, mid - bend)} ${P(b, mid - 2)}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`;
+    // a solid arrowhead pointing the way the curve ends (from its control point to its end)
+    let du = b - at, dw = bend - 2; const l = Math.hypot(du, dw); du /= l; dw /= l;
+    const hs = 6, tipU = b + du * 2, tipW = mid - 2 + dw * 2;
+    const pts = [[tipU, tipW], [tipU - du * hs - dw * hs * .6, tipW - dw * hs + du * hs * .6], [tipU - du * hs + dw * hs * .6, tipW - dw * hs - du * hs * .6]];
+    out += `<path d="M${pts.map(([u, w]) => P(u, w)).join("L")}Z" fill="#fff" stroke="#2A2530" stroke-width="1.2" stroke-linejoin="round"/>`;
+  } else for (const [x, y] of sheet.marks) out += claw(x0 + (pk.ox + x) * c, y0 + (pk.oy + y) * c, c);
+  return out + `<text x="${x0 + tw / 2}" y="${y0 + tw + 12}" font-size="10" text-anchor="middle" fill="#2A2530" font-family="'Baloo 2',sans-serif" font-weight="700">${f ? `Fold ${i + 1}` : "Claws"}</text></g>`;
+}
+function draw() {
+  if (!game || !sheet) return;
+  queueMicrotask(say);
+  const g = layout(), n = sheet.n, c = g.gs / n, m = hints.current();
+  $("board").style.setProperty("--aspect", (g.H / g.vw).toFixed(4)); $("board").style.aspectRatio = `${g.vw} / ${g.H}`;
+  $("sheet").setAttribute("viewBox", `0 0 ${g.vw} ${g.H}`);
+  let out = "";
+  for (let i = 0; i < g.k; i++) out += thumb(i, ...g.at(i), g.tw);
+  // the sheet opened out, with its creases
+  out += `<g id="open"><rect x="${g.gridX}" y="${g.gridY}" width="${g.gs}" height="${g.gs}" fill="${sheet.colour}" stroke="#2A2530" stroke-width="2"/>`;
+  for (let i = 0; i < n * n; i++) {
+    const X = g.gridX + (i % n) * c, Y = g.gridY + Math.floor(i / n) * c;
+    const hole = game.won && sheet.holes[i];
+    out += `<g class="sq" data-i="${i}"><rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="${hole ? "#F7F8F3" : sheet.colour}" stroke="#2A2530" stroke-opacity=".22"/>` +
+      (game.marked[i] || hole ? claw(X + c * .1, Y + c * .1, c * .8, hole ? sheet.colour : "#2A2530") : "") + "</g>";
+  }
+  out += "</g>";
+  if (m) {
+    if (m.at >= 0) out += `<rect class="hintsq${m.bad ? " bad" : ""}" x="${g.gridX + (m.at % n) * c + 2}" y="${g.gridY + Math.floor(m.at / n) * c + 2}" width="${c - 4}" height="${c - 4}" rx="4"/>`;
+    if (m.packet) {
+      const k = g.k - 1, tc = g.tw / n, pk = sheet.steps[k], [x, y] = m.packet;
+      const [tx, ty] = g.at(k);
+      out += `<rect class="hintsq" x="${tx + (pk.ox + x) * tc - 1}" y="${ty + (pk.oy + y) * tc - 1}" width="${tc + 2}" height="${tc + 2}" rx="2"/>`;
+    }
+  }
+  if (cursor >= 0) out += `<rect class="kbring" x="${g.gridX + (cursor % n) * c + 1}" y="${g.gridY + Math.floor(cursor / n) * c + 1}" width="${c - 2}" height="${c - 2}" rx="4"/>`;
+  $("sheet").innerHTML = out;
+  update();
+}
+function update() {
+  $("count").textContent = game.won ? `All ${holeCount()} holes found` : `${markCount()} of ${holeCount()} holes marked`;
+  undo.sync(); $("hintBtn").disabled = game.won;
+}
+function say() {
+  if (!game || !sheet) return;
+  const n = sheet.n;
+  const folds = sheet.folds.map((f, i) => `fold ${i + 1} ${f.v ? "across, at column" : "up or down, at row"} ${f.p}`);
+  const marked = game.marked.map((m, i) => m ? G.at(i, n) : null).filter(Boolean);
+  G.describe($("sheet"), `A ${n} by ${n} sheet of paper: ${G.listed(folds)}, then ${sheet.marks.length} claw mark${sheet.marks.length > 1 ? "s" : ""} through the folded paper. ` +
+    `${marked.length ? `Marked: ${G.listed(marked)}.` : "Nothing marked yet."} ${holeCount()} holes in all. Arrow keys move over the sheet; Space marks a square.`);
+}
+
+/* ---------- playing ---------- */
+function toggle(i) {
+  if (!playing() || i < 0 || i >= game.marked.length) return;
+  game.started = true; hints.clear(); undo.push();
+  game.marked[i] = !game.marked[i]; G.sound.play("tap");
+  check(); save(); draw();
+}
+// with as many squares marked as there are holes, see whether they're right
+function check() {
+  if (markCount() !== holeCount()) return;
+  const bad = wrong().length;
+  if (!bad) { win(); return; }
+  if (!game.missed) { game.missed = true; slip(); }
+  G.note(`Not quite: ${bad} of those ${bad === 1 ? "isn't" : "aren't"} clawed through.`, 4000);
+}
+$("sheet").addEventListener("pointerdown", e => {
+  const s = e.target.closest(".sq"); if (!s) return;
+  e.preventDefault(); toggle(+s.dataset.i);
+});
+const undo = G.history({game: () => game, take: () => ({marked: game.marked.slice()}), back: (h, g) => { g.marked = h.marked.slice(); },
+  can: playing, after: () => { draw(); save(); }, restart: true});
+$("restartBtn").onclick = () => {
+  if (undo.restart(g => { g.marked = g.marked.map(() => false); })) { slip(); G.note("The sheet is clean again. Undo brings your marks back.", 4000); }
+};
+const keys = G.gridKeys({on: () => playing(), size: () => [sheet.n, sheet.n], start: () => 0,
+  // (drawn a frame later: redrawing at once, as a tap hides the cursor, would take away the square tapped and lose the tap)
+  show: i => { cursor = i; requestAnimationFrame(draw); }, act: i => toggle(i)});
+
+/* ---------- hints ---------- */
+// First a mark that's wrong (in red), else a hole still to mark (gold); asked again, it lights the claw mark on the
+// folded paper that makes that hole.
+$("hintBtn").onclick = () => {
+  if (!playing()) return;
+  const bad = wrong();
+  game.hinted = true; slip(); game.started = true; save();
+  if (bad.length) { hints.show({at: bad[0], bad: true}, `This square isn't clawed through${G.andMore(bad.length - 1)}.`); return; }
+  const miss = missing(); if (!miss.length) return;
+  const i = miss[0], x = i % sheet.n, y = Math.floor(i / sheet.n), pk = sheet.steps[sheet.steps.length - 1];
+  const from = sheet.marks.find(([mx, my]) => pk.cells[my][mx].some(([a, b]) => a === x && b === y));
+  if (hints.level() > 0) hints.show({at: i, packet: from}, "The gold claw mark on the folded paper goes through this square.");
+  else hints.show({at: i}, "A claw goes through here.");
+};
+
+/* ---------- endings ---------- */
+const climb = G.ladder("clawmarks", MAX_LEVEL);
+function slip() {
+  if (game.slipped || game.won) return;
+  game.slipped = true;
+  const r = climb.lost(game.level);
+  if (r.down) { game.down = r.next; settings.level = r.next; $("levelSel").value = r.next; }
+  save();
+}
+function win() {
+  game.won = true; G.finishClock(game); hints.clear(); G.sound.play("word");
+  let next = game.down || game.level;
+  if (!game.slipped) { const r = climb.won(game.level); next = r.next; game.climbLine = climb.say(r); }
+  settings.level = next; $("levelSel").value = next; save();
+  G.track(`Claw Marks solved level ${game.level}`);
+  running = true;
+  const g = game;
+  setTimeout(() => { running = false; if (game === g) finishCard(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 400 : 1100);
+}
+function finishCard() {
+  const next = settings.level, gold = !game.restarted && !game.hinted && !game.missed;
+  const text = `${holeCount()} holes, all found.` + " " + (game.down ? `That's 3 slips at level ${game.level}, so next comes level ${game.down}.`
+    : game.slipped ? "A sheet with a hint, a restart or a wrong guess doesn't count toward moving up." : game.climbLine || "");
+  const pic = new Image(); pic.className = "leappic"; pic.src = catSrc("ferguson-bound"); pic.alt = "Ferguson, bounding along";
+  G.winCard(text, () => { G.closeCard(); startLevel(next); }, "Admire the holes", game.result,
+    {title: "Clawed it!", gold, goldWhy: "Right first time, with no hints or restarts!", goldPic: [pic], next: G.ANOTHER,
+     after: G.otherSize($("levelSel"), next, startLevel, G.CHANGE)});
+}
+
+/* ---------- new sheets ---------- */
+function startLevel(n) { settings.level = n; $("levelSel").value = n; save(); newPuzzle(); }
+function begin(level, seed) {
+  sheet = makeSheet(level, seed);
+  game = {level, seed, marked: new Array(sheet.n * sheet.n).fill(false), history: [], won: false, ...G.freshClock()};
+  hints.clear(); cursor = -1;
+}
+function newPuzzle() {
+  const n = settings.level;
+  begin(n, Math.floor(Math.random() * 4e9));
+  G.closeCard(); G.note(LEVELS[n].off && !(LEVELS[n - 1] || {}).off ? "New: folds off the middle." : "");
+  draw(); save();
+  G.track(`Claw Marks new puzzle level ${n}`);
+  helpOnFirstVisit();
+}
+
+/* ---------- sharing ---------- */
+$("linkBtn").onclick = () => { if (game) G.shareCard({name: "Claw Marks", won: game.won, what: "sheet",
+  puzzle: () => ({g: "clawmarks", N: game.level, s: game.seed})}); };
+function openShared(d) {
+  if (!LEVELS[d.N] || !(d.s >= 0 && d.s < 2 ** 32) || !makeSheet(d.N, d.s)) return G.note("That share link didn't work.", 5000);
+  begin(d.N, d.s); settings.level = d.N; $("levelSel").value = d.N;
+  draw(); save();
+}
+
+/* ---------- how to play ---------- */
+function showHelp() {
+  settings.seenHelp = false; helpOnFirstVisit();
+  if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
+}
+function helpOnFirstVisit() {
+  if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
+  const turn = G.yourTurn(() => game, g => { game = g; }, () => draw());
+  const thumbs = () => [...$("sheet").querySelectorAll(".thumb")];
+  const steps = [
+    {say: "Ferguson folds the paper", els: thumbs().slice(0, -1)},
+    {say: "Then claws through every layer", els: thumbs().slice(-1)},
+    {say: "Tap where the holes will be", els: [$("open")], try: {done: () => game.marked.some(Boolean), yes: "Marked"}, ...turn.upTo},
+    {say: "Darker paper: more layers", els: thumbs().slice(1), later: true},
+    {say: "Stuck? Hint shows a hole", els: [$("hintBtn")]},
+  ];
+  G.spotlight({grid: $("sheet"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+}
+
+for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
+$("levelSel").onchange = e => { G.closeCard(); startLevel(+e.target.value); };
+$("newBtn").onclick = () => { G.closeCard(); newPuzzle(); };
+$("helpBtn").onclick = showHelp;
+
+G.nav("clawmarks");
+G.checkClock(game);
+G.setupTimer({name: "clawmarks", game: () => game, playing: g => !g.won, save, label: levelName, noun: "level"});
+$("bestBtn").onclick = () => G.showBests("Best times", game ? game.level : settings.level);
+if (!(settings.level >= 1 && settings.level <= MAX_LEVEL)) settings.level = 1;
+$("levelSel").value = settings.level;
+
+const shared = G.readShare("clawmarks");
+const hadSave = !!game;
+if (hadSave) G.reopen(() => {
+    if (!LEVELS[game.level] || !(sheet = makeSheet(game.level, game.seed)) || !Array.isArray(game.marked) || game.marked.length !== sheet.n * sheet.n) throw new Error("the saved sheet doesn't fit its level");
+    draw();
+    if (game.won) finishCard();
+    helpOnFirstVisit();
+  }, why => { game = null; newPuzzle(); G.note(why, 0); });
+else if (!shared) newPuzzle();
+const shareOpts = () => ({name: "Claw Marks", inProgress: !!(game && !game.won && game.marked.some(Boolean)), open: openShared, after: helpOnFirstVisit});
+if (shared) G.offerShare(shared, {...shareOpts(), fresh: hadSave ? null : why => Promise.resolve(newPuzzle()).then(() => { G.note(why, 6000); })});
+addEventListener("resize", () => draw());
+window.addEventListener("hashchange", () => { const d = G.readShare("clawmarks"); if (d) G.offerShare(d, shareOpts()); });
+</script>
+
+<script data-goatcounter="https://rhymes-with-tree.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
