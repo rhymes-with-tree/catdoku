@@ -15,12 +15,22 @@ The list is grouped by who moves next (reorganized 2026-12-04):
 When an item moves (the owner decides, say, and it becomes ready to build), move it to its new section. Finished work
 is described in `README.md`, not here; git keeps the history.
 
+## High priority
+
+- [ ] **Show, don't tell** (the owner, 2026-12-13: high priority): the rules plan,
+  https://claude.ai/artifact/RgD36222RENGcSR76JhuV6 (a Claude Doc, read with the Docs tools). Every game teaches its
+  rules on a practice board: the smallest board that still holds the rule, set up so the right move is the only move;
+  one glow at a time, the next only after the glowing move; the board itself teaches (a line lights, a cat wakes); a
+  rule about what can't happen gets a deliberate wrong move that shakes, flashes red and undoes itself; words only as a
+  goal label of a few words; each new piece glows the first time it shows up; it ends with the game's own win effect.
+  The Doc has a row for every game, shelf by shelf. Go through it a shelf at a time.
+
 ## 1. Your calls
 
 ### The Retirement home
 
-- [ ] **Around 2027-01-10, look again at the Retirement home** (`RETIRING` in `games.js`; Catwalk, Kitten Caboodle and
-  Bird Watch moved in on 2026-12-13): in Pawprints, has anyone played them? Any that were played go back on their shelf
+- [ ] **Around 2027-01-10, look again at the Retirement home** (`RETIRING` in `games.js`; Catwalk, Kitten Caboodle,
+  Bird Watch and Tail Chase moved in on 2026-12-13): in Pawprints, has anyone played them? Any that were played go back on their shelf
   (take them out of `RETIRING`); the owner decides whether the rest retire fully (out of `GAMES`, their pages kept or
   pointed at the front page).
 
@@ -60,14 +70,10 @@ is described in `README.md`, not here; git keeps the history.
   the words are the player's own). Then tune the goals from the owner's play (the simulated players never swap without
   making a word, which the rules now allow), and re-run the ladder calibration. On a phone: is the soft purr too loud
   or too quiet (`purring.base`), and should Moonpie tremble a little while it's on (offered)?
-- [ ] **Lucky 9** (in beta since 2026-12-12; README "Lucky 9"; Willow picked at random as its star; built from the owner's screenshot of a number pair-clearing puzzle, then reworked with the owner the same day: a 9 clears on its own, emptied rows and columns close up, Spotlight and Colours switches): play it. Are the eight levels (rows and Adds; level 8 has no Adds) too easy or hard (the plain player left 81% of Adds unused at level 1, and finishes only half of undealt level-8 piles), is Add (copying what's left) fun, should a score or coins come back, and are 29 to 37 pixel tiles big enough to tap?
-- [ ] **Paw-ball** (in beta since 2026-12-13; README "Paw-ball"; Rayla its star, the owner's call, with Ezer the other choice once his pictures are in): play it. Do the paws feel right (speed, how far up they go, tapping the halves of the table on a phone), is the table too plain or too busy, and are the targets right (1,000 to 6,000 points, set by a plain player that never aims)? Ideas: ramps, multiball, a nudge, a second table. Then it joins `GAMES`.
-- [ ] **Scent Trail** (in beta since 2026-12-13; README "Scent Trail"; Higgins picked at random as his star): play it. Are the trails fair (some words join through senses people may not know, like FAST and OBSCENE, or REGULAR and SOLDIER: should rarer senses be left out, or is tapping a word for its meaning enough), is the level shape right (par 2 to 6, 8 to 18 words to choose from), and should over par count as a slip? Ideas: pairs of same-meaning words as a second mode. Then it joins `GAMES`.
-- [ ] **Wild Country** (in beta since 2026-12-13; README "Wild Country"; Willow picked at random as her star): play it. Is naming the countries (from a list with neighbours mixed in, since 2026-12-13) the right amount of challenge, and how many wrong names should there be? Are three wrong names the right line for a slip, and are the ranges right? They're the IUCN's maps as best known, checked against GBIF; an IUCN Red List API key (a network secret for `api.iucnredlist.org`) would let a session check them country by country. Ideas: Odd One Out rounds, a world level with several cats. Then it joins `GAMES`.
-- [ ] **Kaleidocat** (in beta since 2026-12-13; README "Kaleidocat"; Marmalade picked at random as its star): play it. Are the colours easy to tell apart (especially green from teal, and the deep blue), is turning only clockwise right (or should there be a way back), and is the level shape right (2 to 6 panes)? Ideas: panes that flip as well as turn. Then it joins `GAMES`.
-- [ ] **Claw Marks** (in beta since 2026-12-13; README "Claw Marks"; Ferguson picked at random as its star): play it. Do the fold pictures read well on a phone (dashed line, arrow, darker paper where it's thicker), is checking once every hole is marked right (or should there be an Unfold button), and is the level shape right? Ideas: diagonal folds, or the other way round (fold it so the claws make these holes). Then it joins `GAMES`.
-- [ ] **Cushion Stack** (in beta since 2026-12-13; README "Cushion Stack"; Pinecone its star, the owner's call): play it. Is the level shape right (4 to 8 cushions, then 4 to 7 with patterned sides from level 6), is par too strict for the gold paw on the bigger stacks, and does the flip read well on a phone? Then it joins `GAMES`.
-- [ ] **Morning Stretch** (in beta since 2026-12-11; README "Morning Stretch"; Gus picked at random as its star): play a few levels online (clues come from Wiktionary). Do the clues read well, is the level shape right (3 to 6 words, the new letter marked on levels 1 to 4, rarer words from 5 to 8), and is the tray big enough to tap? Ideas: a free second clue as a hint, a Daily mode. Then it joins `GAMES`.
+- [ ] **The 2026-12-13 betas** (Lucky 9, Paw-ball, Scent Trail, Wild Country, Kaleidocat, Claw Marks, Cushion Stack,
+  Morning Stretch): the owner played them and they look good (2026-12-13). Still the owner's: when each moves out of
+  beta into `GAMES`, and **Cushion Stack's next levels**, three offered: bigger stacks of 9 or 10, a set pattern to
+  match (such as alternating stripes), or twin cushions of the same size.
 - [ ] **Pawstcards** (in beta since 2026-11-11, 60 countries): see whether the easier start of 2026-12-01 (Pick, three
   untimed warm-ups of the 20 most famous places, wrong names from other continents) and the postcards picked again for
   things people have heard of (2026-12-07, after "way, way, way too hard") are enough, or too much. The
@@ -114,11 +120,14 @@ is described in `README.md`, not here; git keeps the history.
 - [ ] **Feedback:** should the card also send whether GoatCounter loaded ("counted: yes/no"), to see how many senders a
   blocker hides (offered 2026-11-16)? Should a beta's win and miss cards ask a one-tap "How was that level?" (a
   GoatCounter event, no words)?
-- [ ] **Tail Chase:** few play it (12 starts in November, 45th of 63). Replace it with Number Snake ("New games"), or
-  add that as a mode?
 - [ ] **Cat Burglar: more paintings.** Another of the owner's chats has 100+ more for the owner to look over and add.
 
 ## 2. Ready to build
+
+The owner (2026-12-13): do all of it; Pawstcards' build work last.
+
+- [ ] **Kaleidocat: more levels** (the owner, 2026-12-13): squares made of triangles, each square cut diagonally.
+- [ ] **Claw Marks: more levels** (the owner, 2026-12-13): folding diagonally.
 
 - [ ] **Hints: do they explain?** (the owner, 2026-11-24). Every game's Hint should point at a step that can be worked
   out from the board as it stands and say why in the game's own terms, giving the answer only when pressed again (the
@@ -179,7 +188,8 @@ Not asked for yet; pick one when there's room. New games from the same screensho
 
 ## 3. Watch the numbers
 
-From GoatCounter in Pawprints (the dashboard skill). Most counts here are to 2026-11-23, and the samples are small, so
+From GoatCounter in Pawprints (the dashboard skill). The owner (2026-12-13): pull fresh numbers for each item (it needs
+the GoatCounter key, which the dashboard's sessions have). Most counts here are to 2026-11-23, and the samples are small, so
 they're signs, not rates. Look again with a few more weeks of data; update the numbers or take the item out.
 
 - [ ] **Did the easier starts help?** Level 1 in Open the Door!, Toe Beans, High Perch, Knock It Off (levels 1 and 2),
@@ -220,8 +230,9 @@ they're signs, not rates. Look again with a few more weeks of data; update the n
 
 ## 5. Later
 
-- [ ] **The old address:** once all the testers have moved to lapcatpuzzles.com (a few weeks from 2026-11-17), make
-  the repository private, which turns GitHub Pages off and stops the old address for good. Until then keep it public.
+- [ ] **The old address:** the owner (2026-12-13) asks whether anyone still visits `rhymes-with-tree.github.io/catdoku/`
+  (in Pawprints: GoatCounter's referrers from that host, since the old pages send people straight on). Once all the
+  testers have moved to lapcatpuzzles.com (a few weeks from 2026-11-17), make the repository private, which turns GitHub Pages off and stops the old address for good. Until then keep it public.
 - [ ] **A preview link for each pull request:** the Worker's Builds for preview branches failed on every branch from
   about 2026-11-23, so the owner turned them off on 2026-12-01. To bring them back, turn them on and read the first
   failed build's log (Deployments, View build history); the session's Cloudflare token can't read build logs. A
