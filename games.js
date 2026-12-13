@@ -64,11 +64,11 @@ const G = (() => {
     ["Day Light", "daylight", "Get the sun into every flat, through the windows and blinds", "#ECA818", "teasers", "lights out flip switch spots night light sun sunshine flats building windows blinds walls white cat lady nimbus", "2026-11-22"],
     ["Kit-Ten", "kitten", "Make 10s, then pair them up into 20, 40, 80…", "#ECA818", "quick", "make ten make 10 merge game merge 2 kitten kittens grow up tens add up sums chain join merge 2048 number tiles arithmetic maths math", "2026-11-22"],
     ["Warm Spot", "warmspot", "Shuffle the cats along to claim your warm spot before it cools", "#ECA818", "teasers", "rush hour unblock me traffic jam parking lot sliding block puzzle slide warm seat warm spot bed sleeping cats", "2026-12-06"],
+    ["Case Clawsed", "stash", "Hear what the cats say, and work out who did it", "#7885BA", "logic", "clue cluedo whodunnit mystery logic grid puzzle einstein zebra deduction elimination notebook case detective toys rooms cats", "2026-12-13"],
   ];
   // Games in beta: their pages work (open them by their address), but they're left off the front page, the games menu,
   // search, favorites and the daily challenge until they're finished. Same fields as GAMES.
   const BETA = [
-    ["Case Clawsed", "stash", "Hear what the cats say, and work out who did it", "#7885BA", "logic", "clue cluedo whodunnit mystery logic grid puzzle einstein zebra deduction elimination notebook case detective toys rooms cats", "2026-11-22"],
     ["Under the Blanket", "blanket", "Find the cats with a feather", "#8D78AD", "logic", "black box blackbox rays atoms deflection reflection hidden balls feather wand blanket bugsy", "2026-11-09"],
     ["Tape Trap", "tapetrap", "Lay a square of tape for every cat to sit in", "#ECA818", "logic", "cat trap tape masking tape nearest distance steps voronoi marmalade", "2026-11-20"],
     ["Boing!", "boing", "Place springs to bounce the ball to Ferguson", "#7885BA", "teasers", "incredible machine physics springs bounce ball boing trajectory ferguson", "2026-11-20"],
