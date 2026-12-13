@@ -30,15 +30,11 @@ is described in `README.md`, not here; git keeps the history.
   "Question:", with the game and level; GoatCounter has the ones answered before that, as "<Game> beta: …"). Count them
   per game, question and level rather than listing each as a note. Moving Day asks flat12, crossed, hall1 and room7 (paws8, hall and room9 before the levels moved);
   Cushion Stack asks which way a tap should flip (if many expect the other way, think about a switch or turning it round).
-- [ ] **Moving Day** (in beta again since 2026-11-24 while it's reworked; README "Moving Day", simulated players in
-  `tools/movingday/`). Getting ready to leave beta (the owner, 2026-12-13): sounds and the walkthrough are in; what's
-  left below is the owner's call after playing. The owner and the tester play the rework and say what's not quite there yet. Open questions:
-  - decided 2026-12-13: the whole flat stays as it is; a wrong cat-written label shows the real one scribbled out;
-    the hallway is one level (so 11 levels); from level 7 the rooms are tighter, so running out of room is a risk.
-    The beta questions (flat12, crossed, hall1, room7) say whether these land;
-  - the finished room could come to life before the win card (a rug unrolls, the cats curl up somewhere cosy);
-    offered, not built;
-  Tried and dropped: carrying from further away costing more.
+- [ ] **Moving Day, later** (out of beta 2026-12-13; README "Moving Day", simulated players in `tools/movingday/`):
+  the questions on its cards (flat12, crossed, hall1, room7) say whether the 2026-12-13 changes land (the whole flat
+  as it was, crossed-out wrong labels, one hallway level, tighter rooms from level 7). Offered, not built: the
+  finished room coming to life before the win card (a rug unrolls, the cats curl up somewhere cosy). Tried and
+  dropped: carrying from further away costing more.
 - [ ] **Case Clawsed, later** (out of beta 2026-12-13): its own pictures for a case (the
   knocked-over mug, `c17-11` or `gus-7`; cats peeking round a corner, `c16-14`, `c19-21`, `c20-8`, `fred-6`) and more
   kinds of case (a time of day as a third thing, cats who saw each other).
