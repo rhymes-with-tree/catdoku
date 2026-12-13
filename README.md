@@ -745,7 +745,7 @@ Hint first marks a square marked by mistake, in red; otherwise a hole still to m
 
 ## Kaleidocat
 
-A sixty-ninth game in `kaleidocat/`, in beta since 2026-12-13 (not on the front page yet), on the Curious Cat shelf: a cat-themed Colorscope (glass layers), starring Marmalade (picked at random: `marmalade-1` beside the title, `marmalade-4` waiting beside the nap spot, `marmalade-5` asleep in the sun once it's lit, and `marmalade-6`, belly up, on the gold-paw card).
+A sixty-ninth game in `kaleidocat/`, in beta since 2026-12-13 (not on the front page yet), on the Curious Cat shelf: a cat-themed Colorscope (glass layers), starring Marmalade (picked at random: `marmalade-1` beside the title, `marmalade-4` waiting beside the nap spot, `marmalade-5` asleep in the sun once it's lit (after a moment on the matched window with her still sitting and "They match!" in the message line, the owner's call, 2026-12-13, so it's plain it's solved), and `marmalade-6`, belly up, on the gold-paw card).
 
 A sunny window has a few panes of coloured glass, each a shape over part of the window (shown on a button of its own under the floor), and the light through them falls on the floor. **Tap a pane to turn it a quarter clockwise** about the window's middle. Where panes overlap the colours mix, like yellow, cyan and magenta light: gold and teal make green, gold and plum coral, teal and plum periwinkle, and all three a deep spring blue, with plain sunlight where no glass is (every colour is the palette's). Turn them until the light on the floor matches Marmalade's nap spot, beside it.
 
@@ -771,7 +771,7 @@ Hint names the country in the tray; asked again, it rings its place in gold. Und
 
 A seventy-first game in `scenttrail/`, in beta since 2026-12-13 (not on the front page yet), on the Cat Spells shelf: a cat-themed synonym trail (Up a Tree by meaning), starring Higgins (picked at random: `higgins-1` beside the title, `higgins-3`, stalking a feather, beside the word he's on, and `higgins-2`, lounging full of treats, on the gold-paw card), with the toy fish (`toys/fish`) as the treat.
 
-Higgins smells a treat: a word at the top (PROMISE). He starts on another word (STATE), and under it are the words that mean the same as the word he's on (DECLARE, SAY, POSITION, WORD…). **Tap one to follow it**; it joins the trail and its own same-meaning words come up, until one of them is the treat. Words can mean the same in any of their senses, so a trail can turn a corner (SMART, the pain, to HURT). Words already on the trail are dashed, and can't be followed again. Tap a word on the trail, or the treat, for what it means (from Wiktionary, on the player's device).
+Higgins smells a treat: a word at the top, beside the fish (PROMISE; the word itself, with no "The treat:" before it, and never TREAT, since 2026-12-13, the owner's call). He starts on another word (STATE), and under it are the words that mean the same as the word he's on (DECLARE, SAY, POSITION, WORD…). **Tap one to follow it**; it joins the trail and its own same-meaning words come up, until one of them is the treat. Words can mean the same in any of their senses, so a trail can turn a corner (SMART, the pain, to HURT). Words already on the trail are dashed, and can't be followed again. Tap a word on the trail, or the treat, for what it means (from Wiktionary, on the player's device).
 
 Controls: tap a word; the left and right arrows pick a word to sniff and Space or Enter follows it.
 
