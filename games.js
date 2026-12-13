@@ -1617,7 +1617,7 @@ const G = (() => {
     cushionstack: ["Arrow keys: move up and down the stack", "Space or Enter: flip that cushion and everything above it"],
     clawmarks: ["Arrow keys: move over the open sheet", "Space or Enter: mark a square with a hole, or take the mark off"],
     kaleidocat: ["Left and right arrows: pick a pane", "Space or Enter: turn it a quarter clockwise"],
-    wildcatmap: ["Left and right arrows: move from gap to gap", "Space or Enter: put the country in the gap at the cursor"],
+    wildcatmap: ["Left and right arrows: move between the missing countries", "Space or Enter: put the country in the one at the cursor"],
     scenttrail: ["Left and right arrows: pick a word to sniff", "Space or Enter: follow it"],
     pawball: ["Left arrow or Z: left paw", "Right arrow or M: right paw", "Space or Down: launch the ball"],
     morningstretch: ["Letters: put them in the word", "Backspace: take the last letter back", "Tap a letter in the word to take it back"],
