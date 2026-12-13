@@ -639,6 +639,32 @@ def cushionstack():
     return frame(PAPER, out)
 
 
+def pineconeface(x, y, s):
+    # Pinecone: a black cat with tall pink-lined ears and big yellow-green eyes
+    return (f'<path d="M{x-s} {y+s*.2}L{x-s*.95} {y-s*1.25}L{x-s*.3} {y-s*.6}L{x+s*.3} {y-s*.6}L{x+s*.95} {y-s*1.25}L{x+s} {y+s*.2}'
+            f'Q{x+s} {y+s} {x} {y+s}Q{x-s} {y+s} {x-s} {y+s*.2}Z" fill="{INK}" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/>'
+            f'<path d="M{x-s*.82} {y-s*.2}L{x-s*.8} {y-s*.95}L{x-s*.42} {y-s*.55}ZM{x+s*.82} {y-s*.2}L{x+s*.8} {y-s*.95}L{x+s*.42} {y-s*.55}Z" fill="{tint(ORANGE, .45)}"/>'
+            f'<ellipse cx="{x-s*.4}" cy="{y+s*.12}" rx="{s*.24}" ry="{s*.2}" fill="#B3B94B"/><ellipse cx="{x+s*.4}" cy="{y+s*.12}" rx="{s*.24}" ry="{s*.2}" fill="#B3B94B"/>'
+            f'<ellipse cx="{x-s*.4}" cy="{y+s*.12}" rx="{s*.07}" ry="{s*.17}" fill="{INK}"/><ellipse cx="{x+s*.4}" cy="{y+s*.12}" rx="{s*.07}" ry="{s*.17}" fill="{INK}"/>'
+            f'<path d="M{x-s*.1} {y+s*.45}L{x+s*.1} {y+s*.45}L{x} {y+s*.57}Z" fill="{tint(ORANGE, .45)}"/>')
+
+
+def pawstcards():
+    # a postcard tilted on its side, its writing lines and stamp, signed with a paw print, and Pinecone peeking over it
+    out = '<g transform="rotate(-8 50 60)">'
+    out += f'<rect x="14" y="40" width="72" height="46" rx="4" fill="#fff" stroke="{INK}" stroke-width="2.5"/>'
+    out += f'<rect x="66" y="45" width="15" height="17" rx="1.5" fill="{TEAL}" stroke="{INK}" stroke-width="1.8" stroke-dasharray="2.5 1.5"/>'
+    out += f'<path d="M51 46V80" stroke="{INK}" stroke-width="1.5" opacity=".5"/>'
+    for y in (52, 60, 68):
+        out += f'<path d="M20 {y}H45" stroke="{tint(INK, .55)}" stroke-width="2.2" stroke-linecap="round"/>'
+    out += f'<path d="M56 {70}H80M56 76H80" stroke="{tint(INK, .55)}" stroke-width="2.2" stroke-linecap="round"/>'
+    out += (f'<ellipse cx="32" cy="78" rx="5" ry="4" fill="{RED}"/>' + ''.join(f'<circle cx="{32 + dx}" cy="{78 + dy}" r="1.9" fill="{RED}"/>' for dx, dy in ((-5.5, -4), (-2, -7), (2, -7), (5.5, -4))))
+    out += '</g>'
+    out += pineconeface(36, 30, 15)
+    out += f'<path d="M22 41Q26 47 30 41M42 41Q46 47 50 41" fill="{INK}" stroke="{INK}" stroke-width="2"/>'
+    return frame(PAPER, out)
+
+
 def upatree():
     # a cat tree of three perches climbing CAT, COT, DOT, with Dottie at the top and the feather above her
     out = f'<rect x="47" y="30" width="6" height="58" fill="#C99A62" stroke="#5A3D25" stroke-width="1.5"/>'
@@ -1356,7 +1382,7 @@ def yarngolf():
 ICONS = {"catdoku": catdoku, "pounceup": pounceup, "yarn": yarn, "patches": patches, "sunbeams": sunbeams, "toybox": toybox, "pounce": pounce,
          "twirl": twirl, "toebeans": toebeans, "knockitoff": knockitoff, "hideseek": hideseek, "pawlette": pawlette,
          "tangle": tangle, "catwalk": catwalk, "tango": tango, "bubbles": bubbles,
-         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "morningstretch": morningstretch, "luckynine": luckynine, "cushionstack": cushionstack, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "warmspot": warmspot, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten, "yarngolf": yarngolf}
+         "opendoor": opendoor, "tunnelrun": tunnelrun, "copycat": copycat, "nightlight": nightlight, "daylight": daylight, "unravel": unravel, "tailchase": tailchase, "keyboardcat": keyboardcat, "iffits": iffits, "highperch": highperch, "fuzzyspelling": fuzzyspelling, "catastrophe": catastrophe, "laserpointer": laserpointer, "treattime": treattime, "upatree": upatree, "morningstretch": morningstretch, "luckynine": luckynine, "cushionstack": cushionstack, "pawstcards": pawstcards, "toydoku": toydoku, "pickpile": pickpile, "scratchthat": scratchthat, "magnets": magnets, "purrfect": purrfect, "atlas": atlas, "catburglar": catburglar, "catpile": catpile, "fishbones": fishbones, "stash": stash, "knitpick": knitpick, "birdwatch": birdwatch, "shelflife": shelflife, "meowbile": meowbile, "kittencaboodle": kittencaboodle, "windup": windup, "lmnopom": lmnopom, "windowledges": windowledges, "catshuffle": catshuffle, "mewhue": mewhue, "pawlinko": pawlinko, "crossstitch": crossstitch, "junkdrawer": junkdrawer, "zoomies": zoomies, "blanket": blanket, "bedhog": bedhog, "warmspot": warmspot, "movingday": movingday, "swapapom": swapapom, "tapetrap": tapetrap, "boing": boing, "kitten": kitten, "yarngolf": yarngolf}
 
 if __name__ == "__main__":
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "icons")

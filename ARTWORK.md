@@ -182,7 +182,7 @@ Warm Spot's star is Ezer once his pictures are in; until then it's Smudge (the o
 
 Purrmutation has no star cat: its cats are shuffled too. Each puzzle draws one of 21 big, whole pictures as large as fits on a patchwork quilt and cuts the picture into pieces: the general cats `c14-34`, `c14-35`, `c14-36`, `c15-5`, `c15-6` (curled up), `c15-38` and `c14-63` (sitting), and the named cats `bowtie-6`, `bugsy-4`, `bugsy-6`, `bugsy-bowtie-boxes`, `crunch-4` to `crunch-7`, `dottie-5`, `dottie-22`, `laya-2`, `laya-3`, `laya-4` and `laya-7` (the list `PICS` in `catshuffle/index.html`). The win card names a named cat ("Crunch is back in the picture"), and the gold-paw card shows the finished picture.
 
-Pawstcards (in beta) stars Pinecone (see her entry above): `pinecone-sit` beside the title and on the win card, and `pinecone-leap` on the gold-paw card (until 2026-12-13 the general black cats `c18-27` and `c19-15` stood in). The paw print that covers the place's name on her postcards, and the big one she signs with, is drawn in the page (`PAW` in `pawstcards/index.html`).
+Pawstcards (in beta) stars Pinecone (see her entry above): `pinecone-sit` beside the title and on the win card, and `pinecone-leap` on the gold-paw card; its icon (`pawstcards()` in `tools/make-icons.py`) is a postcard signed with her paw print, her face peeking over it (until 2026-12-13 the general black cats `c18-27` and `c19-15` stood in). The paw print that covers the place's name on her postcards, and the big one she signs with, is drawn in the page (`PAW` in `pawstcards/index.html`).
 
 Meowbile puts a general cat beside its title, `c18-21` (a calico sitting and looking up at the mobile), and `c18-38` (a ginger cat leaping up) is on the gold-paw card.
 
