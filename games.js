@@ -1223,7 +1223,13 @@ const G = (() => {
       const line = document.createElement("div"); line.className = "whiskline" + (won ? "" : " todo");
       const p = document.createElement("p"), each = noun() === "size" ? "sizes" : noun() === "level" ? "levels" : noun() + "s";
       if (won) { const day = new Date(won + "T12:00"); p.innerHTML = `<b>Golden whiskers!</b> A gold paw on every ${noun()}, since ${isNaN(day) ? won : day.toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"})}.`; }
-      else p.innerHTML = `<b>Golden whiskers:</b> gold paws on ${got} of ${vals.length} ${each}. Get one on every ${noun()} to earn them.`;
+      else {   // name the ones still to go, as runs ("levels 6 to 10"), since the table above only lists those played
+        const miss = vals.filter(v => !goldAt(CURRENT, v)), runs = [];
+        for (const v of miss) { const r = runs[runs.length - 1]; if (r && vals.indexOf(v) === vals.indexOf(r[1]) + 1) r[1] = v; else runs.push([v, v]); }
+        const lv = noun() === "level", say = runs.map(([a, z]) => lv ? (a === z ? `${a}` : `${a} to ${z}`) : a === z ? label(a) : `${label(a)} to ${label(z)}`);
+        const go = lv ? `${miss.length > 1 ? "levels" : "level"} ${listed(say)}` : listed(say);
+        p.innerHTML = `<b>Golden whiskers:</b> gold paws on ${got} of ${vals.length} ${each}. Still to go: ${go}.`;
+      }
       line.append(goldWhiskers(), p); media.append(line);
     }
     if (!sizes.length) {
