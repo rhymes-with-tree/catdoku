@@ -17,6 +17,13 @@ is described in `README.md`, not here; git keeps the history.
 
 ## 1. Your calls
 
+### The Retirement home
+
+- [ ] **Around 2027-01-10, look again at the Retirement home** (`RETIRING` in `games.js`; Catwalk, Kitten Caboodle and
+  Bird Watch moved in on 2026-12-13): in Pawprints, has anyone played them? Any that were played go back on their shelf
+  (take them out of `RETIRING`); the owner decides whether the rest retire fully (out of `GAMES`, their pages kept or
+  pointed at the front page).
+
 ### Betas: play them and say what's not there yet
 
 Nine games are in beta (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
