@@ -609,19 +609,27 @@ const G = (() => {
     hard: ["How hard was that?", ["About right", "A bit hard", "Too hard"]],
   };
   let winning = false;   // set by winCard while it opens its card: any other card with Back to the front page ends a game unwon
+  // A game can ask its own question about something still undecided (the owner, 2026-12-13: "properly target things"):
+  // G.betaAsk((level, won) => ({key, ask, answers}) or null). Its question comes first, once on a device for each key
+  // (a key can name the level: "flat12"); otherwise the questions above.
+  let betaAsk = null;
   function betaQuestion(title) {
-    if (!CURRENT || !BETA.some(g => g[1] === CURRENT)) return null;
-    const all = load(BETAQ), d = all[CURRENT] || {}, win = winning;
-    const key = win ? (!d.clear ? "clear" : !d.again ? "again" : "level") : (!d.fair ? "fair" : "hard");
-    const [ask, answers] = BETA_QS[key], sel = $("levelSel") || $("size"), lv = sel && sel.value ? ` (level ${sel.value})` : "";
+    const beta = !!CURRENT && BETA.some(g => g[1] === CURRENT);
+    if (!CURRENT || (!beta && !betaAsk)) return null;
+    const all = load(BETAQ), d = all[CURRENT] || {}, win = winning, sel = $("levelSel") || $("size"), lv = sel && sel.value ? ` (level ${sel.value})` : "";
+    let own = null; try { own = betaAsk && betaAsk(sel ? +sel.value : 0, win); } catch (e) {}
+    if (own && d[own.key]) own = null;
+    if (!own && !beta) return null;   // a game out of beta asks only its own questions
+    const key = own ? own.key : win ? (!d.clear ? "clear" : !d.again ? "again" : "level") : (!d.fair ? "fair" : "hard");
+    const [ask, answers] = own ? [own.ask, own.answers] : BETA_QS[key];
     const box = document.createElement("div"); box.className = "betaQ"; box.setAttribute("role", "group"); box.setAttribute("aria-label", ask);
-    const p = document.createElement("p"); p.innerHTML = `<b>Beta question:</b> ${ask}`; box.append(p);
+    const p = document.createElement("p"); p.innerHTML = `<b>${beta ? "Beta" : "Quick"} question:</b> ${ask}`; box.append(p);
     const row = document.createElement("div"); row.className = "betaA";
     for (const a of answers) {
       const b = document.createElement("button"); b.type = "button"; b.textContent = a;
       b.onclick = () => {
         const now = load(BETAQ), me = now[CURRENT] || {}; me[key] = a; me.n = (me.n || 0) + 1; now[CURRENT] = me; save(BETAQ, now);
-        track(`${shownName(CURRENT)} beta: ${key} ${a.toLowerCase().replace(/!$/, "")}${lv}`);
+        track(`${shownName(CURRENT)} ${beta ? "beta" : "asked"}: ${key} ${a.toLowerCase().replace(/!$/, "")}${lv}`);
         row.remove(); p.textContent = "Thanks! That helps.";
       };
       row.append(b);
@@ -822,7 +830,12 @@ const G = (() => {
   // with only one level, or none, has none to earn.
   const whiskers = slug => !!(load(GOLD).whiskers || {})[slug];
   const pickerLevels = () => { const sel = $("levelSel") || $("size"); return sel ? [...new Set([...sel.options].map(o => +o.value).filter(v => !isNaN(v) && v !== ENDLESS_AT))] : []; };
-  const allGold = l => { const vals = pickerLevels(); return vals.length > 1 && !!l && vals.every(v => l[v] > 0); };
+  // A level that's kept under more than one number counts as one for whiskers: Toe Beans' Reverse level N is kept as
+  // 100 + N, and a gold paw on either counts for level N (the owner, 2026-12-13: "it's the same level either way").
+  const SAME_LEVEL = {toebeans: v => [v, 100 + v]};
+  const asOne = (slug, v) => (SAME_LEVEL[slug] || (x => [x]))(v);
+  const goldOn = (l, v, slug = CURRENT) => !!l && asOne(slug, v).some(x => l[x] > 0);
+  const allGold = l => { const vals = pickerLevels(); return vals.length > 1 && !!l && vals.every(v => goldOn(l, v)); };
   function earnWhiskers(d) {   // marks them in d (saved by the caller) and says whether they're new
     if (!CURRENT || (d.whiskers || {})[CURRENT] || !allGold((d.levels || {})[CURRENT])) return false;
     d.whiskers = {...d.whiskers, [CURRENT]: new Date().toISOString().slice(0, 10)};
@@ -1268,13 +1281,13 @@ const G = (() => {
     const mine = load(BESTS)[T.name] || {}, sizes = Object.keys(mine).map(Number).sort((a, b) => a - b);
     const media = document.createElement("div");
     // Golden whiskers: the day they were earned, or how many levels have a gold paw so far (once there's one)
-    const vals = pickerLevels(), got = vals.filter(v => goldAt(CURRENT, v)).length, won = (load(GOLD).whiskers || {})[CURRENT];
+    const vals = pickerLevels(), got = vals.filter(v => asOne(CURRENT, v).some(x => goldAt(CURRENT, x))).length, won = (load(GOLD).whiskers || {})[CURRENT];
     if (won || (vals.length > 1 && got)) {
       const line = document.createElement("div"); line.className = "whiskline" + (won ? "" : " todo");
       const p = document.createElement("p"), each = noun() === "size" ? "sizes" : noun() === "level" ? "levels" : noun() + "s";
       if (won) { const day = new Date(won + "T12:00"); p.innerHTML = `<b>Golden whiskers!</b> A gold paw on every ${noun()}, since ${isNaN(day) ? won : day.toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"})}.`; }
       else {   // name the ones still to go, as runs ("levels 6 to 10"), since the table above only lists those played
-        const miss = vals.filter(v => !goldAt(CURRENT, v)), runs = [];
+        const miss = vals.filter(v => !asOne(CURRENT, v).some(x => goldAt(CURRENT, x))), runs = [];
         for (const v of miss) { const r = runs[runs.length - 1]; if (r && vals.indexOf(v) === vals.indexOf(r[1]) + 1) r[1] = v; else runs.push([v, v]); }
         const lv = noun() === "level", say = runs.map(([a, z]) => lv ? (a === z ? `${a}` : `${a} to ${z}`) : a === z ? label(a) : `${label(a)} to ${label(z)}`);
         const go = lv ? `${miss.length > 1 ? "levels" : "level"} ${listed(say)}` : listed(say);
@@ -3528,6 +3541,6 @@ const G = (() => {
     }
   }
 
-  return {COFFEE, coffeeLink, sound, ladder, ANOTHER, CHANGE, MAGNET, POMS, poms: () => load(POMS).poms !== false, pomSwitch, tally, emoText, radios, pawLost, pieces, GAMES, BETA, MODES, MODE_OF, MODE_PAGES, shownName, GROUPS, SHELF_COLOUR, onShelf, RETIRING, RETIRE_DAYS, RETIRE_SHELF, retiring, favorites, favStar, matches, $, nav, daily, dailyStreak, dailyDoneToday, dailyWon, dailyLine, load, save, builder, openCard, closeCard, winCard, loseCard, homeBtn, sizeUp, otherSize, levelMenu, note, helpLater, cellAt, hinter, HINT, HINT_MS, gridKeys, nearestThatWay, CURSOR, track, reopen, fullScreen, zoom: zoomer, lives, history: undoList, pad: digitPad, admire, uses, sideways, relabel, icon: iconSVG, guesser, yourTurn, describe, at, listed, andMore, slower, switch: makeSwitch, SETTINGS, ROWS, readSetting, writeSetting, pendingOf, rowMode, setRow, rowGames, meaning, plainText, breakable,
+  return {COFFEE, coffeeLink, sound, ladder, ANOTHER, CHANGE, MAGNET, POMS, poms: () => load(POMS).poms !== false, pomSwitch, tally, emoText, radios, pawLost, pieces, GAMES, BETA, MODES, MODE_OF, MODE_PAGES, shownName, GROUPS, SHELF_COLOUR, onShelf, betaAsk: fn => { betaAsk = fn; }, RETIRING, RETIRE_DAYS, RETIRE_SHELF, retiring, favorites, favStar, matches, $, nav, daily, dailyStreak, dailyDoneToday, dailyWon, dailyLine, load, save, builder, openCard, closeCard, winCard, loseCard, homeBtn, sizeUp, otherSize, levelMenu, note, helpLater, cellAt, hinter, HINT, HINT_MS, gridKeys, nearestThatWay, CURSOR, track, reopen, fullScreen, zoom: zoomer, lives, history: undoList, pad: digitPad, admire, uses, sideways, relabel, icon: iconSVG, guesser, yourTurn, describe, at, listed, andMore, slower, switch: makeSwitch, SETTINGS, ROWS, readSetting, writeSetting, pendingOf, rowMode, setRow, rowGames, meaning, plainText, breakable,
           setupTimer, freshClock, streak, breakStreak, spotlight, toysOff, saveToys, needToys, numbers, goldPaw, goldPaws, mastered, whiskers, masterPill, bestName, shareResult, checkClock, finishClock, timeLineEl, showBests, readShare, offerShare, shareCard, shareGame, puzzleNow, retry, RETRIED, againBtn, sendLink, feedbackCard, feedbackFor, toyPicker, pickLook};
 })();
