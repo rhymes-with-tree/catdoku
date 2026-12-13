@@ -26,15 +26,10 @@ is described in `README.md`, not here; git keeps the history.
 
 ### Betas: play them and say what's not there yet
 
-- [ ] **Show the beta questions' answers in Pawprints** (since 2026-12-13 a beta game's win and lose cards ask one
-  question; answers are GoatCounter moments "<Game> beta: <question> <answer> (level N)"). Until then they're in
-  GoatCounter itself. `pull.py` should count them per game and question, not as levels. (Anything added after an answer goes to the feedback Sheet, as a note starting "Question:".)
-  Targeted ones (`G.betaAsk`) too: Moving Day's flat12, paws8, hall and room9, and Cushion Stack's flipway (which way a
-  tap should flip; if many expect the other way, think about a switch or turning the flip round).
-
-The games in beta are (`BETA` in `games.js`). Each joins `GAMES` (with the date it joins) once it's ready, and its
-Beta label and `noindex` line come out.
-
+- [ ] **Show the beta questions' answers in Pawprints** (since 2026-12-13 they're rows in the feedback Sheet starting
+  "Question:", with the game and level; GoatCounter has the ones answered before that, as "<Game> beta: …"). Count them
+  per game, question and level rather than listing each as a note. Moving Day asks flat12, paws8, hall and room9;
+  Cushion Stack asks which way a tap should flip (if many expect the other way, think about a switch or turning it round).
 - [ ] **Moving Day** (in beta again since 2026-11-24 while it's reworked; README "Moving Day", simulated players in
   `tools/movingday/`). Getting ready to leave beta (the owner, 2026-12-13): sounds and the walkthrough are in; what's
   left below is the owner's call after playing. The owner and the tester play the rework and say what's not quite there yet. Open questions:

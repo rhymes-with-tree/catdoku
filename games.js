@@ -630,7 +630,9 @@ const G = (() => {
       const b = document.createElement("button"); b.type = "button"; b.textContent = a;
       b.onclick = () => {
         const now = load(BETAQ), me = now[CURRENT] || {}; me[key] = a; me.n = (me.n || 0) + 1; now[CURRENT] = me; save(BETAQ, now);
-        track(`${shownName(CURRENT)} ${beta ? "beta" : "asked"}: ${key} ${a.toLowerCase().replace(/!$/, "")}${lv}`);
+        // to the feedback form's Sheet (the owner, 2026-12-13: easier to read than GoatCounter), as a row starting "Question:";
+        // a tap sends only the game, level, build and answer, not the device or a link (a note added below does, as Send feedback does)
+        { const info = feedbackInfo(); sendFeedback({message: `Question: ${ask} ${a}`, game: info.name, details: info.details, build: info.build}).catch(() => {}); }
         row.remove(); p.textContent = "Thanks! That helps.";
         // room to say more, if they like: it goes with Send feedback's notes (the Google Sheet), the question and answer with it
         const more = document.createElement("div"); more.className = "betaMore";
@@ -641,7 +643,7 @@ const G = (() => {
           if (!t.value.trim()) { t.focus(); return; }
           const info = feedbackInfo(); go.disabled = true; go.textContent = "Sending…";
           try {
-            await sendFeedback({message: `Question: ${ask} ${a}\n\n${t.value.trim()}`, game: info.name, details: info.details, build: info.build, device: info.device, link: info.link});
+            await sendFeedback({message: `Question: ${ask} ${a} (added)\n\n${t.value.trim()}`, game: info.name, details: info.details, build: info.build, device: info.device, link: info.link});
             track(`${info.name} feedback sent: answer`);
             more.remove(); p.textContent = "Thanks! It's on its way.";
           } catch (e) { go.disabled = false; go.textContent = "Try again"; }
