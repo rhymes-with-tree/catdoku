@@ -67,7 +67,7 @@ https://theravenswing.com/; the shop wants the publicity, so name it and link to
 site's colours, not the shop's), is to star
 in Crow's Drawers, dowsing for things hidden in the shop's apothecary drawers (the owner, 2026-11-13; see `IDEAS.md`).
 **Ezer** is to be Knock It Off's second cat, the one to switch to (the owner, 2026-11-21: he likes to play on beds
-especially), and the star of Warm Spot (the owner, 2026-12-06; the spelling may be Eezer, to check); no pictures of him yet.
+especially), and the star of Warm Spot (the owner, 2026-12-06; the spelling may be Eezer, to check); no pictures of him yet. The owner named him or Rayla for Paw-ball (2026-12-13); Rayla has it for now, as Ezer has no pictures.
 Crow looks like Ferguson (a black cat with yellow eyes) but much sleeker, not fluffy; the owner will have pictures soon.
 
 Purrfect Square puts one of 24 general cats, picked at random each visit, beside its title: those sitting up and facing out
@@ -133,7 +133,8 @@ Warm Spot's star is Ezer once his pictures are in; until then it's Smudge (the o
   along a shelf; `rayla-crouch` crouched on a shelf after landing; `rayla-leap` going up (and on the gold-paw card);
   `rayla-dive` dropping straight down; `rayla-bound` coming down sideways and running up with the zoomies;
   `rayla-startled` after a fright; `rayla-basket` curled up in the basket at the top; and `rayla-crouch2`, standing
-  safe on all four paws, on the card after a miss. They're cut from the owner's full-size sheet (2026-11-11, 2000 ×
+  safe on all four paws, on the card after a miss. She stars in Paw-ball too (in beta, 2026-12-13, the owner's call): `rayla-sit` beside the title, `rayla-low`
+  crouched under the table's paws (her paws are the flippers, drawn silver with pink beans), and `rayla-leap` on the gold-paw card. They're cut from the owner's full-size sheet (2026-11-11, 2000 ×
   1196 with a see-through background, so no white edge in Dark Mode; the second copy, with `rayla-bound` clear of
   `rayla-startled`), which has Moonpie and Ferguson too. Pounce Up draws every pose at one scale (`SC`, units per
   pixel of the sheet). `rayla-low` is turned 13.5° from the sheet so she lies level, her paws and hips on the floor

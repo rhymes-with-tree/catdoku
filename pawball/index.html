@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paw-ball</title>
+<script src="../move.js?v=2026-12-13.11"></script>
+<meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
+<!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
+<meta name="robots" content="noindex">
+<script>
+// A home-screen app can keep showing an old saved copy of this page. Check for a newer
+// version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
+(function () {
+  var BUILD = "2026-12-13.11"; window.SITE_BUILD = BUILD;
+  fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
+    v = v.trim(); var tried = null;
+    try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
+    if (v && v !== BUILD && tried !== v) { try { sessionStorage.setItem("catdoku.reloadedFor", v); } catch (e) {} location.reload(); }
+  }).catch(function () {});
+})();
+</script>
+
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ECEEE7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1F1C24" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../games.css?v=2026-12-13.11">
+<style>
+.title{display:flex;align-items:flex-end;gap:6px}
+.star{display:block;height:48px;width:auto;margin-bottom:-4px}
+/* the table, sized in script to fit the screen's height */
+.tablebox{height:auto;width:var(--board);margin:0 auto;display:flex;justify-content:center;background:none;border:0}
+.tablebox canvas{display:block;border:3px solid var(--ink);border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none;background:color-mix(in srgb,#8D78AD 14%,#fff)}
+.status .score{font-weight:800}
+</style>
+</head>
+<body>
+<main>
+  <header><div class="title"><h1>Paw-ball</h1><span class="beta" title="Still being made: things may change">Beta</span><img class="star" id="star" src="../cats/rayla-sit.webp" alt="Rayla, a silver tabby, sitting"></div><div class="stripe"></div><p class="tagline">Rayla's paws are the flippers: keep the ball in play and score the treats</p></header>
+  <nav class="games" id="games" aria-label="Games"></nav>
+
+  <div class="status"><span id="count" class="score"></span><button class="timer" id="timer" hidden></button><span class="msg" id="msg" aria-live="polite"></span></div>
+
+  <div class="wrap stage tablebox" id="board"><canvas id="table" role="img" aria-label="The pinball table"></canvas></div>
+  <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+
+  <div class="actions">
+    <button id="hintBtn">Hint</button>
+    <button id="restartBtn">Restart</button>
+    <button id="linkBtn">Share</button>
+    <button id="bestBtn">Best times</button>
+    <button id="helpBtn">How to play</button>
+  </div>
+  <div class="bar">
+    <label>Level <select id="levelSel" aria-label="Level"></select></label>
+    <button id="newBtn" class="primary">New table</button>
+  </div>
+
+</main>
+
+<script src="../games.js?v=2026-12-13.11"></script>
+<script>
+/* ---------- the table ---------- */
+// Everything is in table units, 400 across and 680 down, with the ball in the launch lane on the right.
+const PB = {W: 400, H: 680, R: 9};
+function pbTable(seed = 1) {
+  let r0 = seed >>> 0 || 1;
+  const rnd = () => { r0 ^= r0 << 13; r0 >>>= 0; r0 ^= r0 >>> 17; r0 ^= r0 << 5; r0 >>>= 0; return r0 / 4294967296; };
+  const j = n => Math.round((rnd() * 2 - 1) * n);   // a table's own small shifts, from its seed
+  const walls = [];   // [x1, y1, x2, y2, bounce, kick]
+  const seg = (a, b, c, d, e = .45, k = 0) => walls.push([a, b, c, d, e, k]);
+  // the top: a half circle from the left wall over to the lane's outer wall
+  const cx = 201, cy = 200, r = 191, n = 28;
+  for (let i = 0; i < n; i++) {
+    const a0 = Math.PI + Math.PI * i / n, a1 = Math.PI + Math.PI * (i + 1) / n;
+    seg(cx + r * Math.cos(a0), cy + r * Math.sin(a0), cx + r * Math.cos(a1), cy + r * Math.sin(a1), .35);
+  }
+  seg(10, 200, 10, 470);              // left wall
+  seg(392, 200, 392, 700);            // lane, outer wall
+  seg(362, 230, 362, 700);            // lane, inner wall (the ball goes up the lane and round the top)
+  seg(362, 640, 392, 640, .1);        // the plunger's top
+  seg(10, 470, 104, 548);             // guides down to the paws
+  seg(362, 470, 268, 548);
+  // slingshots: a kicking face toward the middle, above each paw
+  seg(44, 402, 44, 466); seg(44, 466, 86, 494); seg(44, 402, 86, 494, .6, 420);
+  seg(328, 402, 328, 466); seg(328, 466, 286, 494); seg(328, 402, 286, 494, .6, 420);
+  // a post at the top of each slingshot's lane, and one high in the middle
+  const posts = [{x: 186, y: 150, r: 6}];
+  const bx = j(16), by = j(22), wide = j(12);
+  const bumpers = [{x: 122 + bx - wide, y: 250 + by + j(8), r: 21}, {x: 250 + bx + wide, y: 250 + by + j(8), r: 21}, {x: 186 + bx, y: 330 + by + j(8), r: 21}];
+  const mice = [{x: 112, y: 168}, {x: 150, y: 140}, {x: 222, y: 140}, {x: 260, y: 168}];   // drop targets
+  const left = rnd() < .5, box = {x: left ? 56 : 316, y: 330 + j(30), r: 15};
+  const paws = [{x: 108, y: 556, len: 64, side: 1}, {x: 264, y: 556, len: 64, side: -1}];
+  return {walls, posts, bumpers, mice, box, paws};
+}
+const PAW_REST = .5, PAW_UP = -.48, PAW_SPEED = 24;
+function pawAngle(p, a) { return p.side > 0 ? a : Math.PI - a; }
+function pbNew(level) {
+  return {score: 0, balls: 3, ball: null, lane: true, mice: [1, 1, 1, 1], miceDone: 0, hold: 0, t: 0, save: 0, flash: [0, 0, 0],
+    paw: [{a: PAW_REST, w: 0}, {a: PAW_REST, w: 0}], ballNo: 1, events: []};
+}
+function pbServe(s) { s.ball = {x: 377, y: 640 - PB.R - .5, vx: 0, vy: 0, spin: 0}; s.lane = true; }
+function pbLaunch(s, power) { if (s.ball && s.lane) { s.ball.vy = -(1260 + 120 * power); s.lane = false; if (!s.saved) s.save = s.t + 5; s.events.push("launch"); } }
+// one step of dt seconds; held: [left paw up, right paw up]; g is gravity (slower on the Slower switch)
+function pbStep(s, T, held, dt, g) {
+  s.t += dt;
+  for (let k = 0; k < 2; k++) {
+    const P = s.paw[k], target = held[k] ? PAW_UP : PAW_REST, was = P.a;
+    const d = target - P.a, m = PAW_SPEED * dt;
+    P.a = Math.abs(d) <= m ? target : P.a + Math.sign(d) * m;
+    P.w = (P.a - was) / dt;
+  }
+  for (let k = 0; k < 3; k++) s.flash[k] = Math.max(0, s.flash[k] - dt);
+  const b = s.ball; if (!b) return;
+  if (s.hold > 0) { s.hold -= dt; if (s.hold <= 0) { const d = T.box.x < 186 ? 1 : -1; b.x = T.box.x + d * (T.box.r + PB.R + 2); b.vx = 520 * d; b.vy = -260; s.boxCool = s.t + .6; s.events.push("kick"); } return; }
+  b.vy += g * dt;
+  b.x += b.vx * dt; b.y += b.vy * dt;
+  const sp = Math.hypot(b.vx, b.vy); if (sp > 1700) { b.vx *= 1700 / sp; b.vy *= 1700 / sp; }
+  const R = PB.R;
+  const hit = (cx, cy, rad, e, kick, vpx = 0, vpy = 0) => {
+    const dx = b.x - cx, dy = b.y - cy, d = Math.hypot(dx, dy);
+    if (d >= R + rad || d === 0) return false;
+    const nx = dx / d, ny = dy / d;
+    b.x = cx + nx * (R + rad); b.y = cy + ny * (R + rad);
+    let rx = b.vx - vpx, ry = b.vy - vpy;
+    const vn = rx * nx + ry * ny;
+    if (vn < 0) { rx -= (1 + e) * vn * nx; ry -= (1 + e) * vn * ny; }
+    if (kick) { const now = rx * nx + ry * ny; if (now < kick) { rx += (kick - now) * nx; ry += (kick - now) * ny; } }
+    b.vx = rx + vpx; b.vy = ry + vpy; b.spin += (rx * -ny + ry * nx) * .02;
+    return vn < 0 ? -vn : 0.0001;
+  };
+  const near = (x1, y1, x2, y2) => { const ex = x2 - x1, ey = y2 - y1, L = ex * ex + ey * ey, t = L ? Math.max(0, Math.min(1, ((b.x - x1) * ex + (b.y - y1) * ey) / L)) : 0; return [x1 + t * ex, y1 + t * ey, t]; };
+  for (const [x1, y1, x2, y2, e, k] of T.walls) {
+    const [cx, cy] = near(x1, y1, x2, y2), v = hit(cx, cy, 0, e, 0);
+    if (v && k && v > 120) { hit(cx, cy, 0, 0, k); s.score += 10; s.events.push("sling"); }
+  }
+  for (const p of T.posts) hit(p.x, p.y, p.r, .5, 0);
+  T.bumpers.forEach((u, k) => { const v = hit(u.x, u.y, u.r, .5, 0); if (v) { hit(u.x, u.y, u.r, 0, 640); s.score += 100; s.flash[k] = .18; s.events.push("bumper"); } });
+  // the toy mice: each a short bar that drops once it's hit; all four down is a bonus, and they all pop back up
+  T.mice.forEach((m, k) => {
+    if (!s.mice[k]) return;
+    const [cx, cy] = near(m.x - 13, m.y, m.x + 13, m.y);
+    if (hit(cx, cy, 4, .5, 0)) { s.mice[k] = 0; s.score += 250; s.events.push("mouse");
+      if (!s.mice.some(x => x)) { s.miceDone++; s.score += 1000 * s.miceDone; s.mice = [1, 1, 1, 1]; s.events.push("mice"); } }
+  });
+  // the cardboard box: a ball that rolls in slowly enough is held a moment, then kicked out to the left
+  const dx = b.x - T.box.x, dy = b.y - T.box.y;
+  if (dx * dx + dy * dy < T.box.r * T.box.r && Math.hypot(b.vx, b.vy) < 1000 && !(s.t < s.boxCool)) { b.x = T.box.x; b.y = T.box.y; b.vx = b.vy = 0; s.hold = .7; s.score += 500; s.events.push("box"); }
+  // the paws: tapered rods that push the ball at the speed they're turning
+  T.paws.forEach((p, k) => {
+    const a = pawAngle(p, s.paw[k].a), tx = p.x + p.len * Math.cos(a), ty = p.y + p.len * Math.sin(a);
+    const [cx, cy, t] = near(p.x, p.y, tx, ty), w = s.paw[k].w * (p.side > 0 ? 1 : -1);
+    const vpx = -w * (cy - p.y), vpy = w * (cx - p.x);
+    hit(cx, cy, 10 - 5 * t, .25, 0, vpx, vpy);
+  });
+  s.lane = b.x > 362 && b.y > 600 && Math.abs(b.vy) < 80;
+  if (b.y > PB.H + 30) {
+    s.ball = null;
+    if (s.t < s.save) { s.events.push("saved"); s.save = 0; s.saved = true; pbServe(s); return; }
+    s.balls--; s.events.push("drain");
+    if (s.balls > 0) { s.ballNo++; s.saved = false; pbServe(s); }
+  }
+}
+
+/* ---------- levels ---------- */
+// The points to score with three balls. Set by a plain player (it flips 30 to 150 ms after the ball reaches a paw, never
+// aiming) over 300 tables a level: it wins about 97% at level 1, then 92, 81, 72, 63, 56 and 50%, down to 45% at level 8 (README, "Paw-ball").
+const GOALS = [null, 1000, 1800, 2400, 3100, 3800, 4400, 5200, 6000];
+const MAX_LEVEL = 8;
+
+/* ---------- game state ---------- */
+// game: {level, seed, s (the table's state: score, balls, ball, paws…), over, won, hinted, restarted…}
+const STORE = "catdoku.pawball.v1";
+const $ = G.$;
+let state = G.load(STORE);
+let settings = Object.assign({level: 1}, state.settings);
+let game = state.game || null, T = null;
+G.pawLost(() => !game || game.won || game.over || game.hinted || game.restarted || game.lost > 0);
+const save = () => { if (game) G.save(STORE, {settings, game: {...game, s: {...game.s, events: []}}}); else G.save(STORE, {settings}); };
+const live = () => game && !game.won && !game.over && !$("overlay").classList.contains("show") && !document.hidden && !document.querySelector(".spot:not(.trying)");
+const levelName = n => `Level ${n} · ${GOALS[n].toLocaleString()} points`;
+const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
+const toySrc = f => (window.TOY_SRC || {})[f] || `../toys/${f}.webp`;
+const slow = G.slower("pawball");
+
+/* ---------- pictures ---------- */
+const PICS = {};
+function pic(key, src) { if (!PICS[key]) { PICS[key] = new Image(); PICS[key].src = src; PICS[key].onload = () => paint(); } return PICS[key]; }
+const ball = () => pic("ball", toySrc("wiffle-red")), mouse = () => pic("mouse", toySrc("mouse")), rayla = () => pic("rayla", catSrc("rayla-low"));
+const RINGS = ["coral", "teal", "gold"];
+const ring = k => pic("ring" + k, (window.SPRING_SRC || {})[RINGS[k]] || `../boing/springs/${RINGS[k]}-ring.webp`);
+const tint = (hex, f) => "#" + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * f + 255 * (1 - f)).toString(16).padStart(2, "0")).join("");
+
+/* ---------- drawing ---------- */
+const cv = $("table"), cx = cv.getContext("2d");
+let scale = 1, hintMark = null;
+function layout() {
+  const box = $("board"), side = G.sideways();
+  const top = box.getBoundingClientRect().top + scrollY;   // (the table fits under the title, with the score line under it on a laptop)
+  const room = side ? innerHeight - 12 : Math.max(300, innerHeight - Math.min(top, 150) - (matchMedia("(min-width:600px) and (min-height:600px)").matches ? 60 : 8));
+  const w = Math.min(box.clientWidth || 360, room * PB.W / PB.H), h = w * PB.H / PB.W;
+  const dpr = devicePixelRatio || 1;
+  cv.style.width = w + "px"; cv.style.height = h + "px"; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  scale = w / PB.W * dpr;
+  paint();
+}
+function paint() {
+  if (!game || !T) return;
+  const s = game.s, c = cx;
+  c.setTransform(scale, 0, 0, scale, 0, 0);
+  c.clearRect(0, 0, PB.W, PB.H);
+  // the playroom floor, and the lane
+  c.fillStyle = tint("#8D78AD", .14); c.fillRect(0, 0, PB.W, PB.H);
+  c.fillStyle = tint("#73A7AE", .2); c.fillRect(362, 200, 30, 480);
+  // Rayla, crouched under her paws, watching the ball
+  const d = rayla(); if (d.complete && d.naturalWidth) { const w = 170, h = w * d.naturalHeight / d.naturalWidth; c.drawImage(d, 186 - w / 2, 676 - h, w, h); }
+  // slingshots
+  c.lineJoin = "round"; c.lineCap = "round";
+  for (const pts of [[[44, 402], [44, 466], [86, 494]], [[328, 402], [328, 466], [286, 494]]]) {
+    c.beginPath(); c.moveTo(...pts[0]); c.lineTo(...pts[1]); c.lineTo(...pts[2]); c.closePath();
+    c.fillStyle = tint("#E16A4A", .35); c.fill(); c.lineWidth = 3; c.strokeStyle = "#2A2530"; c.stroke();
+    c.beginPath(); c.moveTo(...pts[0]); c.lineTo(...pts[2]); c.lineWidth = 5; c.strokeStyle = "#E16A4A"; c.stroke();
+  }
+  // walls
+  c.strokeStyle = "#2A2530"; c.lineWidth = 4;
+  for (const [x1, y1, x2, y2, , k] of T.walls) if (!k) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+  // the plunger
+  c.fillStyle = "#ECA818"; c.fillRect(366, 641, 22, 30); c.strokeRect(366, 641, 22, 30);
+  for (const p of T.posts) { c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fillStyle = "#2A2530"; c.fill(); }
+  // the box
+  const B = T.box;
+  c.fillStyle = tint("#BD5538", .45); c.strokeStyle = "#2A2530"; c.lineWidth = 2.5;
+  c.beginPath(); c.rect(B.x - 24, B.y - 20, 48, 40); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(B.x - 24, B.y - 20); c.lineTo(B.x - 32, B.y - 32); c.lineTo(B.x + 8, B.y - 32); c.lineTo(B.x, B.y - 20); c.fill(); c.stroke();
+  c.beginPath(); c.arc(B.x, B.y, B.r, 0, 7); c.fillStyle = "#2A2530"; c.fill();
+  // the toy mice (dropped ones a faint outline)
+  T.mice.forEach((m, k) => {
+    const im = mouse();
+    if (game.s.mice[k]) { if (im.complete && im.naturalWidth) c.drawImage(im, m.x - 18, m.y - 16, 36, 36); }
+    else { c.setLineDash([3, 3]); c.lineWidth = 1.5; c.strokeStyle = tint("#2A2530", .4); c.beginPath(); c.ellipse(m.x, m.y, 14, 9, 0, 0, 7); c.stroke(); c.setLineDash([]); }
+  });
+  // the spring bumpers, bigger for a moment when hit
+  T.bumpers.forEach((u, k) => {
+    const im = ring(k), z = 1 + (s.flash[k] > 0 ? .18 : 0), r = u.r * 1.25 * z;
+    if (im.complete && im.naturalWidth) c.drawImage(im, u.x - r, u.y - r, 2 * r, 2 * r);
+    else { c.beginPath(); c.arc(u.x, u.y, u.r, 0, 7); c.fillStyle = "#E16A4A"; c.fill(); }
+  });
+  // Rayla's paws: silver tabby, with pink toe beans
+  T.paws.forEach((p, k) => {
+    const a = pawAngle(p, s.paw[k].a), tx = p.x + p.len * Math.cos(a), ty = p.y + p.len * Math.sin(a);
+    const nx = -Math.sin(a), ny = Math.cos(a);
+    c.beginPath();
+    c.moveTo(p.x + nx * 10, p.y + ny * 10); c.lineTo(tx + nx * 6, ty + ny * 6);
+    c.arc(tx, ty, 6, a + Math.PI / 2, a - Math.PI / 2, true);
+    c.lineTo(p.x - nx * 10, p.y - ny * 10); c.arc(p.x, p.y, 10, a - Math.PI / 2, a + Math.PI / 2, true);
+    c.closePath(); c.fillStyle = tint("#2A2530", .2); c.fill(); c.lineWidth = 2; c.strokeStyle = "#2A2530"; c.stroke();
+    // her toe beans, near the tip
+    c.fillStyle = tint("#B94588", .45);
+    for (const [t, o] of [[.78, 0], [.9, -3.2], [.9, 3.2]]) { c.beginPath(); c.arc(p.x + (tx - p.x) * t + nx * o, p.y + (ty - p.y) * t + ny * o, t > .8 ? 1.8 : 3, 0, 7); c.fill(); }
+  });
+  // the hint's ring
+  if (hintMark) { c.beginPath(); c.arc(hintMark.x, hintMark.y, hintMark.r, 0, 7); c.lineWidth = 4; c.strokeStyle = "#ECA818"; c.stroke(); }
+  // the ball, turning as it rolls
+  const b = s.ball;
+  if (b) {
+    const im = ball(); c.save(); c.translate(b.x, b.y); c.rotate(b.spin);
+    if (im.complete && im.naturalWidth) c.drawImage(im, -PB.R - 1, -PB.R - 1, 2 * PB.R + 2, 2 * PB.R + 2); else { c.beginPath(); c.arc(0, 0, PB.R, 0, 7); c.fillStyle = "#BD5538"; c.fill(); }
+    c.restore();
+  }
+  if (b && s.lane) { c.font = "800 20px 'Baloo 2', sans-serif"; c.fillStyle = "#2A2530"; c.textAlign = "center"; c.fillText("Tap to launch", 186, 432); }
+}
+function update() {
+  if (!game) return;
+  const s = game.s;
+  $("count").textContent = `${s.score.toLocaleString()} of ${GOALS[game.level].toLocaleString()} · ball ${Math.min(s.ballNo, 3)} of 3`;
+  $("restartBtn").disabled = !game.started && !game.over && !game.won;
+  $("hintBtn").disabled = game.won || game.over;
+}
+let lastSay = 0;
+function say(now) {
+  if (now - lastSay < 1000 || !game) return; lastSay = now;
+  const s = game.s, b = s.ball;
+  G.describe(cv, `${s.score} points of ${GOALS[game.level]}, ball ${s.ballNo} of 3. ` + (b ? (s.lane ? "The ball's in the launch lane: press Space to launch it." : `The ball is ${b.y > 480 ? "coming down to the paws" : b.y < 250 ? "at the top" : "in the middle"}, on the ${b.x < 186 ? "left" : "right"}.`) : "") +
+    " Left and right arrows (or Z and M) flip the paws.");
+}
+
+/* ---------- playing ---------- */
+const held = [false, false], touches = new Map();
+let launchHeld = false;
+function launch() { if (!live() || !game.s.lane) return; game.started = true; pbLaunch(game.s, Math.random()); G.sound.play("tap"); }
+cv.addEventListener("pointerdown", e => {
+  if (!live()) return; e.preventDefault();
+  if (game.s.lane) { launch(); return; }
+  game.started = true;
+  const r = cv.getBoundingClientRect(), k = e.clientX - r.left < r.width / 2 ? 0 : 1;
+  touches.set(e.pointerId, k); held[k] = true;
+  try { cv.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+});
+const letGo = e => { if (!touches.has(e.pointerId)) return; const k = touches.get(e.pointerId); touches.delete(e.pointerId); held[k] = [...touches.values()].includes(k); };
+cv.addEventListener("pointerup", letGo); cv.addEventListener("pointercancel", letGo);
+const KEYS = {ArrowLeft: 0, z: 0, Z: 0, ArrowRight: 1, m: 1, M: 1, "/": 1};
+addEventListener("keydown", e => {
+  if (!game || e.target.closest && e.target.closest("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key in KEYS) { if (!live()) return; e.preventDefault(); game.started = true; held[KEYS[e.key]] = true; }
+  else if ((e.key === " " || e.key === "ArrowDown" || e.key === "Enter") && live() && game.s.lane && !e.target.closest("button")) { e.preventDefault(); launch(); }
+});
+addEventListener("keyup", e => { if (e.key in KEYS) held[KEYS[e.key]] = [...touches.values()].includes(KEYS[e.key]); });
+addEventListener("blur", () => { held[0] = held[1] = false; touches.clear(); });
+
+// the clock: the table is stepped 480 times a second (a third slower again on Slower)
+let last = 0, acc = 0, lastSave = 0;
+const SOUNDS = {bumper: "put", mouse: "tap", mice: "word", box: "put", drain: "wrong", saved: "hint"};
+let soundAt = {};
+function frame(t) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (t - last) / 1000); last = t;
+  if (!live() || !T) { paint(); return; }
+  acc += dt / slow();
+  const s = game.s, DT = 1 / 480;
+  while (acc >= DT) {
+    acc -= DT;
+    pbStep(s, T, held, DT, 1100);
+    for (const ev of s.events) {
+      if (SOUNDS[ev] && !(t - (soundAt[ev] || 0) < 70)) { G.sound.play(SOUNDS[ev]); soundAt[ev] = t; }
+      if (ev === "saved") G.note("Saved! Rayla bats it back up the lane.", 2500);
+      if (ev === "mice") G.note(`All four mice! A ${(1000 * s.miceDone).toLocaleString()}-point bonus.`, 2500);
+      if (ev === "drain") { game.lost = (game.lost || 0) + 1; hintMark = null; if (s.balls > 0) G.note(`Down the middle! Ball ${s.ballNo} of 3.`, 2500); }
+      if (ev === "mouse" || ev === "box" || ev === "bumper") hintMark = null;
+    }
+    s.events.length = 0;
+    if (s.score >= GOALS[game.level]) { win(); break; }
+    if (s.balls <= 0) { lose(); break; }
+  }
+  paint(); update(); say(t);
+  if (t - lastSave > 1000) { lastSave = t; save(); }
+}
+
+/* ---------- hints ---------- */
+// What to aim for: the toy mice still up, or the box. It doesn't move the ball or flip a paw.
+$("hintBtn").onclick = () => {
+  if (!game || game.won || game.over) return;
+  const up = T.mice.filter((m, k) => game.s.mice[k]);
+  game.hinted = true; slip(); save();
+  if (up.length && up.length < 4) { const m = up[0]; hintMark = {x: m.x, y: m.y, r: 22}; G.note(`Knock down the last ${up.length === 1 ? "mouse" : up.length + " mice"} for a bonus: flip a little late to send the ball across.`, 6000); }
+  else { hintMark = {x: T.box.x, y: T.box.y, r: 30}; G.note("The box is worth 500: flip a moment late to aim across the table at it.", 6000); }
+  paint();
+};
+
+/* ---------- endings ---------- */
+const climb = G.ladder("pawball", MAX_LEVEL);
+function slip() {
+  if (game.slipped || game.won || game.over) return;
+  if (!game.started) return;
+  game.slipped = true;
+  const r = climb.lost(game.level);
+  if (r.down) { game.down = r.next; settings.level = r.next; $("levelSel").value = r.next; }
+  save();
+}
+function win() {
+  game.won = true; game.s.ball = null; G.finishClock(game); hintMark = null; G.sound.play("word");
+  let next = game.down || game.level;
+  if (!game.slipped) { const r = climb.won(game.level); next = r.next; game.climbLine = climb.say(r); }
+  settings.level = next; $("levelSel").value = next; save(); paint(); update();
+  G.track(`Paw-ball solved level ${game.level}`);
+  const g = game; setTimeout(() => { if (game === g) finishCard(); }, 500);
+}
+function finishCard() {
+  const next = settings.level, gold = !game.restarted && !game.hinted && !game.lost;
+  const text = `${game.s.score.toLocaleString()} points${game.lost ? `, with ${3 - game.lost} ball${3 - game.lost === 1 ? "" : "s"} to spare` : " on the first ball"}. ` +
+    (game.down ? `That's 3 slips at level ${game.level}, so next comes level ${game.down}.`
+      : game.slipped ? "A game with a hint or a restart doesn't count toward moving up." : game.climbLine || "");
+  const p = new Image(); p.className = "leappic"; p.src = catSrc("rayla-leap"); p.alt = "Rayla, leaping"; p.style.cssText = "display:block;width:60%;max-width:220px;margin:0 auto 6px";
+  G.winCard(text, () => { G.closeCard(); startLevel(next); }, "Look at the table", game.result,
+    {title: "Treats earned!", gold, goldWhy: "No ball lost, no hints or restarts!", goldPic: [p], next: G.ANOTHER, after: G.otherSize($("levelSel"), next, startLevel, G.CHANGE)});
+}
+function lose() {
+  game.over = true; G.breakStreak(); save(); update();
+  G.track(`Paw-ball missed on level ${game.level}`);
+  const g = game;
+  setTimeout(() => {
+    if (game !== g) return;
+    const c = climb.end(game, game.level, true);
+    if (c.down) { settings.level = c.next; $("levelSel").value = c.next; save(); }
+    G.loseCard("Out of balls!", `${game.s.score.toLocaleString()} of ${GOALS[game.level].toLocaleString()} points.` + (c.down ? " " + c.line : ""),
+      [c.down ? [`Level ${c.next}`, () => { G.closeCard(); startLevel(c.next); }, true] : ["Try again", () => { G.closeCard(); begin(game.level, game.seed); }, true],
+       ["Look at the table", () => { G.closeCard(); G.note("Tap Restart to play this table again.", 0); }], G.homeBtn()],
+      null, G.otherSize($("levelSel"), c.next, startLevel, G.CHANGE), {result: {n: game.level}});
+  }, 600);
+}
+
+/* ---------- new games ---------- */
+function startLevel(n) { settings.level = n; $("levelSel").value = n; save(); newPuzzle(); }
+function begin(level, seed) {
+  T = pbTable(seed);
+  game = {level, seed, s: pbNew(level), won: false, over: false, lost: 0, ...G.freshClock()};
+  pbServe(game.s); hintMark = null; held[0] = held[1] = false;
+  save(); layout(); update();
+}
+function newPuzzle() {
+  begin(settings.level, Math.floor(Math.random() * 4e9));
+  G.closeCard(); G.note(`Score ${GOALS[game.level].toLocaleString()} with three balls.`, 4000);
+  G.track(`Paw-ball new puzzle level ${game.level}`);
+  helpOnFirstVisit();
+}
+$("restartBtn").onclick = () => {
+  if (!game) return;
+  if (game.started && !game.won && !game.over) { slip(); }
+  const was = game, mid = (was.started || was.hinted) && !was.won && !was.over;
+  begin(was.level, was.seed); game.restarted = was.restarted || mid; game.slipped = was.slipped && mid; save();
+  G.closeCard(); G.note("A fresh game on the same table.", 3000);
+};
+
+/* ---------- sharing ---------- */
+$("linkBtn").onclick = () => { if (game) G.shareCard({name: "Paw-ball", won: game.won, what: "table",
+  puzzle: () => ({g: "pawball", N: game.level, s: game.seed})}); };
+function openShared(d) {
+  if (!GOALS[d.N] || !(d.s >= 0 && d.s < 2 ** 32)) return G.note("That share link didn't work.", 5000);
+  settings.level = d.N; $("levelSel").value = d.N; begin(d.N, d.s);
+}
+
+/* ---------- how to play ---------- */
+function showHelp() {
+  settings.seenHelp = false; helpOnFirstVisit();
+  if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
+}
+function helpOnFirstVisit() {
+  if (!game || game.won || game.over || document.querySelector(".spot") || settings.seenHelp) return;
+  const turn = G.yourTurn(() => game, g => { game = g; save(); }, () => { paint(); update(); });
+  const steps = [
+    {say: "Tap to launch the ball", els: [cv], try: {done: () => !game.s.lane, yes: "Away it goes!"}, ...turn.from},
+    {say: "Tap left or right: Rayla's paws flip", els: [cv], ...turn.upTo},
+    {say: "Score the points before 3 balls drain", els: [$("count")]},
+    {say: "Stuck? Hint shows what to aim for", els: [$("hintBtn")]},
+  ];
+  G.spotlight({grid: $("board"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+}
+
+for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
+$("levelSel").onchange = e => { G.closeCard(); startLevel(+e.target.value); };
+$("newBtn").onclick = () => { G.closeCard(); newPuzzle(); };
+$("helpBtn").onclick = showHelp;
+addEventListener("resize", layout);
+document.addEventListener("visibilitychange", () => { held[0] = held[1] = false; touches.clear(); if (document.hidden) save(); });
+
+G.nav("pawball");
+G.checkClock(game);
+G.setupTimer({name: "pawball", game: () => game, playing: g => !g.won && !g.over, save, label: levelName, noun: "level"});
+$("bestBtn").onclick = () => G.showBests("Best times", game ? game.level : settings.level);
+if (!(settings.level >= 1 && settings.level <= MAX_LEVEL)) settings.level = 1;
+$("levelSel").value = settings.level;
+
+const shared = G.readShare("pawball");
+const hadSave = !!game;
+if (hadSave) G.reopen(() => {
+    if (!GOALS[game.level] || !game.s || !(game.s.balls >= 0) || !Array.isArray(game.s.paw)) throw new Error("the saved table doesn't fit");
+    T = pbTable(game.seed);
+    // a ball in the air when the page was put away waits in the lane again (the score and balls are kept)
+    if (!game.won && !game.over && game.s.balls > 0 && !(game.s.ball && game.s.lane)) pbServe(game.s);
+    game.s.hold = 0; game.s.events = [];
+    layout(); update();
+    if (game.won) finishCard();
+    helpOnFirstVisit();
+  }, why => { game = null; newPuzzle(); G.note(why, 0); });
+else if (!shared) newPuzzle();
+const shareOpts = () => ({name: "Paw-ball", inProgress: !!(game && game.started && !game.won && !game.over), open: openShared, after: helpOnFirstVisit});
+if (shared) G.offerShare(shared, {...shareOpts(), fresh: hadSave ? null : why => Promise.resolve(newPuzzle()).then(() => { G.note(why, 6000); })});
+window.addEventListener("hashchange", () => { const d = G.readShare("pawball"); if (d) G.offerShare(d, shareOpts()); });
+requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+</script>
+
+<script data-goatcounter="https://rhymes-with-tree.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

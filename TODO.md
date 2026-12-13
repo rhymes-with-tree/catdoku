@@ -65,6 +65,7 @@ Beta label and `noindex` line come out.
   making a word, which the rules now allow), and re-run the ladder calibration. On a phone: is the soft purr too loud
   or too quiet (`purring.base`), and should Moonpie tremble a little while it's on (offered)?
 - [ ] **Lucky 9** (in beta since 2026-12-12; README "Lucky 9"; Willow picked at random as its star; built from the owner's screenshot of a number pair-clearing puzzle, then reworked with the owner the same day: a 9 clears on its own, emptied rows and columns close up, Spotlight and Colours switches): play it. Are the eight levels (rows and Adds; level 8 has no Adds) too easy or hard (the plain player left 81% of Adds unused at level 1, and finishes only half of undealt level-8 piles), is Add (copying what's left) fun, should a score or coins come back, and are 29 to 37 pixel tiles big enough to tap?
+- [ ] **Paw-ball** (in beta since 2026-12-13; README "Paw-ball"; Rayla its star, the owner's call, with Ezer the other choice once his pictures are in): play it. Do the paws feel right (speed, how far up they go, tapping the halves of the table on a phone), is the table too plain or too busy, and are the targets right (1,000 to 6,000 points, set by a plain player that never aims)? Ideas: ramps, multiball, a nudge, a second table. Then it joins `GAMES`.
 - [ ] **Scent Trail** (in beta since 2026-12-13; README "Scent Trail"; Higgins picked at random as his star): play it. Are the trails fair (some words join through senses people may not know, like FAST and OBSCENE, or REGULAR and SOLDIER: should rarer senses be left out, or is tapping a word for its meaning enough), is the level shape right (par 2 to 6, 8 to 18 words to choose from), and should over par count as a slip? Ideas: pairs of same-meaning words as a second mode. Then it joins `GAMES`.
 - [ ] **Wild-cat Map** (in beta since 2026-12-13; README "Wild-cat Map"; Willow picked at random as her star): play it. Is dragging a small country onto its gap easy enough on a phone (it counts within about 14 pixels), are three misses the right line for a slip, and are the ranges right? They're the IUCN's maps as best known, checked against GBIF; an IUCN Red List API key (a network secret for `api.iucnredlist.org`) would let a session check them country by country. Ideas: Odd One Out rounds, a world level with several cats. Then it joins `GAMES`.
 - [ ] **Kaleidocat** (in beta since 2026-12-13; README "Kaleidocat"; Marmalade picked at random as its star): play it. Are the colours easy to tell apart (especially green from teal, and the deep blue), is turning only clockwise right (or should there be a way back), and is the level shape right (2 to 6 panes)? Ideas: panes that flip as well as turn. Then it joins `GAMES`.
@@ -258,9 +259,7 @@ a request, and it can bend round which new cats are drawn.
 1. [ ] **Cat Flap** (Fliptogram, Cat Spells): every letter is paired with another; flip the tiles, each a little cat
    flap swinging to its partner letter, until every row spells a word, in few flips. The puzzle maker has to pair the
    letters so every row can spell a word.
-2. [ ] **Paw-ball** (pinball, On the Prowl): a playroom table with paws for flippers, springs for bumpers, box ramps
-   and toy mice. Flippers are moving pieces Wind Up's physics doesn't have yet: the hardest to build.
-3. [ ] **Special Delivery** (Curious Cat): the cat carries each gift to the right person's shoes by the shortest
+2. [ ] **Special Delivery** (Curious Cat): the cat carries each gift to the right person's shoes by the shortest
    route, avoiding the dog. The rules for gifts, routes and dog still need working out.
 
 Shortlisted, not yet in the order:
