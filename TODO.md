@@ -65,6 +65,7 @@ Beta label and `noindex` line come out.
   making a word, which the rules now allow), and re-run the ladder calibration. On a phone: is the soft purr too loud
   or too quiet (`purring.base`), and should Moonpie tremble a little while it's on (offered)?
 - [ ] **Lucky 9** (in beta since 2026-12-12; README "Lucky 9"; Willow picked at random as its star; built from the owner's screenshot of a number pair-clearing puzzle, then reworked with the owner the same day: a 9 clears on its own, emptied rows and columns close up, Spotlight and Colours switches): play it. Are the eight levels (rows and Adds; level 8 has no Adds) too easy or hard (the plain player left 81% of Adds unused at level 1, and finishes only half of undealt level-8 piles), is Add (copying what's left) fun, should a score or coins come back, and are 29 to 37 pixel tiles big enough to tap?
+- [ ] **Cushion Stack** (in beta since 2026-12-13; README "Cushion Stack"; Ferguson picked at random as its star): play it. Is the level shape right (4 to 8 cushions, then 4 to 7 with patterned sides from level 6), is par too strict for the gold paw on the bigger stacks, and does the flip read well on a phone? Then it joins `GAMES`.
 - [ ] **Morning Stretch** (in beta since 2026-12-11; README "Morning Stretch"; Gus picked at random as its star): play a few levels online (clues come from Wiktionary). Do the clues read well, is the level shape right (3 to 6 words, the new letter marked on levels 1 to 4, rarer words from 5 to 8), and is the tray big enough to tap? Ideas: a free second clue as a hint, a Daily mode. Then it joins `GAMES`.
 - [ ] **Pawstcards** (in beta since 2026-11-11, 60 countries): see whether the easier start of 2026-12-01 (Pick, three
   untimed warm-ups of the 20 most famous places, wrong names from other continents) and the postcards picked again for
@@ -275,8 +276,6 @@ Shortlisted, not yet in the order:
   it's opened?
 - [ ] **Pile of Cat Toys** (a working name; pick-up sticks, Curious Cat): wands, pipe cleaners and straws tipped out
   of the toy basket; take off one with nothing on it, until the heap's gone.
-- [ ] **Cushion Stack** (a working name; pancake sorting, Curious Cat): flip the cushions into order, biggest at the
-  bottom, so the cat can nap on top.
 - [ ] **Moonpurrs** (rhythm game, On the Prowl): Moonpie hops cloud to cloud in dreamland in time with her purr,
   gathering purrs, until it sputters into snores.
 - [ ] **Find the Twins** (Dobble, Spot It; Kitten Play): bowls of toys; find the two that match.

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cushion Stack</title>
+<script src="../move.js?v=2026-12-13.1"></script>
+<meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
+<!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
+<meta name="robots" content="noindex">
+<script>
+// A home-screen app can keep showing an old saved copy of this page. Check for a newer
+// version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
+(function () {
+  var BUILD = "2026-12-13.1"; window.SITE_BUILD = BUILD;
+  fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
+    v = v.trim(); var tried = null;
+    try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
+    if (v && v !== BUILD && tried !== v) { try { sessionStorage.setItem("catdoku.reloadedFor", v); } catch (e) {} location.reload(); }
+  }).catch(function () {});
+})();
+</script>
+
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#ECEEE7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1F1C24" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../games.css?v=2026-12-13.1">
+<style>
+/* Ferguson sits beside the title, and lies on top of the stack once it's in order. */
+.title{display:flex;align-items:flex-end;gap:6px}
+.ferg{display:block;height:46px;width:auto;margin-bottom:-4px}
+/* the stack: cushions on a rug, drawn as one SVG; tap a cushion to flip it and everything above it */
+.stackbox{position:relative;width:var(--board);--aspect:1;aspect-ratio:1;margin:0 auto;box-sizing:border-box;
+  background:var(--panel);border:3px solid var(--ink);border-radius:12px;overflow:hidden}
+.stackbox svg{display:block;width:100%;height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.cush{cursor:pointer}
+.rug{fill:color-mix(in srgb,#ECA818 30%,#fff);stroke:#2A2530;stroke-width:2}
+.cush .face{stroke:#2A2530;stroke-width:2}
+.flipping{transition:transform .28s ease-in;transform-box:view-box}
+.card img.leappic{display:block;width:60%;max-width:240px;height:auto;margin:0 auto 6px}
+@media (orientation:landscape) and (max-height:500px){body:not(.full) main > .stackbox.stage{height:calc(var(--board));max-height:none}}
+@media (prefers-reduced-motion:reduce){.flipping{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header><div class="title"><h1>Cushion Stack</h1><span class="beta" title="Still being made: things may change">Beta</span><img class="ferg" id="ferg" src="../cats/ferguson-sit.webp" alt="Ferguson, sitting"></div><div class="stripe"></div><p class="tagline">Flip the cushions into a stack for Ferguson's nap</p></header>
+  <nav class="games" id="games" aria-label="Games"></nav>
+
+  <div class="status"><span id="count"></span><button class="timer" id="timer" hidden></button><span class="msg" id="msg" aria-live="polite"></span></div>
+
+  <div class="wrap stage stackbox" id="board"><svg id="stack" viewBox="0 0 320 320" role="img" aria-label="The stack of cushions"></svg></div>
+  <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+
+  <div class="actions">
+    <button id="hintBtn">Hint</button>
+    <button id="undoBtn">Undo</button>
+    <button id="restartBtn">Restart</button>
+    <button id="linkBtn">Share</button>
+    <button id="bestBtn">Best times</button>
+    <button id="helpBtn">How to play</button>
+  </div>
+  <div class="bar">
+    <label>Level <select id="levelSel" aria-label="Level"></select></label>
+    <button id="newBtn" class="primary">New stack</button>
+  </div>
+
+</main>
+
+<script src="../games.js?v=2026-12-13.1"></script>
+<script>
+/* ---------- the rules ---------- */
+// A stack of cushions, each a different size. Tap one and it flips over with everything above it (a pancake flip),
+// until the biggest is at the bottom and the smallest on top. From level 6 each cushion has a patterned side, and the
+// stack is only done with every pattern facing up. Par is the fewest flips there are, worked out for every stack.
+// A stack is a list from the top, each cushion its size (1 is the smallest), minus when its pattern faces down.
+const LEVELS = [null, {n: 4, par: [3, 4]}, {n: 5, par: [4, 5]}, {n: 6, par: [5, 6]}, {n: 7, par: [6, 7]}, {n: 8, par: [7, 8]},
+  {n: 4, sides: true, par: [4, 6]}, {n: 5, sides: true, par: [6, 7]}, {n: 6, sides: true, par: [7, 8]}, {n: 7, sides: true, par: [8, 10]}];
+const MAX_LEVEL = 9;
+/* LOGIC */
+// flip the top k cushions: their order turns round, and with sides they turn over too
+function flipTop(s, k, sides) { const t = s.slice(0, k).reverse(); return (sides ? t.map(x => -x) : t).concat(s.slice(k)); }
+// how many neighbours (and the bottom cushion on the rug) are out of place; no flip mends more than one, so it's a
+// lower bound on the flips still needed, and 0 only when the stack is done
+function gaps(s, sides) {
+  let h = 0; const n = s.length;
+  for (let i = 0; i < n; i++) { const a = s[i], b = i + 1 < n ? s[i + 1] : n + 1; if (sides ? b - a !== 1 : Math.abs(a - b) !== 1) h++; }
+  return h;
+}
+// the fewest flips, as a list of how many cushions each flip takes (IDA*: deepen the search a flip at a time)
+function solve(s, sides) {
+  const n = s.length, path = [];
+  let bound = gaps(s, sides), next;
+  const dfs = (st, g, last) => {
+    const h = gaps(st, sides); if (h === 0) return true;
+    if (g + h > bound) { next = Math.min(next, g + h); return false; }
+    for (let k = sides ? 1 : 2; k <= n; k++) {
+      if (k === last) continue;   // flipping the same cushions straight back undoes it
+      path.push(k); if (dfs(flipTop(st, k, sides), g + 1, k)) return true; path.pop();
+    }
+    return false;
+  };
+  while (bound <= 3 * n) { next = Infinity; if (dfs(s, 0, 0)) return path.slice(); bound = next; }
+  return null;
+}
+// a stack for a level: shuffled until its par is in the level's range
+function makeStack(level, seed) {
+  let s0 = seed >>> 0 || 1;
+  const rnd = () => { s0 ^= s0 << 13; s0 >>>= 0; s0 ^= s0 >>> 17; s0 ^= s0 << 5; s0 >>>= 0; return s0 / 4294967296; };
+  const L = LEVELS[level];
+  for (let t = 0; t < 400; t++) {
+    const s = [...Array(L.n)].map((_, i) => i + 1);
+    for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; }
+    if (L.sides) for (let i = 0; i < s.length; i++) if (rnd() < .5) s[i] = -s[i];
+    const p = solve(s, !!L.sides);
+    if (p && p.length >= L.par[0] && p.length <= L.par[1]) return {stack: s, par: p.length};
+  }
+  return null;
+}
+/* END LOGIC */
+
+/* ---------- game state ---------- */
+// game: {level, stack (from the top), orig (as dealt), par, flips, history, won, hinted, restarted, slipped…}
+const STORE = "catdoku.cushionstack.v1";
+const $ = G.$;
+let state = G.load(STORE);
+let settings = Object.assign({level: 1}, state.settings);
+let game = state.game || null, busy = false, running = false;
+G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.flips > game.par);
+const save = () => G.save(STORE, {settings, game});
+const playing = () => game && !game.won && !busy && !running && !$("overlay").classList.contains("show");
+const sides = () => !!LEVELS[game.level].sides;
+const levelName = n => `Level ${n} · ${LEVELS[n].n} cushions${LEVELS[n].sides ? ", pattern up" : ""}`;
+const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
+const done = s => gaps(s, sides()) === 0;
+// the cushions' colours by size, smallest first: a stack in order shows the rainbow (palette colours)
+const COLOURS = ["#B94588", "#8D78AD", "#7885BA", "#73A7AE", "#6AA673", "#B3B94B", "#ECA818", "#E16A4A", "#BD5538", "#4E577D"];
+const COLOUR_NAMES = ["plum", "lavender", "periwinkle", "teal", "green", "lime", "gold", "coral", "brick", "blue"];
+const W = 320, H = 320, RUG = 292;
+
+/* ---------- drawing ---------- */
+const hints = G.hinter({game: () => game, key: () => game ? game.stack.join(",") : "", draw: () => draw()});   // marks {at: i}
+let cursor = -1;
+function geometry() {
+  const n = game.stack.length, ch = Math.min(44, (RUG - 70) / n);
+  return {n, ch, y: i => RUG - (n - i) * ch, w: size => 74 + (Math.abs(size) - 1) * (220 / Math.max(1, n - 1))};
+}
+function cushion(size, x, y, w, h, i) {
+  const c = COLOURS[Math.abs(size) - 1], up = size > 0;
+  let out = `<rect class="face" x="${x}" y="${y + 1}" width="${w}" height="${h - 2}" rx="${Math.min(12, h / 2 - 1)}" fill="${c}"/>`;
+  if (sides()) {
+    // the patterned side: a band of white paw dots along the face that's up (or down, once it's turned over)
+    const band = up ? y + 3 : y + h / 2, dots = Math.max(3, Math.floor(w / 22));
+    out += `<rect x="${x + 6}" y="${band}" width="${w - 12}" height="${h / 2 - 3}" rx="${Math.min(8, h / 4)}" fill="#fff" opacity=".28" pointer-events="none"/>`;
+    for (let d = 0; d < dots; d++) out += `<circle cx="${x + (d + .5) * w / dots}" cy="${band + h / 4 - 1.5}" r="${Math.min(3.2, h / 9)}" fill="#fff" pointer-events="none"/>`;
+  } else {
+    out += `<circle cx="${x + w / 2}" cy="${y + h / 2}" r="${Math.min(3, h / 10)}" fill="#2A2530" opacity=".45" pointer-events="none"/>`;   // the tufted button
+  }
+  return out;
+}
+function draw() {
+  if (!game) return;
+  queueMicrotask(say);
+  const g = geometry(), s = game.stack, m = hints.current();
+  let out = `<rect x="14" y="${RUG}" width="${W - 28}" height="14" rx="7" class="rug"/>`;   // the rug
+  for (let i = 0; i < g.n; i++) {
+    const w = g.w(s[i]), x = (W - w) / 2, y = g.y(i);
+    out += `<g class="cush" data-i="${i}" aria-hidden="true">${cushion(s[i], x, y, w, g.ch, i)}</g>`;
+  }
+  if (m && m.at >= 0) { const w = g.w(s[m.at]); out += `<rect class="hintsq" x="${(W - w) / 2 - 4}" y="${g.y(m.at) - 3}" width="${w + 8}" height="${g.ch + 4}" rx="12"/>`; }
+  if (cursor >= 0 && cursor < g.n) { const w = g.w(s[cursor]); out += `<rect class="kbring" x="${(W - w) / 2 - 5}" y="${g.y(cursor) - 4}" width="${w + 10}" height="${g.ch + 6}" rx="12"/>`; }
+  if (game.won) {   // Ferguson settles on top
+    const top = g.y(0), wd = Math.min(150, (top + 8) * 202 / 139);
+    out += `<image href="${catSrc("ferguson-low")}" x="${(W - wd) / 2}" y="${top - wd * 139 / 202 + 8}" width="${wd}" height="${wd * 139 / 202}"/>`;
+  }
+  $("stack").innerHTML = out;
+  $("ferg").hidden = game.won;
+  update();
+}
+function update() {
+  $("count").textContent = game.won ? `Done in ${game.flips} flip${game.flips === 1 ? "" : "s"} · par ${game.par}` : `${game.flips} flip${game.flips === 1 ? "" : "s"} · par ${game.par}`;
+  undo.sync(); $("hintBtn").disabled = game.won;
+}
+function describeCushion(v) { return `${COLOUR_NAMES[Math.abs(v) - 1]} size ${Math.abs(v)}${sides() ? (v > 0 ? ", pattern up" : ", pattern down") : ""}`; }
+function say() {
+  if (!game) return;
+  G.describe($("stack"), `A stack of ${game.stack.length} cushions, from the top: ${G.listed(game.stack.map(describeCushion))}. ` +
+    (game.won ? "In order, with Ferguson asleep on top." : `Tap a cushion to flip it and everything above it.${cursor >= 0 ? ` The cursor is on cushion ${cursor + 1} from the top.` : ""} Arrow keys move; Space flips.`));
+}
+
+/* ---------- playing ---------- */
+function flipAt(i) {
+  if (!playing() || i < 0 || i >= game.stack.length) return;
+  const k = i + 1;
+  if (k === 1 && !sides()) { G.note("Flip the top cushion with more under it: on its own it stays the same.", 3000); return; }
+  game.started = true; hints.clear();
+  undo.push();
+  const after = () => {
+    game.stack = flipTop(game.stack, k, sides()); game.flips++; busy = false; save(); draw();
+    if (done(game.stack)) win();
+  };
+  G.sound.play("tap");
+  // the flipped cushions turn over together (turned round a line through their middle), then the stack is drawn again
+  const g = geometry(), group = document.createElementNS("http://www.w3.org/2000/svg", "g"), mid = (g.y(0) + g.y(i) + g.ch) / 2;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { after(); return; }
+  busy = true;
+  group.setAttribute("class", "flipping"); group.style.transformOrigin = `160px ${mid}px`;
+  const els = [...$("stack").querySelectorAll(".cush")].filter(e => +e.dataset.i <= i);
+  $("stack").insertBefore(group, els[0]); for (const e of els) group.append(e);
+  requestAnimationFrame(() => requestAnimationFrame(() => { group.style.transform = "scaleY(-1)"; }));
+  setTimeout(after, 300);
+}
+$("stack").addEventListener("pointerdown", e => {
+  const c = e.target.closest(".cush"); if (!c) return;
+  e.preventDefault(); flipAt(+c.dataset.i);
+});
+// Undo gives back the last flip; each step is the stack as it was.
+const undo = G.history({game: () => game, take: () => ({stack: game.stack.slice(), flips: game.flips}),
+  back: (h, g) => { g.stack = h.stack.slice(); g.flips = h.flips; }, can: playing, after: () => { draw(); save(); }, restart: true});
+$("restartBtn").onclick = () => {
+  if (undo.restart(g => { g.stack = decode(g.orig); g.flips = 0; })) { slip(); G.note("The stack is back as it was. Undo brings your flips back.", 4000); }
+};
+const keys = G.gridKeys({on: () => playing(), size: () => [1, game.stack.length], start: () => 0,
+  show: i => { cursor = i; draw(); }, act: i => flipAt(i)});
+
+/* ---------- hints ---------- */
+// Shows the cushion to flip from (the next flip on a shortest way to the end), and on asking again how many to go.
+$("hintBtn").onclick = () => {
+  if (!playing()) return;
+  const p = solve(game.stack, sides()); if (!p || !p.length) return;
+  const again = hints.level() > 0;
+  game.hinted = true; slip(); game.started = true; save();
+  const i = p[0] - 1, n = p.length;
+  hints.show({at: i}, again ? `Flip from the gold cushion up: then ${n - 1} more flip${n === 2 ? "" : "s"} finish it.` : (i === 0 ? "Turn the top cushion over." : "Flip from the gold cushion up."));
+};
+
+/* ---------- endings ---------- */
+const climb = G.ladder("cushionstack", MAX_LEVEL);
+function slip() {
+  if (game.slipped || game.won) return;
+  game.slipped = true;
+  const r = climb.lost(game.level);
+  if (r.down) { game.down = r.next; settings.level = r.next; $("levelSel").value = r.next; }
+  save();
+}
+function win() {
+  game.won = true; G.finishClock(game); hints.clear(); G.sound.play("word");
+  let next = game.down || game.level;
+  if (!game.slipped) { const r = climb.won(game.level); next = r.next; game.climbLine = climb.say(r); }
+  settings.level = next; $("levelSel").value = next; save();
+  draw();
+  G.track(`Cushion Stack solved level ${game.level}`);
+  running = true;
+  const g = game;
+  setTimeout(() => { running = false; if (game === g) finishCard(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 400 : 1100);
+}
+function finishCard() {
+  const next = settings.level, gold = !game.restarted && !game.hinted && game.flips <= game.par;
+  let text = game.flips <= game.par ? `In ${game.flips} flips, the fewest there are.` : `In ${game.flips} flips (par ${game.par}).`;
+  text += " " + (game.down ? `That's 3 hints or restarts at level ${game.level}, so next comes level ${game.down}.`
+    : game.slipped ? "A stack with a hint or a restart doesn't count toward moving up." : game.climbLine || "");
+  const pic = new Image(); pic.className = "leappic"; pic.src = catSrc("ferguson-leap"); pic.alt = "Ferguson, leaping";
+  G.winCard(text, () => { G.closeCard(); startLevel(next); }, "Admire my stack", game.result,
+    {title: "Nap time!", gold, goldWhy: "In par, with no hints or restarts!", goldPic: [pic], next: G.ANOTHER,
+     after: G.otherSize($("levelSel"), next, startLevel, G.CHANGE)});
+}
+
+/* ---------- new stacks ---------- */
+const encode = s => s.map(v => String.fromCharCode((v > 0 ? 97 : 65) + Math.abs(v) - 1)).join("");
+const decode = c => [...c].map(ch => { const k = ch.charCodeAt(0); return k >= 97 ? k - 96 : -(k - 64); });
+function startLevel(n) { settings.level = n; $("levelSel").value = n; save(); newPuzzle(); }
+function begin(stack, par, level) {
+  game = {level, stack: stack.slice(), orig: encode(stack), par, flips: 0, history: [], won: false, ...G.freshClock()};
+  hints.clear(); cursor = -1;
+}
+function newPuzzle() {
+  const n = settings.level, d = makeStack(n, Math.floor(Math.random() * 4e9));
+  begin(d.stack, d.par, n);
+  G.closeCard(); G.note(LEVELS[n].sides && !(LEVELS[n - 1] || {}).sides ? "New: every cushion pattern side up." : "");
+  draw(); save();
+  G.track(`Cushion Stack new puzzle level ${n}`);
+  helpOnFirstVisit();
+}
+
+/* ---------- sharing ---------- */
+$("linkBtn").onclick = () => { if (game && !busy) G.shareCard({name: "Cushion Stack", won: game.won, what: "stack",
+  puzzle: () => ({g: "cushionstack", N: game.level, c: game.orig})}); };
+function validStack(c, level) {
+  const L = LEVELS[level]; if (!L || typeof c !== "string" || c.length !== L.n || !(L.sides ? /^[a-zA-Z]+$/ : /^[a-z]+$/).test(c)) return false;
+  const s = decode(c).map(Math.abs).sort((a, b) => a - b); return s.every((v, i) => v === i + 1);
+}
+function openShared(d) {
+  if (!LEVELS[d.N] || !validStack(d.c, d.N)) return G.note("That share link didn't work.", 5000);
+  const s = decode(d.c), p = solve(s, !!LEVELS[d.N].sides);
+  begin(s, p.length, d.N);
+  settings.level = d.N; $("levelSel").value = d.N;
+  draw(); save();
+}
+
+/* ---------- how to play ---------- */
+function showHelp() {
+  settings.seenHelp = false; helpOnFirstVisit();
+  if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
+}
+function helpOnFirstVisit() {
+  if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
+  const turn = G.yourTurn(() => game, g => { game = g; }, () => draw());
+  const cush = () => [...$("stack").querySelectorAll(".cush")];
+  const steps = [
+    {say: "Tap a cushion: it flips with all above", els: cush(), try: {done: () => game.flips > 0, yes: "Flipped"}, ...turn.upTo},
+    {say: "Biggest at the bottom, smallest on top", els: [$("stack")]},
+    {say: "Later on: every pattern side up", els: [$("stack")], later: true},
+    {say: "Par: the fewest flips there are", els: [$("count")]},
+    {say: "Stuck? Hint shows a flip", els: [$("hintBtn")]},
+  ];
+  G.spotlight({grid: $("stack"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+}
+
+for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
+$("levelSel").onchange = e => { G.closeCard(); startLevel(+e.target.value); };
+$("newBtn").onclick = () => { G.closeCard(); newPuzzle(); };
+$("helpBtn").onclick = showHelp;
+
+G.nav("cushionstack");
+G.checkClock(game);
+G.setupTimer({name: "cushionstack", game: () => game, playing: g => !g.won, save, label: levelName, noun: "level"});
+$("bestBtn").onclick = () => G.showBests("Best times", game ? game.level : settings.level);
+if (!(settings.level >= 1 && settings.level <= MAX_LEVEL)) settings.level = 1;
+$("levelSel").value = settings.level;
+
+const shared = G.readShare("cushionstack");
+const hadSave = !!game;
+if (hadSave) G.reopen(() => {
+    if (!LEVELS[game.level] || !validStack(game.orig, game.level) || !Array.isArray(game.stack) || game.stack.length !== LEVELS[game.level].n || !(game.par > 0)) throw new Error("the saved stack doesn't fit its level");
+    draw();
+    if (game.won) finishCard();
+    helpOnFirstVisit();
+  }, why => { game = null; newPuzzle(); G.note(why, 0); });
+else if (!shared) newPuzzle();
+const shareOpts = () => ({name: "Cushion Stack", inProgress: !!(game && !game.won && game.flips > 0), open: openShared, after: helpOnFirstVisit});
+if (shared) G.offerShare(shared, {...shareOpts(), fresh: hadSave ? null : why => Promise.resolve(newPuzzle()).then(() => { G.note(why, 6000); })});
+window.addEventListener("hashchange", () => { const d = G.readShare("cushionstack"); if (d) G.offerShare(d, shareOpts()); });
+</script>
+
+<script data-goatcounter="https://rhymes-with-tree.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
