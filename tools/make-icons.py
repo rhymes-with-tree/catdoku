@@ -667,10 +667,10 @@ def pawstcards():
 
 def clawmarks():
     # a sheet opened out with its creases, and the four claw marks one claw made through it folded in four, mirrored across them
-    out = f'<rect x="18" y="18" width="64" height="64" rx="3" fill="#fff" stroke="{INK}" stroke-width="2.5"/>'
-    out += f'<path d="M50 18V82M18 50H82" stroke="{RED}" stroke-width="1.8" stroke-dasharray="4 3"/>'
+    out = f'<rect x="18" y="18" width="64" height="64" rx="3" fill="{TEAL}" stroke="{INK}" stroke-width="2.5"/>'
+    out += f'<path d="M50 18V82M18 50H82" stroke="{INK}" stroke-width="1.8" stroke-dasharray="4 3"/>'
     for cx, cy, fx, fy in ((30, 30, 1, 1), (70, 30, -1, 1), (30, 70, 1, -1), (70, 70, -1, -1)):
-        out += f'<rect x="{cx - 9}" y="{cy - 9}" width="18" height="18" rx="2" fill="{tint(YELLOW, .35)}"/>'
+        out += f'<rect x="{cx - 9}" y="{cy - 9}" width="18" height="18" rx="2" fill="{PAPER}"/>'
         for d in (-5, 0, 5):
             out += f'<path d="M{cx + d * fx - 2.5 * fx} {cy + 6 * fy}L{cx + d * fx + 2.5 * fx} {cy - 6 * fy}" stroke="{RED}" stroke-width="2.4" stroke-linecap="round"/>'
     return frame(PAPER, out)

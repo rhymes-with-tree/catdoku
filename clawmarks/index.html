@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Claw Marks</title>
-<script src="../move.js?v=2026-12-13.6"></script>
+<script src="../move.js?v=2026-12-13.7"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-13.6"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-13.7"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-13.6">
+<link rel="stylesheet" href="../games.css?v=2026-12-13.7">
 <style>
 .title{display:flex;align-items:flex-end;gap:6px}
 .star{display:block;height:46px;width:auto;margin-bottom:-4px}
@@ -67,7 +67,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-13.6"></script>
+<script src="../games.js?v=2026-12-13.7"></script>
 <script>
 /* ---------- the rules ---------- */
 // A square sheet of paper is folded a few times, each fold along a line between squares, the shorter side laid over
@@ -77,11 +77,14 @@ const LEVELS = [null, {n: 4, folds: 1, marks: 1}, {n: 4, folds: 2, marks: 1}, {n
   {n: 8, folds: 2, marks: 1}, {n: 8, folds: 2, marks: 2}, {n: 8, folds: 3, marks: 1},
   {n: 8, folds: 2, marks: 2, off: true, least: 3}, {n: 8, folds: 3, marks: 2, off: true, least: 5}, {n: 8, folds: 4, marks: 2, off: true, least: 6}];
 const MAX_HOLES = 16;   // more than that is a chore to tap in
+// origami paper: one palette colour a sheet (gold is left out, as the hint's own colour)
+const PAPERS = ["#E16A4A", "#73A7AE", "#6AA673", "#B3B94B", "#8D78AD", "#7885BA", "#B94588"];
 const MAX_LEVEL = 9;
 /* LOGIC */
 // The folded paper ("packet"): w × h squares at (ox, oy) on the open sheet, each holding the squares of the open sheet
-// folded onto it (cells[y][x], a list of [x, y]).
-function openPacket(n) { return {w: n, h: n, ox: 0, oy: 0, cells: [...Array(n)].map((_, y) => [...Array(n)].map((_, x) => [[x, y]]))}; }
+// folded onto it (cells[y][x], a list of [x, y, up] from the bottom layer to the top; up is 1 while the square's
+// coloured side faces up, as on origami paper, and 0 once it's been turned over to its white back).
+function openPacket(n) { return {w: n, h: n, ox: 0, oy: 0, cells: [...Array(n)].map((_, y) => [...Array(n)].map((_, x) => [[x, y, 1]]))}; }
 // fold along the line p squares in from the left (v) or top (h); the shorter side goes over the longer (the left
 // side when they're equal and over is "a", the right when it's "b")
 function fold(pk, v, p, over) {
@@ -95,7 +98,7 @@ function fold(pk, v, p, over) {
     if (left) c -= p;
     const tx = v ? c : x, ty = v ? y : c;
     // a layer folded over lands on top, in the opposite order
-    if (moved) cells[ty][tx].push(...pk.cells[y][x].slice().reverse()); else cells[ty][tx].unshift(...pk.cells[y][x]);
+    if (moved) cells[ty][tx].push(...pk.cells[y][x].slice().reverse().map(([a, b, u]) => [a, b, 1 - u])); else cells[ty][tx].unshift(...pk.cells[y][x]);
   }
   return {w: nw, h: nh, ox: pk.ox + (v && left ? p : 0), oy: pk.oy + (!v && left ? p : 0), cells};
 }
@@ -130,7 +133,7 @@ function makeSheet(level, seed) {
     if (total > MAX_HOLES || total < (L.least || 0)) continue;
     const holes = new Array(L.n * L.n).fill(false);
     for (const [x, y] of marks) for (const [hx, hy] of pk.cells[y][x]) holes[hy * L.n + hx] = true;
-    return {n: L.n, folds, marks, holes, steps};
+    return {n: L.n, folds, marks, holes, steps, colour: PAPERS[Math.floor(rnd() * PAPERS.length)]};
   }
   return null;
 }
@@ -156,6 +159,7 @@ const missing = () => sheet.holes.map((h, i) => h && !game.marked[i] ? i : -1).f
 
 /* ---------- drawing ---------- */
 const W = 320, GAP = 6, PAD = 10;
+const back = () => `color-mix(in srgb, ${sheet.colour} 22%, #fff)`;   // the back of the paper: nearly white
 const hints = G.hinter({game: () => game, key: () => game ? game.marked.map(Number).join("") : "", draw: () => draw()});   // marks {at, bad, packet}
 let cursor = -1;
 function layout() {
@@ -181,9 +185,10 @@ function thumb(i, x0, y0, tw) {
   const n = sheet.n, c = tw / n, pk = sheet.steps[i], f = sheet.folds[i];
   let out = `<g class="thumb" data-t="${i}"><rect x="${x0}" y="${y0}" width="${tw}" height="${tw}" fill="none" stroke="#2A2530" stroke-opacity=".3" stroke-dasharray="2 2"/>`;
   for (let y = 0; y < pk.h; y++) for (let x = 0; x < pk.w; x++) {
-    const L = pk.cells[y][x].length, X = x0 + (pk.ox + x) * c, Y = y0 + (pk.oy + y) * c;
-    out += `<rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="#fff"/>`;
-    if (L > 1) out += `<rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="#8D78AD" opacity="${Math.min(.7, .16 * (L - 1))}"/>`;
+    const layers = pk.cells[y][x], L = layers.length, X = x0 + (pk.ox + x) * c, Y = y0 + (pk.oy + y) * c;
+    // the top layer's side (coloured, or the paler back), darker the thicker the paper
+    out += `<rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="${layers[L - 1][2] ? sheet.colour : back()}"/>`;
+    if (L > 1) out += `<rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="#2A2530" opacity="${Math.min(.45, .1 * (L - 1))}"/>`;
   }
   const px = x0 + pk.ox * c, py = y0 + pk.oy * c;
   for (let y = 1; y < pk.h; y++) out += `<path d="M${px} ${py + y * c}h${pk.w * c}" stroke="#2A2530" stroke-opacity=".15"/>`;
@@ -192,18 +197,20 @@ function thumb(i, x0, y0, tw) {
   if (f) {
     const len = f.v ? pk.w : pk.h, left = f.p < len - f.p || (f.p === len - f.p && f.over === "a");
     const span = left ? f.p : len - f.p, at = f.p * c;
-    if (f.v) out += `<path d="M${px + at} ${py - 3}v${pk.h * c + 6}" stroke="#BD5538" stroke-width="1.8" stroke-dasharray="3 2"/>`;
-    else out += `<path d="M${px - 3} ${py + at}h${pk.w * c + 6}" stroke="#BD5538" stroke-width="1.8" stroke-dasharray="3 2"/>`;
+    // the fold line, ink dashes on a white line, and the arrow white with an ink edge, to show on every colour of paper
+    const line = f.v ? `M${px + at} ${py - 3}v${pk.h * c + 6}` : `M${px - 3} ${py + at}h${pk.w * c + 6}`;
+    out += `<path d="${line}" stroke="#fff" stroke-width="2.6"/><path d="${line}" stroke="#2A2530" stroke-width="1.6" stroke-dasharray="3 2"/>`;
     // the arrow: from the middle of the side that moves, over the line, to where it lands
     const d = span * c / 2 + .1, mid = f.v ? py + pk.h * c / 2 : px + pk.w * c / 2, sgn = left ? 1 : -1, bend = Math.min(tw / 4, d + 4);
     const a = at - sgn * d, b = at + sgn * d;
     const P = (u, w) => f.v ? `${px + u} ${w}` : `${w} ${py + u}`;
-    out += `<path d="M${P(a, mid)}Q${P(at, mid - bend)} ${P(b, mid - 2)}" fill="none" stroke="#E16A4A" stroke-width="2.6" stroke-linecap="round"/>`;
+    out += `<path d="M${P(a, mid)}Q${P(at, mid - bend)} ${P(b, mid - 2)}" fill="none" stroke="#2A2530" stroke-width="4.6" stroke-linecap="round"/>`;
+    out += `<path d="M${P(a, mid)}Q${P(at, mid - bend)} ${P(b, mid - 2)}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`;
     // a solid arrowhead pointing the way the curve ends (from its control point to its end)
     let du = b - at, dw = bend - 2; const l = Math.hypot(du, dw); du /= l; dw /= l;
     const hs = 6, tipU = b + du * 2, tipW = mid - 2 + dw * 2;
     const pts = [[tipU, tipW], [tipU - du * hs - dw * hs * .6, tipW - dw * hs + du * hs * .6], [tipU - du * hs + dw * hs * .6, tipW - dw * hs - du * hs * .6]];
-    out += `<path d="M${pts.map(([u, w]) => P(u, w)).join("L")}Z" fill="#E16A4A" stroke="#2A2530" stroke-width=".8" stroke-linejoin="round"/>`;
+    out += `<path d="M${pts.map(([u, w]) => P(u, w)).join("L")}Z" fill="#fff" stroke="#2A2530" stroke-width="1.2" stroke-linejoin="round"/>`;
   } else for (const [x, y] of sheet.marks) out += claw(x0 + (pk.ox + x) * c, y0 + (pk.oy + y) * c, c);
   return out + `<text x="${x0 + tw / 2}" y="${y0 + tw + 12}" font-size="10" text-anchor="middle" fill="#2A2530" font-family="'Baloo 2',sans-serif" font-weight="700">${f ? `Fold ${i + 1}` : "Claws"}</text></g>`;
 }
@@ -216,12 +223,12 @@ function draw() {
   let out = "";
   for (let i = 0; i < g.k; i++) out += thumb(i, ...g.at(i), g.tw);
   // the sheet opened out, with its creases
-  out += `<g id="open"><rect x="${g.gridX}" y="${g.gridY}" width="${g.gs}" height="${g.gs}" fill="#fff" stroke="#2A2530" stroke-width="2"/>`;
+  out += `<g id="open"><rect x="${g.gridX}" y="${g.gridY}" width="${g.gs}" height="${g.gs}" fill="${sheet.colour}" stroke="#2A2530" stroke-width="2"/>`;
   for (let i = 0; i < n * n; i++) {
     const X = g.gridX + (i % n) * c, Y = g.gridY + Math.floor(i / n) * c;
     const hole = game.won && sheet.holes[i];
-    out += `<g class="sq" data-i="${i}"><rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="${hole ? "#F9E5BA" : "#fff"}" stroke="#2A2530" stroke-opacity=".18"/>` +
-      (game.marked[i] || hole ? claw(X + c * .1, Y + c * .1, c * .8, hole ? "#BD5538" : "#2A2530") : "") + "</g>";
+    out += `<g class="sq" data-i="${i}"><rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="${hole ? "#F7F8F3" : sheet.colour}" stroke="#2A2530" stroke-opacity=".22"/>` +
+      (game.marked[i] || hole ? claw(X + c * .1, Y + c * .1, c * .8, hole ? sheet.colour : "#2A2530") : "") + "</g>";
   }
   out += "</g>";
   if (m) {
