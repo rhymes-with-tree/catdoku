@@ -77,6 +77,8 @@
 @keyframes hintframe{to{opacity:.45}}
 .claw{opacity:0;animation:claw .3s ease-out forwards}
 @keyframes claw{to{opacity:1}}
+.sq.shake{animation:shakeSq .35s}
+@keyframes shakeSq{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 </style>
 </head>
 <body>
@@ -285,7 +287,8 @@ const hints = G.hinter({game: () => game, key: () => game ? stateKey() : "", dra
 const undo = G.history({game: () => game, list: g => g.moves, can: () => playing(), restart: true, after: () => { draw(); save(); G.note(""); },
   back: (m, g) => { for (const [i, was] of (typeof m[0] === "number" ? [m] : m).slice().reverse()) g.s[i] = was; }});
 const guesses = G.guesser({game: () => game, history: undo, draw: () => { draw(); save(); }, board: $("board"), what: "post"});
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice room is up: nothing of it is saved or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !$("overlay").classList.contains("show");
 
 function fresh(r) {
@@ -395,6 +398,7 @@ function tap(i, to) {
 }
 function after() {
   draw(); save();
+  if (practiceOn) return;   // the practice room's win is its last step
   const l = look();
   if (!floorLeft(l) && !l.bad.some(Boolean) && game.g.every((v, i) => v < 0 || l.num[i] === v)) win();
   // a full floor that isn't right says why, and stays until the next move; the squares at fault turn red even with
@@ -551,37 +555,38 @@ function showHelp() {
   settings.seenHelp = false; helpOnFirstVisit();
   if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
 }
-// On an empty room the walkthrough puts down example posts where none go (so it gives nothing away) and
-// takes them up again; once you've started, it points at your own posts instead and changes nothing.
+// First visit (and How to play): a practice room, 3 × 3 with a chair in each corner, so one post in the middle is seen from
+// every square. A second post in sight of the first is the deliberate wrong move: both posts shake, the line between them
+// flashes red and the new post lifts off. The player's own room is put aside and comes back as it was; nothing of the
+// practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify(game); practiceOn = true;
+  game = {level: 0, N: 3, g: [-2,-1,-2, -1,-1,-1, -2,-1,-2], post: "000010000", s: new Array(9).fill(-1), moves: [], hinted: false, restarted: false, won: false, ms: 0, timed: false, started: true};
+  draw();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; game = JSON.parse(tryWas); tryWas = null; draw();
+}
+function practiceWin() { game.won = true; G.sound.play("st.scratch", {}, .3); draw(); }   // Dottie scratches the post, as on a real win
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !playing() || document.querySelector(".spot")) return;
-  const {N, g, s, post} = game, xy = i => [i % N, Math.floor(i / N)], all = [...Array(N * N).keys()];
-  const floor = all.filter(i => g[i] === -1), started = game.moves.length > 0 || s.some(v => v !== -1);
-  // an example post: on a square where none goes, covering as much as it can; and a second it can see
-  const notAns = floor.filter(i => post[i] !== "1").sort((a, b) => stSight(N, g, b).length - stSight(N, g, a).length);
-  const own = floor.filter(i => s[i] === 1);
-  const a = started ? own[0] : notAns[0], b = a === undefined ? undefined : started ? undefined : stSight(N, g, a).find(k => k !== a && post[k] !== "1" && notAns.includes(k));
-  const show = list => started ? {} : {enter: () => { for (const k of list) game.s[k] = 1; draw(); }, leave: () => { for (const k of list) game.s[k] = -1; draw(); }};
-  const numbered = all.find(i => g[i] > 0) ?? all.find(i => g[i] >= 0);
-  const steps = [{say: "Lure Dottie to scratching posts", lit: all.filter(i => g[i] !== -1).map(xy)}];
-  // Your turn (before the player has started): put the example post up on the real floor; the walkthrough takes it
-  // down again at the end (G.yourTurn)
-  const turn = G.yourTurn(() => game, v => { game = v; }, draw);
-  if (a !== undefined && !started) steps.push({say: settings.dotFirst ? "Tap here twice for a post" : "Tap here for a post", lit: [xy(a)],
-    try: {done: () => game.s[a] === 1}, ...turn.from});
-  if (a !== undefined) steps.push({say: "She sees along rows and columns", lit: stSight(N, g, a).map(xy), tone: "ok", ...(started ? {} : turn.from)});
-  if (a !== undefined && !started && !settings.dotFirst) steps.push({say: "Tap again for a dot: no post here", lit: [xy(a)],
-    try: {done: () => game.s[a] === 0}, ...turn.from});
-  steps.push({say: "Every square must see a post", lit: floor.map(xy)});
-  if (b !== undefined) steps.push({say: "No two posts in sight of each other", lit: [xy(a), xy(b)], ...show([a, b])});
-  if (numbered !== undefined) steps.push({say: "Numbers: posts touching that furniture", lit: [numbered, ...stNear(N, numbered).filter(k => g[k] === -1)].map(xy)});
-  steps.push(
-    {say: settings.dotFirst ? "Tap once for a dot: no post here" : "Tap twice for a dot: no post here", lit: floor.slice(0, 1).map(xy), later: true},
-    {say: "Drag to dot lots at once", lit: floor.slice(0, 3).map(xy), later: true},
+  const wrong = {say: "", lit: [[1, 0]], try: {tone: "bad", yes: "", done: () => game.s[1] === 1,
+    after() { const el = $("board").children; for (const i of [1, 4]) { el[i].classList.remove("shake"); void el[i].offsetWidth; el[i].classList.add("shake"); } }},
+    enter() { enterPractice(); },
+    leave() { game.s[1] = -1; for (const d of $("board").children) d.classList.remove("shake"); draw(); }};
+  const steps = [
+    {say: "Every square sees a post. Posts can't see each other", lit: [[1, 1]], try: {done: () => game.s[4] === 1}, enter: enterPractice},
+    wrong,
+    {say: "", lit: [[1, 1]], outline: [[[1, 1]]], tone: "ok", auto: 1800, enter: practiceWin, leave: putBack},
+    {say: settings.dotFirst ? "Tap once for a dot: no post here" : "Tap twice for a dot: no post here", lit: [[1, 0]], later: true},
+    {say: "Drag to dot lots at once", lit: [[1, 0], [1, 1]], later: true},
     {say: "Not sure? Bookmark, then try it", els: [$("guessBtn")]},
     {say: "Stuck? Hint shows a square", els: [$("hintBtn")]},
-  );
-  G.spotlight({grid: $("board"), w: N, h: N, steps, done: () => { settings.seenHelp = true; save(); }});
+  ];
+  G.spotlight({grid: $("board"), w: 3, h: 3, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 
 /* ---------- start ---------- */
