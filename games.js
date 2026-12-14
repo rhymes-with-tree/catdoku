@@ -1979,6 +1979,7 @@ const G = (() => {
       tap.textContent = st.try && !st.tried ? (st.try.tip || "") : k === 0 && steps().length > 1 ? "Tap to go on" : "";
       if (!tap.textContent) tap.hidden = true;
       const card = document.createElement("span"); card.className = "card"; card.append(bw, tap);
+      if (!st.say && !tap.textContent) card.style.display = "none";   // a practice board's glow can go without words
       say.append(card); layer.append(say);
       // The words go over the board where they cover the least of the lit squares (and, among those,
       // nearest the middle), so they never sit on what the step is pointing at if they can help it.
@@ -2050,8 +2051,9 @@ const G = (() => {
         const st = o.steps[k];
         if (!st || !st.try || st.tried) return;
         if (!st.try.done()) { if (n < 15) tried(n + 1); return; }
-        st.tried = true; st.tone = "ok"; if (st.try.yes) st.say = st.try.yes;
-        show(); setTimeout(() => { if (o.steps[k] === st) next(); }, st.try.yes ? 1400 : 350);   // a quick step needs no pause
+        st.tried = true; st.tone = st.try.tone || "ok"; if (st.try.yes != null) st.say = st.try.yes;   // tone: "bad" for a deliberate wrong move (red)
+        if (st.try.after) st.try.after();   // what the board shows once the move is made (a shake, a flash)
+        show(); setTimeout(() => { if (o.steps[k] === st) next(); }, st.try.yes ? 1400 : st.try.after ? 1100 : 350);   // a quick step needs no pause
       }, 60);
     }
     const onUp = () => tried(0);

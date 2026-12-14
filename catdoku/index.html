@@ -63,6 +63,8 @@ main{padding-top:18px}
 .cell.hint::before{content:"";position:absolute;inset:0;z-index:1;box-shadow:inset 0 0 0 4px #ECA818;background:rgba(255,224,122,.35);pointer-events:none}
 .cell.hint.bad::before{box-shadow:inset 0 0 0 4px #C8392B;background:rgba(200,57,43,.18)}
 .cell.wrong::after{content:"";position:absolute;inset:3px;border:3px dashed var(--ink);border-radius:4px;background:rgba(255,255,255,.35)}
+#board.cheer .higginsface{animation:cheer .5s ease-in-out 2}
+@keyframes cheer{50%{transform:translateY(-22%) scale(1.15)}}
 @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .breed{width:var(--board);margin:0;font-size:15px;color:var(--ink-soft)}
 .breed b{color:var(--ink)}
@@ -424,7 +426,8 @@ const markTool = G.pieces({plain: "Mark", mark: "eraseBtn", many: 2, face: k => 
 
 function blankCells(N) { return Array.from({length: N * N}, () => ({cat: false, manual: false, src: []})); }
 function show(c) { return c.cat ? "cat" : (c.manual || c.src.length) ? "paw" : "empty"; }
-function save() { try { localStorage.setItem(STORE, JSON.stringify({settings, game})); } catch (e) {} }
+let practiceOn = false;   // the walkthrough's practice board is up: nothing of it is saved, graded or won
+function save() { if (practiceOn) return; try { localStorage.setItem(STORE, JSON.stringify({settings, game})); } catch (e) {} }
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(STORE));
@@ -496,7 +499,7 @@ function tap(i) {
 
 function placeCat(i) {
   const N = game.N, cell = game.cells[i];
-  if (settings.autoGrade && !isSolution(i)) {
+  if (settings.autoGrade && !practiceOn && !isSolution(i)) {
     flashBad(i);
     const h = loseLives(1);
     if (h > 0) note(`Not there. ${livesLeft(h)}`);
@@ -506,7 +509,7 @@ function placeCat(i) {
   snapshot();
   cell.cat = true; cell.manual = false; G.sound.play("put");
   if (settings.autoExclude) autoPaws();
-  if (settings.autoGrade) {
+  if (settings.autoGrade && !practiceOn) {
     const cats = catsOnBoard();
     if (cats.length === catsWanted() && cats.every(k => isSolution(k))) win();
   }
@@ -898,36 +901,49 @@ function autoNotes() {
 }
 
 /* ---------- how to play ---------- */
-// First visit only: once the first puzzle is on the board, walk through the rules on it. Nothing is
-// placed on the puzzle; the marks are only drawn over it. The cat in the middle of the "can't touch"
-// step and the paws are just examples, not where the answer's cats are.
-let tryWas = null;   // the game as it was before the walkthrough's Your turn steps
-// put the board back as it was before them (and Erase off), with nothing given away or lost
+// First visit (and How to play): a practice board, 4 × 4 with one cat down, set up so each glowing square is the only
+// move. The player's own puzzle is put aside and comes back just as it was (nothing of the practice is saved, graded
+// or counted). A cat a square away from another is a deliberate wrong move: both shake, the corner flashes red and
+// the new cat lifts off.
+let tryWas = null;
+function practiceGame() {
+  // quadrants for colours; cats at (1,0), (3,1), (0,2), (2,3), the first already down
+  const reg = [0,0,1,1, 0,0,1,1, 2,2,3,3, 2,2,3,3];
+  return {N: 4, K: 1, level: "practice", reg, sol: [1, 3, 0, 2], colors: assignColors(reg, 4), cells: blankCells(4),
+    hearts: HEARTS, livesUsed: HEARTS, status: "playing", history: [], wrong: [], ms: 0, timed: false, started: true};
+}
+// paws on every square the cats down rule out (except `keep`, which a step wants to leave open)
+function practicePaws(keep = -1) {
+  const by = ruled(catsOnBoard());
+  game.cells.forEach((c, j) => { c.manual = by[j].length > 0 && j !== keep && !c.cat; c.src = []; });
+}
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify(game); practiceOn = true;
+  game = practiceGame(); game.cells[1].cat = true; practicePaws(); buildBoard(); render();
+}
+// put the player's own board back, as it was
 function putBack() {
-  if (tryWas && JSON.stringify(game) !== tryWas) { game = JSON.parse(tryWas); note(""); save(); }
-  tryWas = null; markTool.set(false); if (game) render();
+  if (!practiceOn) return;
+  practiceOn = false; game = JSON.parse(tryWas); tryWas = null; note(""); markTool.set(false); buildBoard(); render();
 }
 function spotlightSteps() {
-  const N = game.N, r = Math.floor(N / 2), c = Math.floor(N / 2), g = game.reg[r * N + c];
-  const row = [...Array(N).keys()].map(x => [x, r]), col = [...Array(N).keys()].map(y => [c, y]);
-  const region = game.reg.flatMap((v, j) => v === g ? [[j % N, Math.floor(j / N)]] : []);
-  const around = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) around.push([c + dx, r + dy]);
-  const drag = [0, 1, 2].map(x => [x, N - 1]);
-  // Your turn steps (Apple: teach through play) are done on the real board; the game is put back just as it was
-  // afterwards (lives, undos and clock too), so nothing is given away or lost. Space or Skip goes past one.
-  // A run of them shares one starting point: the first saves the game, the last (or the walkthrough ending, see
-  // putBack) puts it back.
-  const from = {enter() { if (!tryWas) tryWas = JSON.stringify(game); }}, upTo = {...from, leave: putBack};
+  const cat = i => !!game.cells[i].cat, at = i => [i % 4, Math.floor(i / 4)];
+  const forced = (i, say, extra = {}) => ({say, lit: [at(i)], try: {done: () => cat(i), ...(extra.try || {})}, enter() { enterPractice(); if (extra.paws !== false) { practicePaws(extra.keep); render(); } }});
+  const clash = {say: "", lit: [[2, 2]], marks: [], try: {
+    tone: "bad", yes: "",
+    done: () => cat(10),
+    after() {   // both cats shake and the corner they share flashes red; the step's leave lifts the new cat off
+      const st = clash; st.marks = [[2.5, 1.5, "❌", 0.9]]; st.lines = [{edges: [[2.7, 2, 3.3, 2], [3, 1.7, 3, 2.3]]}];
+      for (const i of [7, 10]) flashBad(i);
+    }},
+    enter() { enterPractice(); practicePaws(10); game.cells[7].cat = true; practicePaws(10); render(); },
+    leave() { game.cells[10].cat = false; game.cells[10].manual = false; render(); }};
   return [
-    {say: game.K === 2 ? "Two 🐱 in every row" : "One 🐱 in every row", lit: row},
-    {say: "every column", lit: col},
-    {say: "and every color", lit: region},
-    {say: "No touching, not even corners", lit: around, marks: around.map(([x, y]) => [x, y, x === c && y === r ? FACE : "❌"])},
-    {say: "Tap twice for a 🐱", lit: [[c, r]], try: {done: () => !!(game.cells[r * N + c] || {}).cat,
-      yes: settings.autoExclude ? "🐾 means no cat here" : "Once is a 🐾: no cat here"}, ...upTo},
-    {say: "Drag for lots of 🐾", lit: drag, try: {done: () => drag.every(([x, y]) => show(game.cells[y * N + x]) === "paw"), yes: "Nice!"}, ...from},
-    {say: "Tap Erase", els: [$("eraseBtn")], try: {done: () => markTool.on()}, ...from},
-    {say: "Drag the 🐾 away", lit: drag, try: {done: () => drag.every(([x, y]) => show(game.cells[y * N + x]) !== "paw"), yes: "Erased!"}, ...upTo},
+    forced(7, "One 🐱 in every row, column and color. No touching", {paws: false}),
+    clash,
+    {...forced(8, ""), enter() { enterPractice(); practicePaws(); render(); }},
+    {...forced(14, ""), leave: putBack, try: {done: () => cat(14), after() { document.getElementById("board").classList.add("cheer"); G.sound.play("win"); setTimeout(() => document.getElementById("board").classList.remove("cheer"), 1100); }}},
     // kept back as tips on a first visit (G.spotlight)
     {say: "Not sure? Bookmark, then try it", els: [$("guessBtn")]},
     {say: "Stuck? Hint shows where to look", els: [$("hintBtn")]},
@@ -935,7 +951,7 @@ function spotlightSteps() {
 }
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || game.status !== "playing" || document.querySelector(".spot")) return;
-  G.spotlight({grid: $("board"), w: game.N, h: game.N, steps: spotlightSteps(), pics: {"🐱": FACE}, done: () => { putBack(); settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("board"), w: 4, h: 4, steps: spotlightSteps(), pics: {"🐱": FACE}, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 // How to play plays the walkthrough on the board (there's no rules card).
 function showHelp() {
