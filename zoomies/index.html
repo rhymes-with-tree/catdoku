@@ -238,7 +238,8 @@ let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, busy = false, running = false, sel = -1;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted);   // a Reset is free here (the owner's choice)
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice house is up: nothing of it is saved, graded or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const build = G.builder([zoomRays, zoomDir, zoomPath, zoomSolve, makeZoom], "makeZoom");
 const levelName = n => `Level ${n} · ${SIZE[n - 1]} × ${SIZE[n - 1]}${n === 2 ? ", extra numbers" : ""}`;
 const playing = () => game && !game.won && !busy && !running;
@@ -571,13 +572,16 @@ const runner = () => { const im = el("image", {href: "../cats/c19-31.webp", widt
 // ends.
 const steps = G.ladder("zoomies", LEVELS);
 function win() {
-  game.won = true; sel = -1; G.finishClock(game);
-  const next = steps.end(game, game.level, game.hinted, {what: "hints", none: "You had a hint, so it doesn't count toward moving up."}).next;
-  settings.level = next; $("levelSel").value = next; save();
-  G.track(`Zoomies solved level ${game.level}`);
-  build.prefetch(next);
+  game.won = true; sel = -1;
+  if (!practiceOn) {
+    G.finishClock(game);
+    const next = steps.end(game, game.level, game.hinted, {what: "hints", none: "You had a hint, so it doesn't count toward moving up."}).next;
+    settings.level = next; $("levelSel").value = next; save();
+    G.track(`Zoomies solved level ${game.level}`);
+    build.prefetch(next);
+  }
   draw();
-  const g = game, done = () => { running = false; if (game === g) finishCard(); };
+  const g = game, done = () => { if (game !== g) return; running = false; if (!practiceOn) finishCard(); };
   running = true;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setTimeout(done, 900); return; }
   // every dot turns gold, and the cat drops into the middle of the floor and spins round a few times
@@ -652,26 +656,35 @@ function showHelp() {
   settings.seenHelp = false; helpOnFirstVisit();
   if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
 }
+// First visit (and How to play): a practice house. The player's own night is put aside and comes back as it was; nothing of the
+// practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify({game, sel}); practiceOn = true;
+  game = {level: 1, N: 2, path: [0, 1, 3, 2], clue: [1, 0, 4, 0], succ: new Array(4).fill(-1), ink: new Array(4).fill(-1), history: [], won: false, timed: false, ms: 0, started: true};
+  sel = -1; running = false; derive(); hints.clear(false); draw();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; running = false; const was = JSON.parse(tryWas); tryWas = null;
+  game = was.game; sel = was.sel; derive(); hints.clear(false); draw();
+}
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !playing() || document.querySelector(".spot")) return;
-  const N = game.N, all = [...Array(M()).keys()].map(xyOf), s = first(), givens = [...Array(M()).keys()].filter(i => game.clue[i] && i !== s && i !== last()).map(xyOf);
-  const turn = G.yourTurn(() => game, g => { game = g; derive(); }, () => { sel = -1; draw(); });
-  let was = null;
-  const steps = [
-    {say: "The cat starts in its bed", lit: [xyOf(s)]},
-    {say: "Its arrow points to the next jump", lit: [s, ...ray[s]].map(xyOf)},
-    // Your turn: join the bed to a square along its arrow (G.yourTurn puts the house back afterwards)
-    {say: "Tap the bed and a lit dot", lit: [s, ...ray[s]].map(xyOf), try: {done: () => game.succ[s] !== was, yes: "Zoom!"}, ...turn.upTo,
-     enter() { turn.from.enter(); sel = -1; was = game.succ[s]; draw(); }},
-    {say: "Every square once, ending on your bed", lit: all, outline: [[xyOf(last())]], tone: "ok"},
-    {say: "Join dots anywhere, in any order", lit: all},
-    ...(givens.length ? [{say: "Bold numbers: when the cat got there", lit: givens}] : []),
-    {say: "Tap a joined pair again to part them", lit: all, later: true},
-    {say: "Pick a colour for your next lines", els: [$("pens")], later: true},
-    {say: "Not sure? Bookmark, then try it", els: [$("guessBtn")]},
-    {say: "Stuck? Hint shows the next jump", els: [$("hintBtn")]},
+  // The practice house: 2 × 2, the cat's bed top left, a jump right, one down and one left to the bed it ends in. Each jump is
+  // two taps: the square it starts from, then the one it lands on.
+  const sq = i => [i % 2, Math.floor(i / 2)];
+  const jump = (a, b, extra = {}) => [
+    {say: extra.say || "", lit: [sq(a)], try: {done: () => sel === a || game.succ[a] === b}, ...(extra.enter ? {enter: extra.enter} : {})},
+    {say: "", lit: [sq(b)], try: {done: () => game.succ[a] === b, ...(extra.wait ? {wait: extra.wait} : {})}, ...(extra.leave ? {leave: extra.leave} : {})},
   ];
-  G.spotlight({grid: $("svg"), w: N, h: N, steps, map: () => { const b = $("svg").getBoundingClientRect(), k = b.width / (N * 100 + 2 * ROOM); return {ox: b.left + ROOM * k, oy: b.top + ROOM * k, cw: 100 * k, ch: 100 * k}; }, done: () => { settings.seenHelp = true; save(); }});
+  const steps = [
+    ...jump(0, 1, {say: "The cat ran through every part of the house. Find the path!", enter: enterPractice}),
+    ...jump(1, 3),
+    ...jump(3, 2, {wait: 3200, leave: putBack}),
+  ];
+  G.spotlight({grid: $("svg"), w: 2, h: 2, steps, map: () => { const b = $("svg").getBoundingClientRect(), k = b.width / (game.N * 100 + 2 * ROOM); return {ox: b.left + ROOM * k, oy: b.top + ROOM * k, cw: 100 * k, ch: 100 * k}; }, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 $("helpBtn").onclick = () => { if (!busy) showHelp(); };
 
