@@ -205,7 +205,8 @@ let game = state.game || null, busy = false, running = false, cursor = -1;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
 const markTool = G.pieces({plain: "Put back", plainIcon: "putback", mark: "keepBtn"});   // the plain tap beside Keep, in a row of their own under the board
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice tray is up: nothing of it is saved, graded or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !busy && !running && !$("overlay").classList.contains("show");
 const levelName = n => { const s = levelSpec(n); return `Level ${n} · ${s.N} × ${s.N}, piles up to ${s.top}`; };
 const build = G.builder([levelSpec, solveTray, makeTray], "makeTray");
@@ -397,6 +398,7 @@ function slip() {
   save();
 }
 function win() {
+  if (practiceOn) return practiceWin();
   game.won = true; G.finishClock(game); cursor = -1; clearHint(); G.sound.play("tt.fed", {}, .3);   // every cat fed: a chirp-purr
   // a tray with a hint or a restart was counted when that happened; a clean one is a win toward moving up
   let next = game.down || game.level;
@@ -474,30 +476,40 @@ function showHelp() {
   settings.seenHelp = false; helpOnFirstVisit();
   if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
 }
+// First visit (and How to play): a practice tray of 2 × 2 piles with one too many. Put it back in the jar and both cats' bowls
+// turn green. The player's own tray is put aside and comes back as it was; nothing of the practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify({game, cursor}); practiceOn = true;
+  const nums = [3, 1, 2, 4], keep = [1, 0, 1, 1], N = 2;
+  game = {level: 1, N, nums, keep, rowT: [3, 6], colT: [5, 4], mark: [0, 0, 0, 0], history: [], won: false, timed: false, ms: 0, started: true};
+  cursor = -1; clearHint(); draw();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; const was = JSON.parse(tryWas); tryWas = null;
+  game = was.game; cursor = was.cursor; clearHint(); draw();
+}
+function practiceWin() {   // the cats' yum, and no card, ladder or save
+  game.won = true; clearHint(); G.sound.play("tt.fed", {}, .3); update();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  cells.forEach((d, k) => { if (game.mark[k] !== 1) setTimeout(() => d.classList.add("eaten"), k * 120); });
+  eaters.forEach((e, k) => setTimeout(() => e.classList.add("yum"), 200 + k * 60));
+}
 // First visit: walk through the tray that's out. Squares are the tray plus the row of cats on the right and
 // along the bottom.
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
-  const N = game.N, row0 = [...Array(N).keys()].map(c => [c, 0]);
-  const catsAt = [...[...Array(N).keys()].map(r => [N, r]), ...[...Array(N).keys()].map(c => [c, N])];
+  const N = game.N;
   // a pile to show tapping on: an untouched one if there is one
   const free = game.mark.findIndex(m => m === 0), one = free >= 0 ? [free % N, Math.floor(free / N)] : [0, 0];
-  const oneI = one[1] * N + one[0], turn = G.yourTurn(() => game, g => { game = g; }, draw);
-  let was0 = 0;
   const steps = [
-    {say: "The cats want treats", lit: catsAt},
-    {say: "Each wants its bowl's number", lit: [[N, 0]]},
-    {say: "Its row's piles must add up", lit: [...row0, [N, 0]]},
-    {say: "Columns too", lit: [...[...Array(N).keys()].map(r => [0, r]), [0, N]]},
-    // Your turn: put a pile back on the real tray (G.yourTurn brings it out again afterwards)
-    {say: "Tap this pile to put it back", lit: [one], try: {done: () => game.mark[oneI] !== was0, yes: "Back in the jar"}, ...turn.upTo,
-     enter() { turn.from.enter(); was0 = game.mark[oneI]; }},
-    {say: "Hold, or Keep, to keep one", lit: [one], els: [$("keepBtn")], later: true},
-    {say: "Green: right. Red: short", lit: catsAt},
-    {say: "Feed every cat just enough!", lit: catsAt, tone: "ok"},
+    {say: "Feed each cat just enough", lit: [[1, 0]], try: {done: () => game.mark[1] === 1, yes: "", wait: 2300}, enter: enterPractice, leave: putBack},
+    {say: "Hold, or Keep, to keep one", els: [$("keepBtn")], later: true},
     {say: "Stuck? Hint shows a pile", els: [$("hintBtn")]},
   ];
-  G.spotlight({grid: $("board"), w: N + 1, h: N + 1, steps, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("board"), w: N + 1, h: N + 1, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
