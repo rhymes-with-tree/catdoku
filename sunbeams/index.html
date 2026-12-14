@@ -34,6 +34,8 @@
 .cell{cursor:pointer}
 .hintdash{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3}   /* a hint's dashed squares */
 .scene{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);pointer-events:none;z-index:1;border-radius:9px}
+#board.shake{animation:shakeBoard .35s}
+@keyframes shakeBoard{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 </style>
 </head>
 <body>
@@ -279,7 +281,8 @@ let game = state.game || null, busy = false;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
 const build = G.builder([shuffle, randomRects, candidates, solveShikaku, makeShikaku], "makeShikaku");
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice floor is up: nothing of it is saved or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 
 const overlaps = (A, B) => A.r < B.r + B.h && B.r < A.r + A.h && A.c < B.c + B.w && B.c < A.c + A.w;
 const rectFrom = (a, b) => { const N = game.N, r1 = Math.floor(a / N), c1 = a % N, r2 = Math.floor(b / N), c2 = b % N;
@@ -443,6 +446,7 @@ const finishCard = () => G.winCard(winText(), newPuzzle, "Admire the sleeping ca
 const steps = G.ladder("sunbeams", 12, 5, n => `${n} × ${n}`);
 function checkWin() {
   const covered = game.rects.reduce((s, R) => s + R.w * R.h, 0);
+  if (practiceOn) { if (covered === game.N * game.N && game.rects.every(valid)) practiceWin(); return; }
   if (covered === game.N * game.N && game.rects.every(valid)) {
     game.won = true; G.finishClock(game); save(); render();
     G.track(`Sunbeams solved ${game.N}x${game.N}`);
@@ -499,7 +503,7 @@ function drawDashed(b, sq, N) {
 
 function render() {
   const N = game.N;
-  const unchecked = !settings.autoCheck && !game.won;
+  const unchecked = !settings.autoCheck && !game.won && !practiceOn;   // the practice floor always shows what doesn't fit
   drawScene($("beams"), N, game.clue, game.rects, valid, press && press.draft, game.seed || 0, unchecked);
   const kids = $("board").children, lit = new Set(game.rects.filter(R => unchecked || valid(R)).flatMap(R => cellsIn(N, R)));
   const hintMark = hints.current(), hinted = new Set(hintMark ? hintMark.cells : []);
@@ -575,54 +579,38 @@ function showHelp() {
   settings.seenHelp = false; helpOnFirstVisit();
   if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
 }
-// First visit only: once the first floor is on the board, walk through the rules on it. The example
-// sunbeam is only shown while its steps are up (nothing is saved). It's a size that fits its cat,
-// not checked against the answer.
-function spotlightSteps() {
-  const N = game.N, at = k => [k % N, Math.floor(k / N)], cats = game.clue.flatMap((n, k) => n ? [k] : []);
-  const box = R => cellsIn(N, R).map(at), centre = k => Math.abs(k % N - (N - 1) / 2) + Math.abs(Math.floor(k / N) - (N - 1) / 2);
-  // Example sunbeams, each round one cat and holding no other: a square at least 2 × 2 (beam) and a
-  // rectangle at least 2 squares each way that isn't square, round another cat (wide), so it's clear sunbeams
-  // needn't be one square wide. Failing those, the nearest thing: then cats of 4 to 9, near the middle.
-  const fits = [];
-  for (const k of cats) {
-    const n = game.clue[k], r0 = Math.floor(k / N), c0 = k % N;
-    for (let h = 1; h <= n; h++) if (n % h === 0) { const w = n / h;
-      for (let r = r0 - h + 1; r <= r0; r++) for (let c = c0 - w + 1; c <= c0; c++) {
-        const R = {r, c, h, w};
-        if (r >= 0 && c >= 0 && r + h <= N && c + w <= N && valid(R)) fits.push({R, k, cost: (Math.min(w, h) >= 2 ? 0 : 1000) + (n >= 4 && n <= 9 ? 0 : 100) + centre(k)});
-      } }
-  }
-  const pick = (score, not) => fits.filter(f => f.k !== not).sort((a, b) => score(a) - score(b))[0];
-  const sq = pick(f => f.cost + (f.R.w === f.R.h ? 0 : 50)), beam = sq && sq.R;
-  const wd = pick(f => f.cost + (f.R.w !== f.R.h && Math.max(f.R.w, f.R.h) <= 2 * Math.min(f.R.w, f.R.h) ? 0 : 50), sq && sq.k), wide = wd ? wd.R : beam;
-  // two cats in a line with an empty square between them (for the ❌), near the middle, and the
-  // rectangle round both; failing that, two cats side by side
-  let two = null;
-  for (const a of cats) for (const b of cats) if (a < b && (a % N === b % N || Math.floor(a / N) === Math.floor(b / N))) {
-    const R = rectFrom(a, b), len = R.w * R.h, cost = (len === 3 ? 0 : len === 2 ? 100 : 50 * len) + centre(a) + centre(b);
-    if (cellsIn(N, R).filter(k => game.clue[k]).length === 2 && (!two || cost < two.cost)) two = {...R, cost};
-  }
-  const show = R => ({enter: () => { game.rects.push(R); render(); }, leave: () => { game.rects.pop(); render(); }});
-  const steps = [{say: "Each number is a cat", lit: cats.map(at), outline: cats.map(k => [at(k)])}];
-  if (beam) steps.push({say: "Its sunbeam: a rectangle that big", lit: box(beam), ...show(beam)});
-  if (two) steps.push({say: "One cat per sunbeam", lit: box(two), marks: [[two.c + (two.w - 1) / 2, two.r + (two.h - 1) / 2, "❌", two.w * two.h === 2 ? 0.5 : 0.8]]});
-  steps.push({say: "Fill the whole floor", lit: [...Array(N * N).keys()].map(at)});
-  if (beam) {
-    // Your turn: draw this sunbeam on the real floor, then take it away again (G.yourTurn puts the floor back)
-    const turn = G.yourTurn(() => game, g => { game = g; }, render);
-    const has = () => game.rects.some(R => R.r === wide.r && R.c === wide.c && R.h === wide.h && R.w === wide.w);
-    steps.push({say: "Drag corner to corner", lit: box(wide),
-                arrows: [{to: [wide.c, wide.r], from: [-1, -1]}, {to: [wide.c + wide.w, wide.r + wide.h], from: [1, 1]}],
-                try: {done: has, yes: "Sunny!"}, ...turn.from},
-               {say: "Tap it to take it away", lit: box(wide), try: {done: () => !has()}, ...turn.upTo});
-  }
-  steps.push({say: "Stuck? Hint shows a sunbeam", els: [$("hintBtn")]});
-  return steps;
+// First visit (and How to play): a practice floor, 3 × 3 with a cat that wants 3 and a cat that wants 6, so each sunbeam is the
+// only one that fits its cat. A sunbeam drawn over both cats is the deliberate wrong move: it turns red, shakes and goes.
+// The player's own floor is put aside and comes back as it was; nothing of the practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify(game); practiceOn = true;
+  game = {N: 3, clue: [0,3,0, 0,0,0, 0,6,0], rects: [], history: [], won: false, seed: 5, ms: 0, timed: false, started: true};
+  press = null; buildBoard(); render();
 }
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; game = JSON.parse(tryWas); tryWas = null; press = null; buildBoard(); render();
+}
+function practiceWin() { game.won = true; render(); G.sound.play("win"); }   // the floor's own sparkle, as on a real win
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || game.won || document.querySelector(".spot")) return;
-  G.spotlight({grid: $("board"), w: game.N, h: game.N, steps: spotlightSteps(), done: () => { settings.seenHelp = true; save(); }});
+  const row = {r: 0, c: 0, h: 1, w: 3}, rest = {r: 1, c: 0, h: 2, w: 3}, has = R => () => game.rects.some(x => x.r === R.r && x.c === R.c && x.h === R.h && x.w === R.w);
+  const cells = R => cellsIn(3, R).map(k => [k % 3, Math.floor(k / 3)]);
+  let kept = null;
+  const wrong = {say: "", lit: cells({r: 0, c: 0, h: 3, w: 3}), try: {tone: "bad", yes: "", done: has({r: 0, c: 0, h: 3, w: 3}),
+    after() { const b = $("board"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); }},
+    arrows: [{to: [0, 0], from: [-1, -1]}, {to: [3, 3], from: [1, 1]}],
+    enter() { kept = JSON.stringify(game.rects); },
+    leave() { $("board").classList.remove("shake"); game.rects = JSON.parse(kept); render(); }};
+  const steps = [
+    {say: "Each number is a cat. Give it a sunbeam that big", lit: cells(row), arrows: [{to: [0, 0], from: [-1, -1]}, {to: [3, 1], from: [1, 1]}], try: {done: has(row)}, enter: enterPractice},
+    wrong,
+    {say: "", lit: cells(rest), arrows: [{to: [0, 1], from: [-1, -1]}, {to: [3, 3], from: [1, 1]}], try: {done: () => has(rest)() , wait: 1800}, leave: putBack},
+    {say: "Stuck? Hint shows a sunbeam", els: [$("hintBtn")]},
+  ];
+  G.spotlight({grid: $("board"), w: 3, h: 3, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 
 G.nav("sunbeams");
