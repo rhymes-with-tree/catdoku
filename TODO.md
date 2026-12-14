@@ -202,7 +202,7 @@ they're signs, not rates. Look again with a few more weeks of data; update the n
 
 ## 4. Waiting on pictures
 
-- [ ] **Ezer** (Ezer or Eezer, to check): his photos are coming from the owner (2026-12-14). Then: Knock It Off's second
+- [ ] **Ezer** (spelling confirmed, 2026-12-14): his sheet of 16 poses came on 2026-12-14 (`cats/sheets/ezer-sheet.webp`, uncut: dark background, so ask the owner for a transparent copy before cutting). Then: Knock It Off's second
   cat (the owner, 2026-11-21: he likes to play on beds, so perhaps a bed to knock things off), and Warm Spot's star.
 - [ ] **Ezer** stars in Warm Spot (the owner, 2026-12-06): swap him in for Smudge (`c14-30`,
   `STAR` and the words in `warmspot/index.html`) beside the title, on the gold blanket and on the gold-paw card.

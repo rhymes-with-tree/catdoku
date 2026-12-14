@@ -1511,7 +1511,7 @@ const G = (() => {
     const mm = q => matchMedia(q).matches;
     const device = [`${innerWidth} × ${innerHeight}`, `${devicePixelRatio}×`, mm("(prefers-color-scheme: dark)") ? "dark" : "light",
       mm("(pointer: coarse)") ? "touch" : "mouse", document.documentElement.classList.contains("bigText") ? "big text" : "",
-      sideways() ? "sideways" : "", navigator.userAgent].filter(Boolean).join(" · ");
+      sideways() ? "sideways" : "", `counted: ${window.goatcounter && window.goatcounter.count ? "yes" : "no"}`, navigator.userAgent].filter(Boolean).join(" · ");
     // the build: the page's BUILD, or (on the older pages, which don't share it) the ?v= that loaded games.js
     const v = document.querySelector('script[src*="games.js?v="]'), build = window.SITE_BUILD || (v ? v.getAttribute("src").split("?v=")[1] : "");
     return {slug, name: BETA.some(g => g[1] === slug) ? `${name} (beta)` : name, details, link, puzzle, device, build};
@@ -1545,7 +1545,7 @@ const G = (() => {
     const contact = Object.assign(document.createElement("input"), {type: "text", maxLength: 200, value: d.contact, autocomplete: "email", placeholder: "Email or name"});
     contact.oninput = () => { d.contact = contact.value; };
     const sent = document.createElement("p"); sent.className = "fbSent";
-    sent.textContent = `Sent with it: ${info.name}, build ${info.build || "?"}${info.details ? ", " + info.details : ""}, ${info.puzzle ? `a link to this puzzle${info.puzzle === "as it is" ? " as you have it" : ""}` : "the page's address"}, your screen size and your browser's name.`;
+    sent.textContent = `Sent with it: ${info.name}, build ${info.build || "?"}${info.details ? ", " + info.details : ""}, ${info.puzzle ? `a link to this puzzle${info.puzzle === "as it is" ? " as you have it" : ""}` : "the page's address"}, your screen size, your browser's name and whether the visit counter loaded.`;
     box.append(kinds, field("Tell us more", msg), field("How can we reach you?", contact, "Only if you'd like a reply."), sent);
     const send = async () => {
       if (!d.kind && !d.message.trim()) { msg.focus(); msg.placeholder = "Pick one above, or write a few words here"; return; }

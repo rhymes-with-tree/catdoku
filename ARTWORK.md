@@ -67,7 +67,7 @@ https://theravenswing.com/; the shop wants the publicity, so name it and link to
 site's colours, not the shop's), is to star
 in Crow's Drawers, dowsing for things hidden in the shop's apothecary drawers (the owner, 2026-11-13; see `IDEAS.md`).
 **Ezer** is to be Knock It Off's second cat, the one to switch to (the owner, 2026-11-21: he likes to play on beds
-especially), and the star of Warm Spot (the owner, 2026-12-06; the spelling may be Eezer, to check); no pictures of him yet. The owner named him or Rayla for Paw-ball (2026-12-13); Rayla has it for now, as Ezer has no pictures.
+especially), and the star of Warm Spot (the owner, 2026-12-06; spelling confirmed as Ezer by the owner, 2026-12-14). His sheet arrived the same day: a black cat with a white bib and paws and yellow eyes, 16 poses (sitting front and side, walking, three stretches, loaf, curled asleep, washing, belly-up, lying, looking up), kept uncut as `cats/sheets/ezer-sheet.webp` (1536 × 1024). It has a dark gradient background with a pale glow, not a see-through one, so a clean cut needs a transparent copy from the owner (as with Pangur's); no poses are cut or used by a game yet. The owner named him or Rayla for Paw-ball (2026-12-13); Rayla has it for now, until Ezer's poses are cut.
 Crow looks like Ferguson (a black cat with yellow eyes) but much sleeker, not fluffy; the owner will have pictures soon.
 
 Purrfect Square puts one of 24 general cats, picked at random each visit, beside its title: those sitting up and facing out
