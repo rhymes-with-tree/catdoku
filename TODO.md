@@ -28,7 +28,7 @@ is described in `README.md`, not here; git keeps the history.
   `game` for the walkthrough and put the player's back afterwards (`practiceOn` stops saving, grading and counting),
   every step a `try` step lighting the only move, a deliberate wrong move with `try.tone: "bad"` and `try.after` (shake,
   red mark; the step's `leave` undoes it), the win effect as the last step (`try.wait` holds it), and `say: ""` for a
-  glow with no words. See `catdoku/index.html`'s "how to play". Case Clawsed is left: its smallest case is 3 cats, and the Doc's board (2 rooms, 2 cats, one clue
+  glow with no words. Only the labels the owner approved in the Doc's tables stay: no tool tips (Hint, Notes, Bookmark…) and no other wording (the owner, 2026-12-14). See `catdoku/index.html`'s "how to play". Case Clawsed is left: its smallest case is 3 cats, and the Doc's board (2 rooms, 2 cats, one clue
   each) needs a hand-made case, so the case maker (`deal`, `storyText`) has to be understood first. Next: Cat
   Trails, Cat Spells, Curious Cat, Kitten Play, On the Prowl and Up for adoption, in the Doc's order. Still to look at on
   a phone: Hide & Seek's practice floor sideways, and Sunbeams' and Patches' at iPhone SE size.
