@@ -353,7 +353,8 @@ let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, busy = false, running = false, cursor = -1;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice room is up: nothing of it is saved, graded or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !busy && !running && !$("overlay").classList.contains("show");
 const levelName = n => { const s = levelSpec(n); return `Level ${n} · ${s.N} × ${s.N}${s.live ? ", moving" : ""}${s.order ? ", in order" : ""}`; };
 const build = G.builder([levelSpec, bounce, step, trace, solve, shuffle, wins, solveLive, makeLiveRoom, makeRoom], "makeRoom");
@@ -739,6 +740,7 @@ function slip() {
   save();
 }
 function win() {
+  if (practiceOn) return practiceWin();
   game.won = true; G.finishClock(game); cursor = -1; showCursor(); clearHint();
   // a room with a hint or a restart was counted when that happened; a clean one is a win toward moving up
   let next = game.down || game.level;
@@ -906,6 +908,27 @@ function map() {
   const r = $("svg").getBoundingClientRect(), S = game.N * 100, k = r.width / (S + 2 * M);
   return {ox: r.left + M * k, oy: r.top + M * k, cw: 100 * k, ch: 100 * k};
 }
+// First visit (and How to play): a practice room. The player's own room is put aside and comes back as it was; nothing of the
+// practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify({game, cursor}); practiceOn = true;
+  const tilt = new Array(9).fill(-1), cat = new Array(9).fill(0), sol = new Array(9).fill(-1);
+  tilt[1] = 0; sol[1] = 1; cat[7] = 1;
+  game = {level: 1, N: 3, start: 0, dir: 1, cat, sol, tilt, first: tilt.slice(), history: [], won: false, timed: false, ms: 0, started: true};
+  cursor = -1; clearHint(); live = null; running = false; draw();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; running = false; const was = JSON.parse(tryWas); tryWas = null;
+  game = was.game; cursor = was.cursor; clearHint(); live = null; draw();
+}
+function practiceWin() {   // the dot runs to the end and toys fly in for the cat, as when a room is solved; no card, ladder or save
+  game.won = true; update(); running = true;
+  const g = game, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  setTimeout(() => { if (game !== g) return; G.sound.play("gold"); tossToys(() => { if (game === g) running = false; }); }, still ? 300 : runLen / runSpeed() + 200);
+}
 // First visit: walk through the room that's out. The first level where order counts gets a tip of its own.
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot")) return;
@@ -927,22 +950,12 @@ function helpOnFirstVisit() {
     if (tips.length) G.spotlight({grid: $("grid"), w: N, h: N, steps: tips, map, finish: false, done});
     return;
   }
-  const m0 = onPath[0] ?? mirs[0], turn = G.yourTurn(() => game, g => { game = g; }, draw);
-  let was = 0;
+  // The practice room: 3 × 3, the laser shining in from the left along the top row, one mirror standing the wrong way (the dot
+  // slips out of the room) and one cat at the bottom of the mirror's column. Tip the mirror and the dot bounces down to the cat.
   const steps = [
-    {say: "The cats want the laser dot", lit: all.map(xy)},
-    {say: "The laser shines in here", els: [() => [$("pen"), $("startsq")]]},
-    {say: "The dot bounces off mirrors", lit: mirs.map(xy)},
-    // Your turn: tip a mirror on the real room and watch the dot change course (G.yourTurn tips it back)
-    {say: "Tap this mirror", lit: [xy(m0)], ...turn.upTo, enter() { turn.from.enter(); was = game.tilt[m0]; },
-     try: {done: () => game.tilt[m0] !== was, yes: "The dot goes a new way"}},
-    ...(lit.length ? [{say: "Cats it passes wake up", lit: lit.map(xy), tone: "ok"}] : []),
-    ...orderSteps,
-    ...liveSteps,
-    {say: "Get the dot past every cat!", lit: catAt.map(xy), tone: "ok"},
-    {say: "Stuck? Hint shows a mirror", els: [$("hintBtn")]},
+    {say: "Use the laser to play with every cat", lit: [[1, 0]], try: {done: () => game.tilt[1] === 1, yes: "", wait: 3200}, enter: enterPractice, leave: putBack},
   ];
-  G.spotlight({grid: $("grid"), w: N, h: N, steps, map, done});
+  G.spotlight({grid: $("grid"), w: N, h: N, steps, map, done: () => { putBack(); done(); }});
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
