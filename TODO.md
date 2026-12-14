@@ -265,25 +265,25 @@ Shortlisted, not yet in the order:
 - [ ] **Moonpurrs** (rhythm game, On the Prowl): Moonpie hops cloud to cloud in dreamland in time with her purr,
   gathering purrs, until it sputters into snores.
 - [ ] **Find the Twins** (Dobble, Spot It; Kitten Play): bowls of toys; find the two that match.
+- [ ] **Purrpetual Motion** (a Rube Goldberg machine, Curious Cat; the owner, 2026-12-14: "I'm most interested in
+  Purrpetual Motion"): a chain-reaction sandbox of everything the site has drawn.
 
 ### Other ideas, by shelf
 
-A cat theme is noted where one is picked.
+Gone over with the owner on 2026-12-14 (dropped ones are marked No in `IDEAS.md`). The owner: "a lot of the logic ones
+seem redundant." A cat theme is noted where one is picked.
 - **Cat Logic:** Tents (a bed beside each cushion, never touching: Cat Nap), Mosaic (muddy paw prints counted round
-  each number: Paw Prints), Dominosa, Fillomino, Galaxies, Magnets, Palisade, Range, Hitori, Slant, Undead (needs
-  monster and mirror art), Keep the Lights On (flip switches till the bulb lights; theme not picked).
-- **Cat Math:** Box Fort (count the stacked boxes, hidden ones too; the owner isn't sure).
-- **Cat Trails:** Cat-stellations (join stars into a cat constellation, with a zen mode to name and share your own),
-  Flow-style paths, Slitherlink, Masyu, Tracks.
-- **Cat Spells:** 7 Little Words (Nine Lives: nine clues, one per life), Word Blast (letter blocks from a tray: Snow
-  Day), PlayFour!, Hex words (Lexigo and Hex 10 as two ways to play), Anagram, Letter Boxed, Word Be-Gone,
-  meaning-guessing (Contexto; needs a big word-meaning file).
-- **Curious Cat:** Purrpetual Motion (a chain-reaction sandbox of everything the site has drawn), Inertia, Cube, Peg
-  solitaire, Solitaire and FreeCell, Cross the River.
-- **Kitten Play:** Same Game, tile match (Triple Tile), Kolori-style pairing.
-- **On the Prowl:** Spring Toss (toss a spring and it boings about the room; offered for Boing!), Number Snake and
-  Stepping Stones (eat multiples or hop on primes; offered for Tail Chase), Fruit Ninja- and Angry Birds-style, a
-  music-making game.
+  each number: Paw Prints), Dominosa, Fillomino, Galaxies, Magnets, Palisade, Range, Hitori, Slant, Keep the Lights On
+  (flip switches till the bulb lights; theme not picked).
+- **Cat Trails:** Cat-stellations (join stars into a cat constellation; the owner: "fun as an idea but in practice
+  kind of nonsense and I'm not sure how that happens"), Slitherlink, Masyu, Tracks.
+- **Cat Spells:** 7 Little Words (Nine Lives: nine clues, one per life), PlayFour!, Hex words (Lexigo and Hex 10 as two
+  ways to play), Letter Boxed, Word Be-Gone.
+- **Curious Cat:** Inertia (the owner: "the cat could be on a roomba"), Cube, Peg solitaire, Solitaire and FreeCell,
+  Cross the River, and a Jenga or Don't Break the Ice style game (new, in place of Box Fort; theme not picked).
+- **Kitten Play:** Same Game, tile match (Toy Drawer).
+- **On the Prowl:** Fruit Ninja- and Angry Birds-style, and music: no purring rhythm game worked out yet, but "a cat
+  walking across a piano/guess the notes game seems fun" (the owner).
 
 ### Saved for later
 
