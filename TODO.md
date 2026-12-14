@@ -24,6 +24,13 @@ is described in `README.md`, not here; git keeps the history.
   rule about what can't happen gets a deliberate wrong move that shakes, flashes red and undoes itself; words only as a
   goal label of a few words; each new piece glows the first time it shows up; it ends with the game's own win effect.
   The Doc has a row for every game, shelf by shelf. Go through it a shelf at a time.
+  **Done so far (2026-12-14):** Catdoku and Toydoku (Cat Logic). The pattern: swap a practice game into the page's own
+  `game` for the walkthrough and put the player's back afterwards (`practiceOn` stops saving, grading and counting),
+  every step a `try` step lighting the only move, a deliberate wrong move with `try.tone: "bad"` and `try.after` (shake,
+  red mark; the step's `leave` undoes it), the win effect as the last step (`try.wait` holds it), and `say: ""` for a
+  glow with no words. See `catdoku/index.html`'s "how to play". Next: the rest of Cat Logic (Case Clawsed, Cross
+  Stitch, Fair Play, Hide & Seek, High Perch, Patches, Scratch That, Sunbeams), then Cat Math, Cat Trails, Cat Spells,
+  Curious Cat, Kitten Play, On the Prowl and Up for adoption, in the Doc's order.
 
 ## 1. Your calls
 
@@ -92,8 +99,6 @@ The owner (2026-12-13): do all of it; Pawstcards' build work last.
 - [ ] **Kit-Ten: Fred as a fifth kitten** (the owner, 2026-12-14), from his kitten picture (`kitten-star`).
 - [ ] **Yarn Golf looks blah** (the owner, 2026-12-14; it plays fine): give the courses more life (rooms that look like
   rooms, the cats, the yarn). Ideas offered before: things that move (a cat flap, a rocking chair).
-- [ ] **Feedback: send "counted: yes/no"** (the owner, 2026-12-14): the card also sends whether GoatCounter loaded, to
-  see how many senders a blocker hides.
 - [ ] **Case Clawsed: more** (the owner likes it, 2026-12-14): its own pictures for a case (the knocked-over mug,
   `c17-11` or `gus-7`; cats peeking round a corner, `c16-14`, `c19-21`, `c20-8`, `fred-6`) and more kinds of case (a
   time of day as a third thing, cats who saw each other).
