@@ -1976,7 +1976,7 @@ const G = (() => {
       const bw = document.createElement("b"); sayWith(bw, st.say);
       const tap = document.createElement("small");
       // "Tap to go on" only on the first step: after that the dots say there's more, and the fewer words the better
-      tap.textContent = st.try && !st.tried ? (st.try.tip || "") : k === 0 && steps().length > 1 ? "Tap to go on" : "";
+      tap.textContent = st.try ? (st.tried ? "" : st.try.tip || "") : k === 0 && steps().length > 1 ? "Tap to go on" : "";
       if (!tap.textContent) tap.hidden = true;
       const card = document.createElement("span"); card.className = "card"; card.append(bw, tap);
       if (!st.say && !tap.textContent) card.style.display = "none";   // a practice board's glow can go without words
