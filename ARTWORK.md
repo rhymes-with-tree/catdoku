@@ -145,6 +145,10 @@ Warm Spot's star is Ezer once his pictures are in; until then it's Smudge (the o
   `rayla-startled`), which has Moonpie and Ferguson too. Pounce Up draws every pose at one scale (`SC`, units per
   pixel of the sheet). `rayla-low` is turned 13.5° from the sheet so she lies level, her paws and hips on the floor
   (the owner, 2026-11-11: she looked to hover).
+  Her stretch sheet, cut 2026-12-14 (clear background, the shadow's dark edge trimmed off), not used by a game yet:
+  `rayla-stand` (arched, looking up), `-stretch-up` (up on her hind legs, front paws high), `-stretch-bow` (a play bow,
+  eyes shut), `-flat` (stretched out flat), `-twist` (lying twisted, paws out, eyes shut), `-upside-down` (on her back,
+  head upside down) and `-wash` (washing, a back paw up).
 - **Moonpie** (`moonpie-…`, brown and white with blue eyes; she's a she) has seven poses from the same sheet, named as Rayla's are:
   `moonpie-sit`, `-crouch`, `-leap`, `-dive`, `-bound`, `-low` and `-crouch2`. Not for Pounce Up (the owner, 2026-11-11).
   **Her nose is NOT white, and she has a bobtail** (the owner, 2026-11-13). Her face is brown down to the nose, with a little
