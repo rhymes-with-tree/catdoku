@@ -367,7 +367,8 @@ let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, busy = false, running = false, hinting = false, cursor = -1;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice rug is up: nothing of it is saved, graded or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 // The two runs of levels: the game's own (settings.level, 1 to 11) and, with Tracks on, the sliding ones
 // (settings.levelT, 1 to 8). A level's number in the code, on a rug and in the best times is 100 more for a Tracks one.
 const tracksOn = () => !!settings.tracks;
@@ -724,14 +725,19 @@ $("hintBtn").onclick = () => {
 const steps = {plain: G.ladder("tunnelrun", MAX_PLAIN, 1), tracks: G.ladder("tunnelrun-tracks", 100 + MAX_TRACKS, 101, n => `level ${shortOf(n)}`)};
 // Every piece joined: the cat runs out along every branch and back, the tunnels turning gold as it goes.
 function win() {
-  game.won = true; G.finishClock(game); cursor = -1; showCursor(); clearHint();
-  const next = steps[game.level > 100 ? "tracks" : "plain"].end(game, game.level, game.hinted, {what: "hints", none: "You had a hint, so it doesn't count toward moving up."}).next;
-  setLevel(next); fillLevels(); save();
+  game.won = true; cursor = -1; showCursor(); clearHint();
+  if (!practiceOn) {
+    G.finishClock(game);
+    const next = steps[game.level > 100 ? "tracks" : "plain"].end(game, game.level, game.hinted, {what: "hints", none: "You had a hint, so it doesn't count toward moving up."}).next;
+    setLevel(next); fillLevels(); save();
+  }
   update();
-  G.track(`Tunnel Run${game.level > 100 ? " tracks" : ""} solved level ${shortOf(game.level)}`);
-  build.prefetch(rugKey(next));
+  if (!practiceOn) {
+    G.track(`Tunnel Run${game.level > 100 ? " tracks" : ""} solved level ${shortOf(game.level)}`);
+    build.prefetch(rugKey(myLevel()));
+  }
   running = true; G.sound.play("tr.run", {}, .2);
-  const g = game, done = () => { running = false; if (game === g) finishCard(); };
+  const g = game, done = () => { if (game !== g) return; running = false; if (!practiceOn) finishCard(); };
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) { pieces.forEach(p => p.classList.add("zoomed")); bedLook("won"); setTimeout(done, 800); return; }
   const path = [], seen = new Uint8Array(game.W * game.H);
   (function walk(i) { seen[i] = 1; path.push(i); for (const d of [1, 2, 4, 8]) if (cur(i) & d) { const j = near(i, d); if (!seen[j]) { walk(j); path.push(i); } } })(bedAt());
@@ -839,6 +845,21 @@ function map() {
   const r = $("svg").getBoundingClientRect(), S = game.W * 100, m = hasTracks() ? M : 0, k = r.width / (S + 2 * m);
   return {ox: r.left + m * k, oy: r.top + m * k, cw: 100 * k, ch: 100 * k};
 }
+// First visit (and How to play): a practice rug. The player's own rug is put aside and comes back as it was; nothing of the
+// practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify({game, cursor}); practiceOn = true;
+  const sol = [6, 12, 1, 1], turns = [0, 0, 3, 0];   // the piece at the bottom left faces off the edge: one turn clockwise joins it
+  game = {level: 1, W: 2, H: 2, sol, rows: [], cols: [], turns, trail: [], pos: posOf(2, 2, []), start: {turns: turns.slice(), trail: []}, history: [], won: false, timed: false, ms: 0, started: true};
+  cursor = -1; running = false; clearHint(); draw();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; running = false; const was = JSON.parse(tryWas); tryWas = null;
+  game = was.game; cursor = was.cursor; clearHint(); draw();
+}
 // First visit: walk through the rug that's out, with steps for tracks if it has them. After that, the first
 // rug with tracks, and the first where every row and column slides, get a few steps of their own.
 function helpOnFirstVisit() {
@@ -865,22 +886,12 @@ function helpOnFirstVisit() {
     if (tip && !settings[tip]) G.spotlight({grid: $("grid"), w: W, h: H, steps: trackSteps, map, finish: false, done});
     return;
   }
-  const oneI = one ? one[1] * W + one[0] : -1, turn = G.yourTurn(() => game, g => { game = g; }, draw);
-  let was = 0;
+  // The practice rug: 2 × 2, the bed with a tunnel up to the piece above it, that one joined to the piece on its left, and a last
+  // piece at the bottom left lying the wrong way. One turn and everything is joined.
   const steps = [
-    {say: "The tunnels are muddled 🐈", lit: all},
-    // Your turn: turn a piece on the real rug, and turn it back (G.yourTurn puts it as it was afterwards)
-    ...(one ? [{say: "Tap this piece to turn it", lit: [one], try: {done: () => game.turns[game.pos[oneI]] !== was}, ...turn.upTo,
-                enter() { turn.from.enter(); was = game.turns[game.pos[oneI]]; }},
-               {say: "Hold to turn back", lit: [one], later: true}] : []),
-    ...trackSteps,
-    {say: "Joined pieces turn purple", lit: litNow, tone: "ok"},
-    ...(allSlide() ? [] : [{say: "The bed never turns", lit: [xy(bed)]}]),
-    {say: "No tunnels off the edge", lit: all.filter(([x, y]) => !x || !y || x === W - 1 || y === H - 1)},
-    {say: "Join every piece, no open ends", lit: all, tone: "ok"},
-    {say: `Stuck? Hint shows a ${hasTracks() ? "track to slide or a " : ""}piece to turn`, els: [$("hintBtn")]},
+    {say: "Put the cat tunnel together!", lit: [[0, 1]], try: {done: () => game.won, yes: "", wait: 2800}, enter: enterPractice, leave: putBack},
   ];
-  G.spotlight({grid: $("grid"), w: W, h: H, steps, map, done});
+  G.spotlight({grid: $("grid"), w: 2, h: 2, steps, map, done: () => { putBack(); done(); }});
 }
 
 // Full screen, for the big rugs (9 × 9 up): the shared button on a line under the rug's corner, or F.
