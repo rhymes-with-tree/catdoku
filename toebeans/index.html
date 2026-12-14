@@ -312,7 +312,8 @@ function slip() {
   if (r.down) { game.down = r.next; settings[lvKey()] = r.next; $("levelSel").value = r.next; builder().prefetch(r.next); }
   save();
 }
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice pad is up: nothing of it is saved or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 
 const GOLD = ["#E8B422", "#2A2530"];   // a golden paw: the goal hit exactly
 
@@ -407,6 +408,7 @@ function revHint() {
 /* ---------- finishing ---------- */
 const levelPick = (current, text) => G.otherSize($("levelSel"), current, startLevel, text || G.CHANGE);
 function win() {
+  if (practiceOn) return practiceWin();
   game.won = true; G.finishClock(game);
   // a goal hit with a hint was counted as a slip when the hint was asked for; a clean one is a win toward moving up
   let next = game.down || game.N;
@@ -597,28 +599,38 @@ function revHelp() {
 // First visit only: once the first puzzle is dealt, walk through it on the paw. The tiles are redrawn as
 // the steps go, so the numbers being used look picked; step 5 shows a real sum in the second tile (just
 // while it's up), and everything goes back as it was.
+// First visit (and How to play): two practice pads. The first says 10, with a 4 and a 6: 4, +, 6 and the paw turns gold. The
+// second says 12 with a 3, a 4 and a 9: 3 × 4, and the 9 sits unused (you needn't use them all). The player's own game is
+// put aside and comes back as it was; nothing of the practice is saved or counted.
+let tryWas = null;
+function practiceBoard(nums, goal) {
+  if (!practiceOn) { tryWas = JSON.stringify({game, pick, op}); practiceOn = true; }
+  game = {N: nums.length, nums, goal, beans: nums.slice(), history: [], won: false, over: false, ms: 0, timed: false, started: true};
+  pick = op = null; hints.clear(false); $("paw").classList.remove("gold"); render();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; const was = JSON.parse(tryWas); tryWas = null;
+  game = was.game; pick = was.pick; op = was.op; hints.clear(false); $("paw").classList.remove("gold"); render();
+}
+function practiceWin() {   // the paw fills in gold, as when the goal is hit
+  game.won = true; G.sound.play("tb.golden", {}, .2); render(); $("paw").classList.add("won", "gold"); render(); $("paw").classList.add("won");
+}
 function helpOnFirstVisit() {
   if (game && game.rev) return revHelp();
   if (settings.seenHelp || !game || !playing() || document.querySelector(".spot")) return;
-  const tile = i => () => $("beans").children[i], toes = () => [...document.querySelectorAll(".toe")], all = () => [...$("beans").children];
-  const [a, b] = [game.beans[0], game.beans[1]], sum = opResult(a, "+", b);
-  const set = (p, o) => ({enter: () => { pick = p; op = o; render(); }, leave: () => { pick = op = null; render(); }});
-  const turn = G.yourTurn(() => game, g => { game = g; }, () => { pick = op = null; render(); });
-  // the paw filled in, as when the goal is hit, just while the last step is up
-  const fill = {enter: () => { $("paw").classList.add("won", "gold"); render(); $("paw").classList.add("won"); }, leave: () => { $("paw").classList.remove("gold"); render(); }};
+  const tile = i => () => $("beans").children[i], toe = o => () => document.querySelector(`.toe[data-op="${o}"]`);
   const steps = [
-    {say: "Your goal is on the pad", els: [$("pad")]},
-    {say: "Use the numbers and + − × ÷", els: [all, toes]},
-    // Your turn: make a sum for real (G.yourTurn puts the numbers back afterwards)
-    {say: "Tap this number", els: [tile(0)], try: {done: () => pick === 0}, ...turn.from},
-    {say: "Then +", els: [() => document.querySelector('.toe[data-op="+"]')], try: {done: () => op === "+"}, ...turn.from},
-    {say: "Then this number", els: [tile(1)], try: {done: () => game.beans[1] === sum && game.beans[0] === null, yes: "They add up there!"}, ...turn.upTo},
-    {say: "You needn't use them all", els: [all]},
+    {say: "Make the number on the pad", els: [tile(0)], try: {done: () => pick === 0}, enter: () => practiceBoard([4, 6], 10)},
+    {say: "", els: [toe("+")], try: {done: () => op === "+"}},
+    {say: "", els: [tile(1)], try: {done: () => game.won, wait: 1500}},
+    {say: "You needn't use them all", els: [tile(0)], try: {done: () => pick === 0}, enter: () => practiceBoard([3, 4, 9], 12)},
+    {say: "", els: [toe("*")], try: {done: () => op === "*"}},
+    {say: "", els: [tile(1)], try: {done: () => game.won, wait: 1800}, leave: putBack},
     {say: "Stuck? Hint shows a step", els: [$("hintBtn")]},
     {say: "Within 10? Close enough ends it", els: [$("finishBtn")]},
-    {say: "Exact: a gold paw", els: [$("paw")], ...fill},
   ];
-  G.spotlight({grid: $("beans"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); render(); }});
+  G.spotlight({grid: $("beans"), w: 1, h: 1, steps, done: () => { putBack(); settings.seenHelp = true; save(); render(); }});
 }
 
 G.nav("toebeans");
