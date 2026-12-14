@@ -218,7 +218,8 @@ let settings = Object.assign({size: 0}, state.settings);
 let game = state.game || null, cat = null;
 const markTool = G.pieces({plain: "Open", mark: "markBtn", say: "Mark is on: tap a box to doodle a cat on it."});   // the plain tap beside Mark, in a row of their own under the board
 const hints = G.hinter({game: () => game, key: () => game && open ? [...open].join() + "|" + [...mark].join() : "", draw: () => draw()});   // marks {i, bad}: a box
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice floor is up: nothing of it is saved or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const setOf = a => new Set(a || []);
 let open, mark, caught;
 // Lives (G.lives): 3 on a floor, and 3 more a revive, up to 9 (livesUsed, taken as 3 in a save without it)
@@ -309,6 +310,7 @@ function chord(i) {
 const steps = G.ladder("hideseek", SIZES.length - 1, 0, sizeLabel);
 const clean = () => !game.hinted, gold = () => game.lives === 3 && !game.hinted && !game.restarted;
 function checkWin() {
+  if (practiceOn) { if (mark.has(0) && open.size === 8) practiceWin(); return; }   // the practice floor ends when its last cat is marked
   for (let i = 0; i < W * H; i++) if (!cat[i] && !open.has(i)) return;
   game.won = true; G.finishClock(game);
   settings.size = steps.end(game, game.N, !clean(), {what: "hints or floors run out of lives", none: "You had a hint, so it doesn't count toward moving up."}).next; $("size").value = settings.size;
@@ -487,39 +489,38 @@ function showHelp() {
   settings.seenHelp = false; helpOnFirstVisit();
   if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
 }
-// First visit only: walk through the floor before the first box is checked. The cats aren't hidden
-// until then, so the label and cats in step 3 are only an example drawn over the boxes.
+// First visit (and How to play): a practice floor, 3 × 3 with one cat in the far corner. The first box checked opens
+// nearly everything, and the one left is the cat: hold it to mark it. The player's own floor is put aside and comes back as
+// it was (cats still hidden if they hadn't started); nothing of the practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify(game); practiceOn = true;
+  game = {N: 0, W: 3, H: 3, C: 1, cats: [0], first: 8, open: [], mark: [], caught: [], lives: 3, won: false, lost: false, hinted: false, seed: 1, ms: 0, timed: false, started: true};
+  load(); layout();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; game = JSON.parse(tryWas); tryWas = null; load(); layout();
+}
+function practiceWin() {   // the sleepy cats show, as on a real win
+  game.won = true; G.sound.play("win"); draw();
+}
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !playing() || document.querySelector(".spot")) return;
-  const [W, H] = shown(), all = [], mid = [W >> 1, H >> 1];   // squares as shown, which differ when the floor lies sideways
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) all.push([x, y]);
-  const around = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) around.push([1 + dx, 1 + dy]);
-  // where box i is as shown (the floor can lie sideways), and the box shown at [x, y]
-  const fl = $("board"), xyOf = i => {
-    const g = fl.getBoundingClientRect(), r = fl.children[i].getBoundingClientRect(), cw = fl.clientWidth / W, ch = fl.clientHeight / H;
+  // where box i is as shown (the floor can lie sideways)
+  const xyOf = i => {
+    const fl = $("board"), [W, H] = shown(), g = fl.getBoundingClientRect(), r = fl.children[i].getBoundingClientRect(), cw = fl.clientWidth / W, ch = fl.clientHeight / H;
     return [Math.floor((r.left + r.width / 2 - g.left - fl.clientLeft) / cw), Math.floor((r.top + r.height / 2 - g.top - fl.clientTop) / ch)];
   };
-  const at = ([x, y]) => [...fl.children].findIndex((_, i) => { const [a, b] = xyOf(i); return a === x && b === y; });
-  const first = at(mid);
-  // Your turn: the first box is always safe, so the player opens it for real (and keeps it: it's the start of the game),
-  // and the next step points at a real number it turned up, not an example.
-  const number = {say: "Numbers count cats next door, diagonals too", lit: around, marks: [[1, 1, "2"], [0, 0, "🐱", 0.5], [2, 1, "🐱", 0.5]],
-    enter() {
-      const n = [...open].filter(i => label(i) && nbrs(i).some(j => !open.has(j)))
-        .sort((p, q) => Math.hypot(...xyOf(p).map((v, k) => v - mid[k])) - Math.hypot(...xyOf(q).map((v, k) => v - mid[k])))[0];
-      if (n === undefined) return;
-      this.lit = [n, ...nbrs(n)].map(xyOf); this.outline = [[xyOf(n)]]; delete this.marks;
-    }};
   const steps = [
-    {say: "Cats nap in some boxes", lit: all},
-    {say: "Tap this box. The first is safe", lit: [mid], try: {done: () => open.has(first), yes: "No cats there!"}},
-    number,
+    {say: "Find every cat", lit: [[0, 0]], try: {done: () => open.has(8)}, enter() { enterPractice(); this.lit = [xyOf(8)]; }},
+    {say: "", lit: [[0, 0]], try: {done: () => mark.has(0), tip: "Hold to mark", wait: 1800}, enter() { this.lit = [xyOf(0)]; }, leave: putBack},
     {say: "Wake a cat, lose a life", els: [$("hearts")]},
-    {say: "Check every empty box", lit: all, tone: "ok"},
     {say: "Double tap, hold, or use Mark, for a maybe", els: [$("markBtn")]},
     {say: "Stuck? Hint shows a safe box", els: [$("hintBtn")]},
   ];
-  G.spotlight({grid: $("board"), w: W, h: H, steps, done: () => { settings.seenHelp = true; save(); reshuffle(); }});
+  G.spotlight({grid: $("board"), w: 3, h: 3, steps, done: () => { putBack(); settings.seenHelp = true; save(); reshuffle(); }});
 }
 // Sweep the boxes away and set them out again (the floor itself doesn't change).
 function reshuffle() {
