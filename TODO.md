@@ -40,62 +40,14 @@ is described in `README.md`, not here; git keeps the history.
   "Question:", with the game and level; GoatCounter has the ones answered before that, as "<Game> beta: …"). Count them
   per game, question and level rather than listing each as a note. Moving Day asks flat12, crossed, hall1 and room7 (paws8, hall and room9 before the levels moved);
   Cushion Stack asks which way a tap should flip (if many expect the other way, think about a switch or turning it round).
-- [ ] **Moving Day, later** (out of beta 2026-12-13; README "Moving Day", simulated players in `tools/movingday/`):
-  the questions on its cards (flat12, crossed, hall1, room7) say whether the 2026-12-13 changes land (the whole flat
-  as it was, crossed-out wrong labels, one hallway level, tighter rooms from level 7). Offered, not built: the
-  finished room coming to life before the win card (a rug unrolls, the cats curl up somewhere cosy). Tried and
-  dropped: carrying from further away costing more.
-- [ ] **Case Clawsed, later** (out of beta 2026-12-13): its own pictures for a case (the
-  knocked-over mug, `c17-11` or `gus-7`; cats peeking round a corner, `c16-14`, `c19-21`, `c20-8`, `fred-6`) and more
-  kinds of case (a time of day as a third thing, cats who saw each other).
-- [ ] **Under the Blanket** (in beta since 2026-11-16): the owner (2026-11-22) thinks it needs re-imagining, perhaps
-  as Under the Bed. Roll a ball under the bed where sleepy cats lie still: a cat grabs the ball if it rolls into her
-  and bats it away if it passes close by, which makes more sense than the feather's bends. The current first levels
-  are hard to learn. Art: cats curled up in beds, baskets and boxes (`ferguson-basket`, `rayla-basket`, `peanut-7`,
-  `willow-kitten-6` and `-7`, `bowtie-7`, `bowtie-tunnel`, `kitten-6`, `marmalade-kitten-6`), and the 32 round toy
-  balls in `toys/`. Decide whether to rebuild it that way.
-- [ ] **Tape Trap** (in beta since 2026-11-20): it isn't fun yet (the owner, 2026-11-22). Find what would make it fun.
-- [ ] **Boing!** (in beta since 2026-11-20): it isn't fun yet (the owner, 2026-11-22). Ideas offered: a faint preview
-  of where the ball would go from each spring, a faster replay of a go, or making Spring Toss ("New games") instead.
-  Then tune the levels from the owner's play and how many goes and hints each level takes (it can't be lost, so the
-  simulated-player calibration doesn't fit). Unused so far: the arc pose on the spring sheet. The cut springs
-  (`boing/springs/`) show a faint light edge in Dark Mode; if it shows, cut them again from `springs-grey.webp`.
-- [ ] **Yarn Golf** (in beta since 2026-12-07; README "Yarn Golf"): play a round on a phone and say what's not there yet.
-  Open questions from the preview: does dragging back from anywhere feel right, or from the ball? Is showing the yarn's
-  first roll (up to its first bounce) too much help? Is par and three before Lady Nimbus fetches it right? Are the
-  courses about right (a careless player is 2 under on the Cottage, 3 over on the Town house, 10 over on the Manor;
-  Manor's Rug, Springs and Whole house are the hardest)? Ideas offered: things that move (a cat flap, a rocking chair).
-- [ ] **L-M-N-O-Pom's Swap mode** (Swap-a-Pom, in beta from 2026-11-13 until it joined L-M-N-O-Pom on 2026-12-06): the owner (2026-11-22) found it wild: people take a while to find a
-  swap, then the game finds lots of words at once and cascades. Rethink the pace (fewer chain reactions, or none, so
-  the words are the player's own). Then tune the goals from the owner's play (the simulated players never swap without
-  making a word, which the rules now allow), and re-run the ladder calibration. On a phone: is the soft purr too loud
-  or too quiet (`purring.base`), and should Moonpie tremble a little while it's on (offered)?
 - [ ] **The 2026-12-13 betas** (Lucky 9, Paw-ball, Scent Trail, Wild Country, Kaleidocat, Claw Marks, Cushion Stack,
   Morning Stretch): the owner played them and they look good (2026-12-13). Still the owner's: when each moves out of
-  beta into `GAMES`, and **Cushion Stack's next levels**, three offered: bigger stacks of 9 or 10, a set pattern to
-  match (such as alternating stripes), or twin cushions of the same size.
-- [ ] **Pawstcards** (in beta since 2026-11-11, 60 countries): see whether the easier start of 2026-12-01 (Pick, three
-  untimed warm-ups of the 20 most famous places, wrong names from other continents) and the postcards picked again for
-  things people have heard of (2026-12-07, after "way, way, way too hard") are enough, or too much. The
-  owner's calls still open:
-  - 5 postcards a place, 20 a trip for the gold paw, and whether the first hint shows the region on the postmark.
-  Its build work is under "Ready to build".
+  beta into `GAMES`.
 
 ### Games on the site: play the new levels
 
 - [ ] **Toy Box levels 22 to 27** (built 2026-11-15; README "Toy Box"). Level 23's picture baskets sometimes take a few
   seconds to deal, hidden by dealing the next level ahead.
-- [ ] **Twirl levels 21 to 28 and Endless** on a phone (README "Twirl"): do the knots and crossings show well at Fit on
-  the big mats, and how hard are 24 and 26? Endless could later take in crossings, knots and both-ended ribbons, or
-  speed up as it goes.
-- [ ] **Wind Up levels 13 to 22 and Endless** (README "Wind Up"): do springs tangle too often or too seldom (`TANGLE`,
-  one in eight)? How fast should yarn unravel (`UNRAVEL`, 7 seconds a size), and how far should the basket tip
-  (`TIP`)? Is 3 seconds the right hurry? In Endless, is one Shake a run right, and should the basket be deeper?
-- [ ] **Pounce Up's goals** (`TASKS` in `pounceup/index.html`) were set from an autopilot, which is clumsier than a
-  person; tune them from the owner's play and feedback. The race went from 90 to 120 seconds on 2026-11-28. The levels
-  were reordered on 2026-11-20, so the counts may want a look on their new levels.
-- [ ] **Kit-Ten:** Fred's one kitten picture (`kitten-star`) could make him a fifth kitten.
-- [ ] **The status line's fraction goals** (`G.tally`, 2026-11-08): look them over on a phone.
 
 ### Sounds on a phone
 
@@ -113,14 +65,16 @@ is described in `README.md`, not here; git keeps the history.
 
 ### Questions to answer
 
-- [ ] **Settings page** (from the grid redesign, 2026-11-12): keep Window Ledges' Show sets (on by default; the owner
-  never asked for it)? What would "Other Settings" in the Every game row and "Check" on the Cat Logic shelf do? Auto
-  grade (Catdoku, Toydoku, Fridge Magnets) is a heart among each game's own settings, not under Check; the grid had
-  Catdoku's under Check.
-- [ ] **Feedback:** should the card also send whether GoatCounter loaded ("counted: yes/no"), to see how many senders a
-  blocker hides (offered 2026-11-16)? Should a beta's win and miss cards ask a one-tap "How was that level?" (a
-  GoatCounter event, no words)?
 - [ ] **Cat Burglar: more paintings.** Another of the owner's chats has 100+ more for the owner to look over and add.
+
+### Last on the list (the owner, 2026-12-14)
+
+- [ ] **Pawstcards** (in beta since 2026-11-11, 60 countries): see whether the easier start of 2026-12-01 (Pick, three
+  untimed warm-ups of the 20 most famous places, wrong names from other continents) and the postcards picked again for
+  things people have heard of (2026-12-07, after "way, way, way too hard") are enough, or too much. The
+  owner's calls still open:
+  - 5 postcards a place, 20 a trip for the gold paw, and whether the first hint shows the region on the postmark.
+  Its build work is under "Ready to build".
 
 ## 2. Ready to build
 
@@ -128,6 +82,29 @@ The owner (2026-12-13): do all of it; Pawstcards' build work last.
 
 - [ ] **Kaleidocat: more levels** (the owner, 2026-12-13): squares made of triangles, each square cut diagonally.
 - [ ] **Claw Marks: more levels** (the owner, 2026-12-13): folding diagonally.
+- [ ] **Under the Bed** (the owner, 2026-12-14: yes, rebuild Under the Blanket this way; it's in beta since 2026-11-16):
+  roll a ball under the bed where sleepy cats lie still: a cat grabs the ball if it rolls into her and bats it away if
+  it passes close by. Art: cats curled up in beds, baskets and boxes (`ferguson-basket`, `rayla-basket`, `peanut-7`,
+  `willow-kitten-6` and `-7`, `bowtie-7`, `bowtie-tunnel`, `kitten-6`, `marmalade-kitten-6`), and the 32 round toy
+  balls in `toys/`. Make the first levels easy to learn (the old ones weren't).
+- [ ] **Cushion Stack: more levels** (the owner, 2026-12-14): bigger stacks of 9 and 10; a set pattern to match (such as
+  alternating stripes), with twin cushions only as part of a pattern (two the same size, one stripe up, one down); and
+  two stacks that work together (a blanket bridging both at the same height, and swapping cushions between them).
+- [ ] **Pounce Up: the "don't knock anything over" round** feels impossible to win (the owner, 2026-12-14). Find out
+  why and fix it. Its goals (`TASKS` in `pounceup/index.html`) were set from an autopilot, clumsier than a person.
+- [ ] **Kit-Ten: Fred as a fifth kitten** (the owner, 2026-12-14), from his kitten picture (`kitten-star`).
+- [ ] **Yarn Golf looks blah** (the owner, 2026-12-14; it plays fine): give the courses more life (rooms that look like
+  rooms, the cats, the yarn). Ideas offered before: things that move (a cat flap, a rocking chair).
+- [ ] **Feedback: send "counted: yes/no"** (the owner, 2026-12-14): the card also sends whether GoatCounter loaded, to
+  see how many senders a blocker hides.
+- [ ] **Case Clawsed: more** (the owner likes it, 2026-12-14): its own pictures for a case (the knocked-over mug,
+  `c17-11` or `gus-7`; cats peeking round a corner, `c16-14`, `c19-21`, `c20-8`, `fred-6`) and more kinds of case (a
+  time of day as a third thing, cats who saw each other).
+- [ ] **Moving Day: the room comes to life** before the win card (the owner likes it but isn't sure how, 2026-12-14):
+  make a preview to try (a rug unrolls, the cats curl up somewhere cosy). Its cards' questions (flat12, crossed,
+  hall1, room7) say whether the 2026-12-13 changes land.
+- [ ] **Pangur and Fitz** (the owner, 2026-12-14): gold-paw cards, taglines and front-page icons for their games (Cat
+  Burglar; Pawlette and Kaleidocat), from the poses already cut (`ARTWORK.md`); re-cutting the poses left out can wait.
 
 - [ ] **Hints: do they explain?** (the owner, 2026-11-24). Every game's Hint should point at a step that can be worked
   out from the board as it stands and say why in the game's own terms, giving the answer only when pressed again (the
@@ -192,6 +169,20 @@ From GoatCounter in Pawprints (the dashboard skill). The owner (2026-12-13): pul
 the GoatCounter key, which the dashboard's sessions have). Most counts here are to 2026-11-23, and the samples are small, so
 they're signs, not rates. Look again with a few more weeks of data; update the numbers or take the item out.
 
+- [ ] **Tape Trap, Boing! and L-M-N-O-Pom's Swap mode** (the owner, 2026-12-14): wait and see how they do. Tape Trap and
+  Boing! in beta (both "not fun yet", 2026-11-22); the Swap mode's pace (the owner found it wild) only if anyone plays it.
+  The old notes:
+  - **Tape Trap** (in beta since 2026-11-20): it isn't fun yet (the owner, 2026-11-22). Find what would make it fun.
+  - **Boing!** (in beta since 2026-11-20): it isn't fun yet (the owner, 2026-11-22). Ideas offered: a faint preview
+    of where the ball would go from each spring, a faster replay of a go, or making Spring Toss ("New games") instead.
+    Then tune the levels from the owner's play and how many goes and hints each level takes (it can't be lost, so the
+    simulated-player calibration doesn't fit). Unused so far: the arc pose on the spring sheet. The cut springs
+    (`boing/springs/`) show a faint light edge in Dark Mode; if it shows, cut them again from `springs-grey.webp`.
+  - **L-M-N-O-Pom's Swap mode** (Swap-a-Pom, in beta from 2026-11-13 until it joined L-M-N-O-Pom on 2026-12-06): the owner (2026-11-22) found it wild: people take a while to find a
+    swap, then the game finds lots of words at once and cascades. Rethink the pace (fewer chain reactions, or none, so
+    the words are the player's own). Then tune the goals from the owner's play (the simulated players never swap without
+    making a word, which the rules now allow), and re-run the ladder calibration. On a phone: is the soft purr too loud
+    or too quiet (`purring.base`), and should Moonpie tremble a little while it's on (offered)?
 - [ ] **Did the easier starts help?** Level 1 in Open the Door!, Toe Beans, High Perch, Knock It Off (levels 1 and 2),
   Night Light, and the smaller first sizes in Catdoku, Patches, Yarn and Sunbeams (all 2026-11-12).
 - [ ] **Moving up and down** (`G.ladder`, 2026-11-20): a level people drop back from a lot is too hard a step.
@@ -214,10 +205,9 @@ they're signs, not rates. Look again with a few more weeks of data; update the n
 
 ## 4. Waiting on pictures
 
-- [ ] **Pangur and Fitz**: they now sit beside Cat Burglar's and Pawlette's titles; still to do: gold-paw cards, taglines, front-page icons, and re-cutting the poses left out (`ARTWORK.md`).
-- [ ] **Ezer** as Knock It Off's second cat (the owner, 2026-11-21): he likes to play on beds, so perhaps a bed to
-  knock things off.
-- [ ] **Ezer** stars in Warm Spot (the owner, 2026-12-06; Ezer or Eezer, to check): swap him in for Smudge (`c14-30`,
+- [ ] **Ezer** (Ezer or Eezer, to check): his photos are coming from the owner (2026-12-14). Then: Knock It Off's second
+  cat (the owner, 2026-11-21: he likes to play on beds, so perhaps a bed to knock things off), and Warm Spot's star.
+- [ ] **Ezer** stars in Warm Spot (the owner, 2026-12-06): swap him in for Smudge (`c14-30`,
   `STAR` and the words in `warmspot/index.html`) beside the title, on the gold blanket and on the gold-paw card.
 - [ ] **Crow** stars in Crow's Drawers ("New games"); add Crow's poses to `ARTWORK.md` when they come.
 - [ ] **A star for Cross Stitch:** the owner picks one (or draws one); its samplers are mostly Gus, Peanut, Marmalade
@@ -233,10 +223,6 @@ they're signs, not rates. Look again with a few more weeks of data; update the n
 - [ ] **The old address:** the owner (2026-12-13) asks whether anyone still visits `rhymes-with-tree.github.io/catdoku/`
   (in Pawprints: GoatCounter's referrers from that host, since the old pages send people straight on). Once all the
   testers have moved to lapcatpuzzles.com (a few weeks from 2026-11-17), make the repository private, which turns GitHub Pages off and stops the old address for good. Until then keep it public.
-- [ ] **A preview link for each pull request:** the Worker's Builds for preview branches failed on every branch from
-  about 2026-11-23, so the owner turned them off on 2026-12-01. To bring them back, turn them on and read the first
-  failed build's log (Deployments, View build history); the session's Cloudflare token can't read build logs. A
-  guess: the "lapcatpuzzles build token" lacks a permission Worker Previews need.
 - [ ] **Count levels through the site itself** (the owner, 2026-12-02): worth doing if GoatCounter's share of
   Cloudflare's likely players (55 to 72%) drops, or to stop depending on a counter blockers block. The games would
   also send their moments to a small Worker route such as `/count` (the site's first Worker code), kept in Workers
