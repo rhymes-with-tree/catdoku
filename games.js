@@ -2509,7 +2509,7 @@ const G = (() => {
     patches: [["fabric", "Fabric patterns", "Each fabric has a pattern as well as a color", true, {row: "decor"}], CHECK],
     sunbeams: [CHECK, ["cats", "Cats", "Cats nap in the sunbeams", true, {row: "decor"}], ["glass", "Stained glass", "Off, every sunbeam is plain gold sunlight", true, {icon: "palette"}]], tango: [CHECK],
     scratchthat: [CHECK],
-    highperch: [CHECK, NOTES], opendoor: [NOTES], windowledges: [["house", "Building", "Brick, roof and sky round the windows", true, {row: "decor"}], ["sets", "Show sets", "The digits that can make each ledge's total", true, {icon: "sets"}], NOTES],
+    highperch: [CHECK, NOTES], opendoor: [NOTES], windowledges: [["house", "Building", "Brick, roof and sky round the windows", true, {row: "decor"}], NOTES],
     toydoku: [GRADE("toy"), CHECK, ["numbers", "Numbers", "Digits in place of toys", false, {icon: "digits", words: ["Show toys", "Show numbers"]}], NOTES],
     // L-M-N-O-Pom's modes have their settings here, with the game (MODE_OF): Pompoms for all four (off, fridge magnets:
     // the owner, 2026-12-06), and Trace's Dim used-up letters, kept in its page's store
