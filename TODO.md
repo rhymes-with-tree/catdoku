@@ -36,13 +36,10 @@ is described in `README.md`, not here; git keeps the history.
 
 ### Betas: play them and say what's not there yet
 
-- [ ] **Show the beta questions' answers in Pawprints** (since 2026-12-13 they're rows in the feedback Sheet starting
-  "Question:", with the game and level; GoatCounter has the ones answered before that, as "<Game> beta: …"). Count them
-  per game, question and level rather than listing each as a note. Moving Day asks flat12, crossed, hall1 and room7 (paws8, hall and room9 before the levels moved);
-  Cushion Stack asks which way a tap should flip (if many expect the other way, think about a switch or turning it round).
 - [ ] **The 2026-12-13 betas** (Lucky 9, Paw-ball, Scent Trail, Wild Country, Kaleidocat, Claw Marks, Cushion Stack,
   Morning Stretch): the owner played them and they look good (2026-12-13). Still the owner's: when each moves out of
-  beta into `GAMES`.
+  beta into `GAMES`. Cushion Stack's win card asks which way players expected a tap to flip; the answers are in
+  Pawprints' Beta answers (if many expected the other way, think about a switch or turning it round).
 
 ### Games on the site: play the new levels
 

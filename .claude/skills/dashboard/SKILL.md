@@ -26,6 +26,9 @@ the days every section below covers, each figure against as many days just befor
 - **Levels** (each size or round of a game that goes up by size or round, too): where people stop: levels that 5 or more visits started and fewer than 45% won ("Hard to win"), or that
   4 or more won and fewer than half of those went on ("Won, then left", or "The last level so far" when nobody has
   gone past it), then every level of a game picked from a list.
+- **Beta answers**: the questions the win and lose cards ask (a beta game's usual ones, or a game's own about something
+  still undecided), a panel each with a bar for every answer it offers, the levels it was asked at, and any note a
+  player added under their answer. Unlike the rest, it counts the day the numbers were pulled too.
 - **Errors**: the "Error: …" moments the games send.
 
 Its numbers are attached files, not live queries: GoatCounter and Cloudflare are services connected to this
@@ -69,6 +72,15 @@ owner can ask for one any time.
    sample data) has it in full, line breaks and all. Only if neither has the end, say so in the note ("the sheet cuts
    it off here") rather than guess the rest. Note each row's Contact (how they asked to be reached) for the chat
    message in step 7, never for the files.
+   **Then the beta answers.** A row whose Message starts "Question:" isn't feedback: it's a tap on a card's question
+   (games.js, `betaQuestion`), "Question: <the question> <the answer>", or a note added under one, the same line with
+   " (added)" and the note after a blank line. Save the sheet as CSV (the Drive connector's `download_file_content`
+   with `exportMimeType` `text/csv`; it says where it saved the file) and run `python3 -I
+   .claude/skills/dashboard/beta.py <that file> <scratchpad>/pawprints`, which writes `beta.json` (each answer and
+   note with its game, question, answer, the answers the question offers and the level; never the Contact, Browser or
+   Device). If it names a game it couldn't find in `games.js`, the game was renamed: add its old name to `OLD_NAMES`
+   in `pull.py`. Make no note for a tap; an added note that reports a problem or asks for something gets a feedback
+   note in step 3 as well, like any other row. Answers began on 2026-12-13; GoatCounter has none.
 3. **Write the notes.** Read the dashboard's current `notes.json` first (`Artifact` `read` with the dashboard's url and
    the `path` of the `datasets/notes` source's blob id) and keep its notes, updating their status. Add one note for
    each new feedback row, and one for each new error in `errors.json` (one note for an error that repeats). For each,
@@ -102,11 +114,12 @@ owner can ask for one any time.
    is looked at afresh from its date.
 4. **Upload and point the datasets at the new files.** Upload each file (`Artifact`, `url` the dashboard's, `asset:
    true`, one `file_path` per call). Then one `ArtifactData` `batch` that `update`s each `datasets/<id>` (ids `daily`,
-   `game_days`, `visits`, `levels`, `errors`, `cloudflare`, `notes`, `update`) with the new `source.url` and `updated: {at, by}`, each pinned with the
+   `game_days`, `visits`, `levels`, `errors`, `cloudflare`, `beta`, `notes`, `update`) with the new `source.url` and `updated: {at, by}`, each pinned with the
    `if_version` you read. Then delete the old blobs (`Artifact` `delete`, `url` and `path` the old blob id), which are
    nothing's now. `update.json` is what this run found, shown under Latest update: `{rows, meta}`, a row each with
    `at` (the run's time), `kind` (`run`, a line on how it ran; `new`, new notes and their fixes, with `note` the
-   note's id; `moved`; `levels`; `todo`; `skipped`) and `text` (and `fix`); keep the last three runs' rows.
+   note's id; `moved`; `levels`; `todo`; `beta`, a question whose answers lean one way, with 5 or more answers and
+   most of them one answer, or a new added note, saying what it suggests in `fix`; `skipped`) and `text` (and `fix`); keep the last three runs' rows.
 5. **The win card's played-next list, once a week** (the owner's call, 2026-12-04): on Mondays (New York time), or
    when the owner asks, `python3 -I .claude/skills/dashboard/played_next.py <scratchpad>/pawprints` rewrites
    `playednext.json` from the new `visits.json` (the games people go on to after each game, last 28 days). If it
@@ -118,7 +131,10 @@ owner can ask for one any time.
    `passed`, or fix what it names. `still_loading` or `checking` that doesn't move means the owner hasn't got it open;
    say so.
 7. **Tell the owner** in chat (or, in the morning task, in the session's last message, which reaches their phone), briefly: what's new since the last update (new notes and their suggested fixes, figures
-   that moved a lot, games that stand out, to-do items that look done), and the link. Offer to make any Open fix. For each note that wants a
+   that moved a lot, games that stand out, to-do items that look done, beta answers that lean one way and new notes added
+   under them), and the link. Some questions are asked to settle an open item in `TODO.md` (Cushion Stack's
+   "Is that the way you expected?": if many expected the other way, think about a switch or turning it round; Moving
+   Day's flat12, crossed, hall1 and room7): say what the answers so far say about it. Offer to make any Open fix. For each note that wants a
    reply and is ready for one (Fixed or Done and not yet answered), say who to follow up with, by the Contact they
    left, and what to tell them; the chat is only the owner's, so the contact goes there and never in a note or file.
 
