@@ -2053,7 +2053,7 @@ const G = (() => {
         if (!st.try.done()) { if (n < 15) tried(n + 1); return; }
         st.tried = true; st.tone = st.try.tone || "ok"; if (st.try.yes != null) st.say = st.try.yes;   // tone: "bad" for a deliberate wrong move (red)
         if (st.try.after) st.try.after();   // what the board shows once the move is made (a shake, a flash)
-        show(); setTimeout(() => { if (o.steps[k] === st) next(); }, st.try.yes ? 1400 : st.try.after ? 1100 : 350);   // a quick step needs no pause
+        show(); setTimeout(() => { if (o.steps[k] === st) next(); }, st.try.wait ?? (st.try.yes ? 1400 : st.try.after ? 1100 : 350));   // wait: how long the result shows (a win effect)   // a quick step needs no pause
       }, 60);
     }
     const onUp = () => tried(0);

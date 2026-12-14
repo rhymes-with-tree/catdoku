@@ -384,7 +384,8 @@ G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.helpe
 // armed: a toy (or 0, erase) picked on the pad, {v, sticky}: tapped, it goes in the next square tapped; held
 // down, it sticks and goes in every square tapped until another is picked.
 let armed = null;
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice board is up: nothing of it is saved or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !busy && !running && !$("overlay").classList.contains("show");
 const HOW = [null, "", "", "", "a head start", "", "", "tricky", "fiendish", "diabolical", "insane", "nightmare"];
 const levelName = n => { const {N} = levelOf(n); return `Level ${n} · ${N} × ${N}${HOW[n] ? ", " + HOW[n] : ""}`; };
@@ -558,7 +559,7 @@ function put(i, v, o = {}) {
   // the logic games' sounds (G.sound, the owner's picks, 2026-11-14): a pencil mark (a tick for each square a drag paints),
   // a toy in or out, a new clash
   { if (noting && v) G.sound.play("mark"); else if (game.grid[i]) { G.sound.play("put"); if (settings.autoCheck && clashes().size > broke) G.sound.play("wrong", {}, .12); } else if (was) G.sound.play("erase"); }
-  if (game.grid.every((h, i) => h === game.sol[i])) { win(); return true; }
+  if (game.grid.every((h, i) => h === game.sol[i])) { if (practiceOn) practiceWin(); else win(); return true; }
   if (armed && armed.v && !noting && game.grid.filter(x => x === armed.v).length >= game.N) armed = null;  // all out, so put it down
   draw(); save();
   return true;
@@ -911,29 +912,39 @@ function showHelp() {
   settings.seenHelp = false; helpOnFirstVisit();
   if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
 }
+// A practice board: 4 × 4 with one square missing, so the toy to pick and the square are the only moves. The player's own
+// puzzle is put aside and comes back as it was; nothing of the practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify(game); practiceOn = true;
+  const sol = [1,2,3,4, 3,4,1,2, 2,1,4,3, 4,3,2,1], grid = sol.slice(); grid[5] = 0;
+  game = {level: 0, N: 4, bw: 2, bh: 2, sol, givens: grid.slice(), toys: game.toys.slice(0, 4), grid, guesses: [], wrong: [], hearts: HEARTS, livesUsed: HEARTS,
+    notes: new Array(16).fill(0), history: [], won: false, ms: 0, timed: false, started: true};
+  sel = -1; noting = false; armed = null; makePad(); draw();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; running = false; game = JSON.parse(tryWas); tryWas = null;
+  sel = -1; noting = false; armed = null; makePad(); draw();
+}
+// the practice board's win: the toys' own cheer (see win), with no card and no level change
+function practiceWin() {
+  game.won = true; armed = null; sel = -1; running = true; draw();
+  setTimeout(() => { running = false; if (practiceOn) draw(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 700 : 700 + game.N * 90);
+}
 function helpOnFirstVisit() {
   if (!game || !playing() || settings.seenHelp || document.querySelector(".spot")) return;
-  const {N, bw, bh} = game, xy = i => [i % N, Math.floor(i / N)], U = unitsNow(), mid = Math.floor(N / 2);
   const what = settings.numbers ? "number" : "toy";
-  const givens = game.givens.map((v, i) => v ? xy(i) : null).filter(Boolean);
-  const e = [...Array(N * N).keys()].filter(i => !game.givens[i] && !game.grid[i])
-    .sort((a, b) => Math.hypot(a % N - (N - 1) / 2, Math.floor(a / N) - (N - 1) / 2) - Math.hypot(b % N - (N - 1) / 2, Math.floor(b / N) - (N - 1) / 2))[0] ?? 0;
-  const turn = G.yourTurn(() => game, g => { game = g; }, () => { armed = null; sel = -1; draw(); });
   const steps = [
-    {say: `Put a ${what} in every square`, lit: [...Array(N * N).keys()].map(xy)},
-    {say: `Every row has one of each ${what}`, lit: U[mid * 3].map(xy)},
-    {say: "So does every column", lit: U[mid * 3 + 1].map(xy)},
-    {say: "And every box", lit: U[(N / bw) * Math.floor((N / bh) / 2) * 3 + 2].map(xy)},
-    ...(givens.length ? [{say: `Some ${what}s are already out`, lit: givens}] : []),
-    // Your turn: put one out on the real board (G.yourTurn takes it back afterwards)
-    {say: `Tap a ${what}`, els: [$("pad")], try: {done: () => !!(armed && armed.v)}, ...turn.from},
-    {say: "Then this square", lit: [xy(e)], try: {done: () => game.grid[e] > 0, yes: "That's it!"}, ...turn.upTo},
+    {say: `One of each ${what} in every row, column and box`, els: [() => $("pad").children[3]], try: {done: () => !!(armed && armed.v === 4)}, enter: enterPractice},
+    {say: "", lit: [[1, 1]], try: {done: () => game.grid[5] === 4, wait: 1300}, leave: putBack},
     {say: `Hold a ${what} to place it again and again`, els: [$("pad")], later: true},
     {say: "Notes for maybes", els: [$("notesBtn")]},
     {say: "Not sure? Bookmark, then try it", els: [$("guessBtn")]},
     {say: `Stuck? Hint shows a wrong ${what}, or where one goes`, els: [$("hintBtn")]},
   ];
-  G.spotlight({grid: $("grid"), w: N, h: N, steps, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("grid"), w: 4, h: 4, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 
 /* ---------- choosing toys ---------- */
