@@ -112,6 +112,10 @@ Warm Spot's star is Ezer once his pictures are in; until then it's Smudge (the o
   `jan-brady-34` leaping on the gold-paw card) and of Hide & Seek (he hides among the cats in the
   boxes as `c16-3`, `c16-5`, `jan-brady-15` and `jan-brady-33`, his tail is up beside the title in
   `jan-brady-22`, and `jan-brady-31` looks up from the gold-paw card).
+  Added 2026-12-13 and not used by a game yet: `jan-brady-42` sitting facing front, `-43` stretching (a play bow,
+  eyes shut), `-44` rolling on his back with his paws up, `-45` lounging with a front paw hanging down (made to drape
+  over a ledge or shelf), `-46` stretched out flat, `-47` up on his hind legs reaching, `-48` washing with a paw
+  raised, and `-49` curled up asleep.
 - **Pangur Bán** (`pangur-…`, a white cat with orange-cream tabby patches and blue eyes) stars in Cat Burglar (`pangur-1`, his face, peeks round the corner of the title). Cut 2026-12-11 from a generated sheet that had a painted-on checkerboard rather than real transparency, so a few pictures still have a thin dark edge and whisker fragments. Kept: `pangur-1` face, `-4` standing tail up, `-6` loaf, `-7` curled asleep, `-10` walking, `-12` crouched with a blue ball, `-15` neutral, `-16` eyes shut, `-17` yawning, `-18` looking up, `-19` licking, `-20` open mouth (all faces) and `-21` paw pads. Left out as badly cut: the sitting-front, sitting-looking-up, crouch, lying, belly-up, stretch, leap and from-behind poses; re-cut them from the sheet (or ask for a transparent one) before use.
 - **Fitzwilliam Darcy** (Fitz; `fitz-…`, a black and white long-haired cat with a white bib and green-yellow eyes) stars in Pawlette (`fitz-9`, curled asleep, beside the title) and, since 2026-12-13 (the owner's pick), Kaleidocat: `fitz-14` beside the title, `fitz-11`, crouched, waiting beside the nap spot, `fitz-9` curled asleep in the sun once the light matches, and `fitz-12`, leaping, on the gold-paw card. Cut the same way as Pangur; on 2026-12-13 bits of other cats left in by the cut were taken out of `fitz-9` (an ear and paws below him), `-11` (a paw by his back leg), `-12` and `-14` (a patch between the ears). Kept: `fitz-3` sitting looking up, `-5` standing tail up, `-8` lying, `-9` curled asleep, `-11` crouched, `-12` leaping, `-14` sitting looking over his shoulder, `-15` neutral face, `-17` yawning, `-18` licking, `-19` open mouth, `-20` paw pads. Others were cut badly and are left out.
 - **Higgins** (`higgins-…`, brown tabby, overweight, with a big thick neck from going through puberty; looks like Gus,
@@ -141,6 +145,10 @@ Warm Spot's star is Ezer once his pictures are in; until then it's Smudge (the o
   `rayla-startled`), which has Moonpie and Ferguson too. Pounce Up draws every pose at one scale (`SC`, units per
   pixel of the sheet). `rayla-low` is turned 13.5° from the sheet so she lies level, her paws and hips on the floor
   (the owner, 2026-11-11: she looked to hover).
+  Her stretch sheet, cut 2026-12-14 (clear background, the shadow's dark edge trimmed off), not used by a game yet:
+  `rayla-stand` (arched, looking up), `-stretch-up` (up on her hind legs, front paws high), `-stretch-bow` (a play bow,
+  eyes shut), `-flat` (stretched out flat), `-twist` (lying twisted, paws out, eyes shut), `-upside-down` (on her back,
+  head upside down) and `-wash` (washing, a back paw up).
 - **Moonpie** (`moonpie-…`, brown and white with blue eyes; she's a she) has seven poses from the same sheet, named as Rayla's are:
   `moonpie-sit`, `-crouch`, `-leap`, `-dive`, `-bound`, `-low` and `-crouch2`. Not for Pounce Up (the owner, 2026-11-11).
   **Her nose is NOT white, and she has a bobtail** (the owner, 2026-11-13). Her face is brown down to the nose, with a little
@@ -178,6 +186,11 @@ Warm Spot's star is Ezer once his pictures are in; until then it's Smudge (the o
   `-side`, `-startled`, `-content` and `-tongue`. She stars in Pawstcards and in Cushion Stack (the owner's call,
   2026-12-13: `pinecone-sit` beside the title, `pinecone-reach` on top of the finished stack with her front paws
   hanging over the top cushion's front, `pinecone-leap` on the gold-paw card), and is one of Case Clawsed's suspects.
+  Her "weird stretch" sheet, cut 2026-12-13 (clear background too) and not used by a game yet: `pinecone-stand`
+  (standing, looking back over her shoulder), `-stretch-up` (up on her hind legs, front paws high), `-stretch-bow` (a
+  play bow, eyes open), `-stretch-sleepy` (a play bow, eyes shut), `-stretch-low` (a low crouching stretch), `-flat`
+  (stretched out flat), `-wriggle` (on her back, paws up), `-twist` (lying twisted, eyes shut), `-upside-down` (on her
+  back, head upside down, legs every which way) and `-wash` (washing, a paw up, tongue out).
 - **Ferguson** (`ferguson-…`, a fluffy black cat with yellow eyes) has nine poses from the same sheet, the same set
   as Rayla's: `ferguson-sit`, `-crouch`, `-startled`, `-leap`, `-basket`, `-dive`, `-low`, `-bound` and `-crouch2`. Not
   for Pounce Up. Ferguson is the star of Boing! (the owner's call, 2026-11-13; in beta since 2026-11-20): `ferguson-sit`

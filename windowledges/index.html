@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Window Ledges</title>
-<script src="../move.js?v=2026-12-13.43"></script>
+<script src="../move.js?v=2026-12-14.2"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-13.43"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-14.2"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-13.43">
+<link rel="stylesheet" href="../games.css?v=2026-12-14.2">
 <style>
 /* Kakuro on a block of flats, at night. The brick is wall; the stone squares in it hold the totals (across at the top
    right, down at the bottom left of the slash); the windows take the numbers 1 to 9, none twice in a run of windows.
@@ -114,15 +114,6 @@
 .pad button{flex:1 1 0;min-height:44px;max-width:46px;min-width:0;padding:6px 0;font-size:20px;font-weight:800;line-height:1.1}
 .pad button.erase{font-size:17px}
 .key{width:var(--board);text-align:center;font-weight:600;font-size:15px;color:var(--ink-soft);margin-top:-6px}
-/* the sets panel: which digits can make each total */
-.sets{width:var(--board);min-height:86px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:15px}
-.sets[hidden]{display:none}
-.sets .run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
-.sets .run b{font-weight:800}
-.sets .chip{font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.06em;padding:0 6px;border-radius:999px;background:white;border:1px solid var(--line)}
-.sets .chip.out{opacity:.35;text-decoration:line-through}
-.sets .can{color:var(--ink-soft)} .sets .can b{color:var(--ink);letter-spacing:.12em}
-.sets .none{color:var(--ink-soft)}
 @media (prefers-reduced-motion:reduce){.cell .sitter2{animation:none}.cell.win{transition:none}}
 </style>
 </head>
@@ -151,7 +142,6 @@
 
   <div class="pad" id="pad" aria-label="Numbers"></div>
   <div class="key" id="key"></div>
-  <div class="sets" id="sets" aria-live="polite"></div>
   <div class="status"><span id="count"></span><button class="timer" id="timer" hidden></button><span class="msg" id="msg" aria-live="polite"></span></div>
   <div class="actions">
     <button id="hintBtn">Hint</button>
@@ -171,7 +161,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-13.43"></script>
+<script src="../games.js?v=2026-12-14.2"></script>
 <script>
 /* ---------- puzzles (plain functions, also run in a background worker) ---------- */
 // A block of flats on an R × C plan: walls (the top row and left column are always walls, holding the totals) and
@@ -439,7 +429,7 @@ function kMake(n) {
 const STORE = "catdoku.windowledges.v1", MAX_LEVEL = 7;
 const $ = G.$;
 let state = G.load(STORE);
-let settings = Object.assign({level: 1, sets: true, autoNotes: false, house: true}, state.settings);
+let settings = Object.assign({level: 1, autoNotes: false, house: true}, state.settings);
 let game = state.game || null, busy = false, sel = -1, running = false;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
@@ -526,7 +516,6 @@ function draw() {
   $("key").textContent = pad.noting() ? "Notes: tap numbers to jot them down as maybes" : sel < 0 && !game.won ? "Tap a window, then a number" : "";
   $("hintBtn").disabled = game.won;
   undo.sync();
-  drawSets(right);
   guesses.sync();
   return {clash, right, wrong};
 }
@@ -536,33 +525,6 @@ const hints = G.hinter({game: () => game, key: () => game ? game.grid.join() : "
 const undo = G.history({game: () => game, take: () => ({grid: game.grid.slice(), notes: game.notes.slice()}), can: playing,
   back: (h, g) => { g.grid = h.grid; g.notes = h.notes; }, after: () => { draw(); save(); }, restart: true});
 const guesses = G.guesser({game: () => game, history: undo, draw: () => { draw(); save(); }, board: $("board"), what: "number"});
-
-// The sets panel: for each run through the selected window, the sets of digits that make its total (struck out when
-// a digit already in the run rules a set out), and the digits this window can still be.
-function drawSets(right) {
-  const box = $("sets");
-  box.hidden = !settings.sets || game.won;
-  if (box.hidden) return;
-  if (sel < 0 || game.won) { box.innerHTML = `<span class="none">${game.won ? "" : "Pick a window to see which digits can make its totals."}</span>`; return; }
-  const table = comboTable(), g = game.grid;
-  let can = 0x3FE, html = "";
-  for (const k of plan.at[sel]) {
-    const run = plan.runs[k], len = run.cells.length;
-    let fixed = 0; for (const i of run.cells) if (i !== sel && g[i]) fixed |= 1 << g[i];
-    const all = table[len][run.sum] || [];
-    let union = 0;
-    const chips = all.map(m => {
-      const ok = (m & fixed) === fixed; if (ok) union |= m & ~fixed;
-      const digits = []; for (let v = 1; v <= 9; v++) if (m >> v & 1) digits.push(v);
-      return `<span class="chip${ok ? "" : " out"}">${digits.join("")}</span>`;
-    }).join("");
-    can &= union;
-    html += `<div class="run"><span>${run.dir === "a" ? "Across" : "Down"} <b>${run.sum}</b> in ${len}:</span>${chips}</div>`;
-  }
-  const ds = []; for (let v = 1; v <= 9; v++) if (can >> v & 1) ds.push(v);
-  html += `<div class="can">This window can be <b>${ds.length ? ds.join(" ") : "—"}</b></div>`;
-  box.innerHTML = html;
-}
 
 /* ---------- playing ---------- */
 // The pad, Notes and Auto Notes (G.pad): digits 1 to 9; a digit put in comes off the notes in its runs, and with
@@ -805,8 +767,6 @@ $("helpBtn").onclick = showHelp;
 const plainHouse = () => $("facade").classList.toggle("plain", !settings.house);
 plainHouse();
 G.switch({id: "houseTgl", label: "Building", line: "Brick, roof and sky round the windows", key: "house", of: () => settings, save, change: plainHouse});
-G.switch({id: "setsTgl", label: "Show sets", line: "The digits that can make each ledge's total", key: "sets", of: () => settings, save,
-  tip: "Show sets: digits for each total", change: () => { if (game) draw(); }});
 G.switch({id: "autoTgl", label: "Auto\u00a0Notes\u00a0🔢", line: "Every maybe filled in for you", key: "autoNotes", of: () => settings, save,
   tip: "Auto Notes fills in every maybe for you", change: () => pad.autoNotes()});
 $("sitter").src = catSrc("willow-1");
