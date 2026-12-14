@@ -24,13 +24,12 @@ is described in `README.md`, not here; git keeps the history.
   rule about what can't happen gets a deliberate wrong move that shakes, flashes red and undoes itself; words only as a
   goal label of a few words; each new piece glows the first time it shows up; it ends with the game's own win effect.
   The Doc has a row for every game, shelf by shelf. Go through it a shelf at a time.
-  **Done so far (2026-12-14):** Cat Logic but Case Clawsed: Catdoku, Toydoku, Patches, High Perch, Hide & Seek, Scratch That, Sunbeams, Fair Play, Cross Stitch; and all of Cat Math but none of it checked at iPhone SE size: Open the Door!, Purrfect Square, Toe Beans, Treat Time, Meowbile, Window Ledges. The pattern: swap a practice game into the page's own
+  **Done so far (2026-12-14):** Cat Logic but Case Clawsed: Catdoku, Toydoku, Patches, High Perch, Hide & Seek, Scratch That, Sunbeams, Fair Play, Cross Stitch; and all of Cat Trails (Laser Pointer, Tangle, Tunnel Run, Unravel, Yarn, Zoomies); and all of Cat Math but none of it checked at iPhone SE size: Open the Door!, Purrfect Square, Toe Beans, Treat Time, Meowbile, Window Ledges. The pattern: swap a practice game into the page's own
   `game` for the walkthrough and put the player's back afterwards (`practiceOn` stops saving, grading and counting),
   every step a `try` step lighting the only move, a deliberate wrong move with `try.tone: "bad"` and `try.after` (shake,
   red mark; the step's `leave` undoes it), the win effect as the last step (`try.wait` holds it), and `say: ""` for a
-  glow with no words. Only the labels the owner approved in the Doc's tables stay: no tool tips (Hint, Notes, Bookmark…) and no other wording (the owner, 2026-12-14). See `catdoku/index.html`'s "how to play". Case Clawsed is left: its smallest case is 3 cats, and the Doc's board (2 rooms, 2 cats, one clue
-  each) needs a hand-made case, so the case maker (`deal`, `storyText`) has to be understood first. Next: Cat
-  Trails, Cat Spells, Curious Cat, Kitten Play, On the Prowl and Up for adoption, in the Doc's order. Still to look at on
+  glow with no words. Cat Trails left out, for now: Tunnel Run's two visuals (an end facing the edge stays grey; the bed wiggles and stays put), Yarn's faint dotted path, and Laser Pointer's later tips for numbered cats and a moving laser, which still have the older wording (no label approved). Tangle's practice mat has 4 balls (a crossing needs two strands), and Yarn's and Zoomies' are 2 × 2 (their boards are square). Only the labels the owner approved in the Doc's tables stay: no tool tips (Hint, Notes, Bookmark…) and no other wording (the owner, 2026-12-14). See `catdoku/index.html`'s "how to play". Case Clawsed is left: its smallest case is 3 cats, and the Doc's board (2 rooms, 2 cats, one clue
+  each) needs a hand-made case, so the case maker (`deal`, `storyText`) has to be understood first. Next: Cat Spells, Curious Cat, Kitten Play, On the Prowl and Up for adoption, in the Doc's order. Still to look at on
   a phone: Hide & Seek's practice floor sideways, and Sunbeams' and Patches' at iPhone SE size.
 
 ## 1. Your calls
