@@ -2079,6 +2079,7 @@ const G = (() => {
       }
       show();
       setTimeout(redraw, 350);   // and again once the page has settled (a message line can shift things)
+      const here = o.steps[k]; if (here.auto) setTimeout(() => { if (o.steps[k] === here) next(); }, here.auto);   // auto: ms, a step that goes on by itself (a picture to look at)
     }
     addEventListener("resize", redraw); addEventListener("scroll", redraw, {passive: true});
     // The page can also shift under the layer with no scroll or resize (a message line coming or
