@@ -622,7 +622,8 @@ const builder = G.builder([plinkoLevels, plinkoKinds, plinkoRng, plinkoGeom, mak
 const levelName = n => { const L = LEVELS[n], bits = [`${L.beds.length} beds`];
   if (L.perches) bits.push("perches"); if (L.springs) bits.push("springs"); if (L.naps) bits.push(L.move ? "cats that move" : "napping cats");
   return `Level ${n} · ${bits.join(", ")}`; };
-const save = () => G.save(STORE, {settings, game: game && ["ready", "running"].includes(game.state) ? {
+let practiceOn = false;
+const save = () => practiceOn ? null : G.save(STORE, {settings, game: game && ["ready", "running"].includes(game.state) ? {
   level: game.level, seed: game.wall.seed, target: game.wall.target, gold: game.wall.gold, i: game.i, w: game.w, splats: game.splats, helpers: game.helpers,
   items: game.wall.items.map(o => [o.k, o.c]), swaps: game.swaps, setup: game.setup, setting: !!game.setting,
   aim: game.aim, hinted: game.hinted, restarted: !!game.wall.restarted, ms: game.ms, started: game.started, timed: game.timed} : null});
@@ -736,6 +737,7 @@ function land(g, e) {
 }
 // Everything has stopped (landed or stuck): the next throw, or the end of the wall.
 function settled(g) {
+  if (practiceOn) { status(); if (document.querySelector(".spot.trying")) document.dispatchEvent(new PointerEvent("pointerup")); return; }   // the practice throw: the spotlight looks again
   if (g.i >= g.wall.balls) { g.state = "done"; setTimeout(() => finish(g), 900); }
   status(); paintHud(); save();
   // a walkthrough waiting for the first throw to settle checks again now
@@ -1189,31 +1191,18 @@ function helpOnFirstVisit(n = 0) {
   const cols = 8, rows = 10, row = y => Math.min(rows - 1, Math.floor((CAT + y) / (CAT + H + M) * rows)), col = x => Math.max(0, Math.min(cols - 1, Math.floor((x + M) / (W + 2 * M) * cols)));
   const top = [], beds = [];
   for (let x = 0; x < cols; x++) { for (let y = 0; y <= row(C.DROP); y++) top.push([x, y]); for (let y = row(C.BED_TOP); y < rows; y++) beds.push([x, y]); }
-  const t = game.wall, at = (x, y) => [[col(x), row(y)]];
-  const naps = napCells();
-  const mid = []; for (let x = 1; x < cols - 1; x++) for (let y = row(C.ROW0) + 1; y < row(C.BED_TOP) - 1; y++) mid.push([x, y]);
-  const p0 = game.w.perches.length + game.w.springs.length;
-  const i0 = game.i, turn = G.yourTurn(() => game, g => { game = g; }, () => { status(); paintHud(); });
+  const naps = napCells(), tryWas = game;
+  // Practice: a wall with no posts and one bed under the shelf, so a throw from anywhere lands in it. The real wall (and its throws) comes back after.
+  const make = () => {
+    const t = {n: 1, seed: 1, posts: [], perches: [], springs: [], beds: [{x1: 0, x2: C.W, v: 100, nap: false}], balls: 1, items: [{k: Object.keys(plinkoKinds())[0], c: 0}], goal: null, target: 100, gold: 100};
+    return {level: 1, wall: t, i: 0, w: plinkoWorld(), splats: [], helpers: 0, swaps: 0, setup: [], setting: false, mode: null, ghost: null, aim: W / 2, hinted: true, fx: [], acc: 0, state: "ready", ...G.freshClock(), timed: false};
+  };
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; game = tryWas; status(); paintHud(); };
   const steps = [
-    ...(inSetup(game) && game.setup.length ? [{say: "First, tap the wall to place a piece", lit: mid, try: {done: () => game.w.perches.length + game.w.springs.length > p0, yes: "Placed!"}, ...turn.from}] : []),
-    {say: "Throw from the shelf: drag, let go", lit: top, try: {done: () => game.i > i0 && !busy(game), yes: "Nice!"}, ...turn.upTo},
-    {say: "Each bed scores its points", lit: beds},
-    {say: "Same bed twice running: double!", lit: beds, tone: "ok"},
-    {say: "Swap the next thing in, twice a wall", els: [$("swapBtn")], later: true},
-    {say: "Off your piece, or riding yarn: bonus!", lit: beds, later: true},
-    ...(naps.length ? [{say: "Napping cats score nothing", lit: naps, key: "naps"}] : []),
-    ...(t.springs.length ? [{say: "Springs bounce things back up", lit: t.springs.flatMap(s => at(s.x, s.y)), later: true}] : []),
-    {say: "Yarn leaves a strand to catch on", lit: [3, 4].flatMap(x => [3, 4, 5].map(y => [x, y])), later: true},
-    {say: "Reach the target to win", els: [$("goal")]},
-    {say: "Meet the wall's goal for +100", els: [$("wallGoal")]},
-    {say: "A few helpers on every wall", els: [$("perchBtn")]},
-    {say: "Wake a cat: its bed scores 50", els: [$("wakeBtn")], later: true},
-    {say: "Wind up a strand you don't want", els: [$("reelBtn")], later: true},
-    {say: "Wipe up spills before they soak in", els: [$("mopBtn")], later: true},
-    {say: "Shake while something's falling", els: [$("shakeBtn")], later: true},
-    {say: "Stuck? Hint shows a good spot", els: [$("hintBtn")]},
+    {say: "Hit the target", lit: top, try: {done: () => game.i > 0 && !busy(game), yes: "", wait: 1500}, leave: putBack,
+     enter() { practiceOn = true; game = make(); status(); paintHud(); }},
   ];
-  G.spotlight({grid: cv, w: cols, h: rows, steps, done: () => { settings.seenHelp = true; if (naps.length) (settings.met || (settings.met = {})).naps = true; save(); }});
+  G.spotlight({grid: cv, w: cols, h: rows, steps, done: () => { putBack(); settings.seenHelp = true; if (naps.length) (settings.met || (settings.met = {})).naps = true; save(); }});
 }
 // The beds where cats are napping, as squares of the walkthrough's 8 × 10 grid.
 function napCells() {
