@@ -269,7 +269,8 @@ let settings = Object.assign({level: 1, seen: false, cats: true}, state.settings
 let game = state.game || null, busy = false, hinting = false;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null;   // the walkthrough's practice bed is up: nothing of it is saved, graded or counted
+const save = () => practiceOn ? null : G.save(STORE, {settings, game});
 const playing = () => game && !game.won && !busy && !$("overlay").classList.contains("show");
 const MAX_LEVEL = 10;
 const levelName = n => { const s = levelSpec(n); return `${n} · ${s.W} × ${s.H}`; };
@@ -505,6 +506,7 @@ function slip() {
   save();
 }
 function win() {
+  if (practiceOn) { game.won = true; keys.hide(); hints.clear(false); sel = -1; carry = null; $("board").classList.add("won"); update(); return; }   // the practice: the spot glows clear, and that's all
   game.won = true; G.finishClock(game); keys.hide(); hints.clear(false); sel = -1; carry = null; plan = null;
   // a bed with a hint or a restart was counted when that happened; a clean one is a win toward moving up
   let next = game.retried || game.down || game.level;
@@ -616,23 +618,16 @@ function showHelp() {
 const spotlightUp = () => !!document.querySelector(".spot");
 function helpOnFirstVisit() {
   if (!game || !playing() || spotlightUp() || settings.seen) return;
-  const {W, H} = game, xy = i => [i % W, Math.floor(i / W)], all = [...Array(W * H).keys()].map(xy);
-  const sp = spot().map(xy);
-  // a cat that can slide, and the squares it can reach, for the try
-  const c = game.cats.findIndex((_, i) => reachOf(i).length) , turn = G.yourTurn(() => game, g => { game = g; sel = -1; carry = null; plan = null; }, draw);
-  let was = "";
-  const mine = c < 0 ? all : [...new Set([game.cats[c][1], ...reachOf(c)].flatMap(p => cellsAt(game.cats[c][0], p, W)))].map(xy);
-  const done = () => { settings.seen = true; save(); };
+  // The practice bed: 3 × 3, one cat across your spot, room below it. Slide it down and the spot is clear.
+  tryWas = {game, sel, carry, plan}; practiceOn = true; sel = -1; carry = null; plan = null; keys.hide(); hints.clear(false);
+  const cats = [[2, 0, 0]]; cats[0][2] = dealPics(bedOf([[2, 0]], 3, 3))[0][2];
+  game = {level: 0, W: 3, H: 3, S: 1, side: 0, par: 1, cats, start: cats.map(x => x.slice()), history: [], won: false, ...G.freshClock()}; game.timed = false; draw();
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; ({game, sel, carry, plan} = tryWas); tryWas = null; draw(); };
+  const done = () => { putBack(); settings.seen = true; save(); };
   const steps = [
-    {say: "Cats are hogging your side 🐈", lit: sp},
-    {say: "Drag a cat to slide it", lit: mine, ...turn.upTo, try: {done: () => bed() !== was},
-      enter() { turn.from.enter(); was = bed(); }},
-    {say: "Clear your spot to win", lit: sp, tone: "ok"},
-    {say: "Par is the fewest moves", els: [$("count")]},
-    {say: "Or tap a cat, then a dot", lit: all, later: true},
-    {say: "One cat, slid again, is one move", lit: all, later: true},
-    {say: "Stuck? Hint shows a cat to move", els: [$("hintBtn")]},
+    {say: "Clear your spot", lit: [[0, 0], [1, 0], [0, 1], [1, 1]], try: {done: () => game.won, yes: "", wait: 1800}, leave: putBack},
   ];
+  const W = 3, H = 3;
   G.spotlight({grid: $("grid"), w: W, h: H, steps, done});
 }
 
