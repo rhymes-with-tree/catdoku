@@ -319,7 +319,8 @@ let game = null, nextId = 1, fx = [], drag = null;
 G.pawLost(() => !game || !!settings.tries[game.level] || game.swatted);
 const cv = $("cv"), ctx = cv.getContext("2d"), hcv = $("handCv"), hctx = hcv.getContext("2d");
 const tile = t => ({l: t.l, k: t.k, id: nextId++});
-const save = () => G.save(STORE, {settings, game: game && ["ready", "running"].includes(game.state) ? {
+let practiceOn = false, practiceEnded = false;   // the walkthrough's practice tray is up: nothing of it is saved, graded or counted
+const save = () => practiceOn ? null : G.save(STORE, {settings, game: game && ["ready", "running"].includes(game.state) ? {
   level: game.level, seed: game.seed, i: game.i, score: game.score, words: game.words, ms: game.ms, started: game.started, timed: game.timed, swatted: !!game.swatted,
   board: game.board.map(t => t ? t.l + t.k : ""), hand: game.hand.map(h => h ? h.r : -1)} : null});
 
@@ -358,7 +359,7 @@ function listWords() {
 }
 
 /* ---------- fitting pieces in ---------- */
-const busy = () => $("overlay").classList.contains("show") || !!document.querySelector(".spot");
+const busy = () => $("overlay").classList.contains("show") || !!document.querySelector(".spot:not(.trying)");   // a walkthrough step that lets taps through (Your turn) leaves the tray playable
 const playing = () => game && !busy() && ["ready", "running"].includes(game.state);
 function begin() {
   if (game.state === "ready") { if (!game.started) G.track(`L-M-N-O-Pom Fit started level ${game.level}`); game.state = "running"; game.started = true; status(); }
@@ -403,7 +404,7 @@ function place(k, x, y) {
     // the pompoms glow a moment before they're batted away
     for (const c of hit) g.board[c].hit = true;
     setTimeout(() => { if (game === g) { for (const c of hit) if (g.board[c] && g.board[c].hit) g.board[c] = null; afterPlace(); } }, 350);
-    G.note(`${words.map(w => w.word.toUpperCase()).join(", ")}: ${pts} points` + (words.some(w => w.word.length >= 5) ? " Pounce!" : ""), 2600);
+    if (!practiceOn) G.note(`${words.map(w => w.word.toUpperCase()).join(", ")}: ${pts} points` + (words.some(w => w.word.length >= 5) ? " Pounce!" : ""), 2600);
     status(); listWords(); save();
     return true;
   }
@@ -412,6 +413,7 @@ function place(k, x, y) {
 }
 function afterPlace() {
   const g = game;
+  if (practiceOn) { practiceEnded = true; return; }   // the practice ends with its word pounced on
   if (g.score >= LV[g.level].goal) { status(); return win(); }
   deal();
   if (!g.hand.some(h => h && fitsSomewhere(g.board, h.p))) { status(); return lose(); }
@@ -607,20 +609,30 @@ function openShared(d) {
 
 /* ---------- how to play ---------- */
 function showHelp() { settings.seenHelp = false; helpOnFirstVisit(); if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); } }
+// First visit (and How to play): a practice tray. The player's own tray is put aside and comes back as it was; nothing of the
+// practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = game; practiceOn = true; practiceEnded = false;
+  const board = new Array(COLS * ROWS).fill(null);
+  board[2 * COLS + 1] = tile({l: "c", k: 0}); board[2 * COLS + 3] = tile({l: "t", k: 0});
+  game = {level: 1, seed: 1, i: 3, board, hand: [{p: [tile({l: "a", k: 0})], r: 0}, null, null], pick: -1, at: [2, 2], score: 0, words: [], state: "running", started: true, timed: false, ms: 0};
+  drag = null; fx = []; status(); listWords();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceEnded = false; game = tryWas; tryWas = null; drag = null; fx = [];
+  status(); listWords();
+}
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !["ready", "running"].includes(game.state) || document.querySelector(".spot")) return;
-  const row = y => Array.from({length: COLS}, (_, x) => [x, y]);
+  // The practice tray: a C and a T in the middle row with a gap between, and a piece in the hand holding an A. Drag it into the gap
+  // and CAT lights, the points pop up and the letters are batted away.
   const steps = [
-    {say: "Drag a piece into the tray", els: [$("handCv")]},
-    {say: "Tap a piece to turn it", els: [$("handCv")]},
-    {say: "Spell words across or down", lit: row(2), tone: "ok"},
-    {say: "Long words, rare letters: more points", els: [$("handCv")], later: true},
-    {say: "2L doubles a letter, 2W a word", els: [$("handCv")], later: true},
-    ...(LV[game.level].fluff ? [{say: "A fluffball is any letter", els: [$("handCv")], key: "fluff"}] : []),
-    {say: `Get ${LV[game.level].goal} points before nothing fits`, els: [$("score")]},
-    {say: "Stuck? Swat the bottom rows (once)", els: [$("swatBtn")]},
+    {say: "Spell words to clear letters", els: [$("handCv")], lit: [[2, 2]], try: {done: () => practiceEnded, yes: "", wait: 900}, enter: enterPractice, leave: putBack},
   ];
-  G.spotlight({grid: cv, w: COLS, h: ROWS, steps, done: () => { settings.seenHelp = true; markMet(steps); }});
+  G.spotlight({grid: cv, w: COLS, h: ROWS, steps, done: () => { putBack(); settings.seenHelp = true; markMet(steps); }});
 }
 // One new thing a level: after the first visit, fluffballs and pompoms already in the tray each get a one-line
 // lesson the first time they turn up (`settings.met`).
