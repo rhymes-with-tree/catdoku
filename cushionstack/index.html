@@ -132,7 +132,8 @@ let state = G.load(STORE);
 let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, busy = false, running = false;
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.flips > game.par);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null, practiceWon = false;
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !busy && !running && !$("overlay").classList.contains("show");
 const sides = () => !!LEVELS[game.level].sides;
 const levelName = n => `Level ${n} · ${LEVELS[n].n} cushions${LEVELS[n].sides ? ", pattern up" : ""}`;
@@ -202,7 +203,7 @@ function flipAt(i) {
   undo.push();
   const after = () => {
     game.stack = flipTop(game.stack, k, sides()); game.flips++; busy = false; save(); draw();
-    if (done(game.stack)) win();
+    if (done(game.stack)) { if (practiceOn) { game.won = true; practiceWon = true; draw(); document.dispatchEvent(new Event("keyup")); } else win(); }
   };
   G.sound.play("tap");
   // the flipped cushions turn over together (turned round a line through their middle), then the stack is drawn again
@@ -318,16 +319,18 @@ function showHelp() {
 }
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
-  const turn = G.yourTurn(() => game, g => { game = g; }, () => draw());
-  const cush = () => [...$("stack").querySelectorAll(".cush")];
-  const steps = [
-    {say: "Tap a cushion: it flips with all above", els: cush(), try: {done: () => game.flips > 0, yes: "Flipped"}, ...turn.upTo},
-    {say: "Biggest at the bottom, smallest on top", els: [$("stack")]},
-    {say: "Later on: every pattern side up", els: [$("stack")], later: true},
-    {say: "Par: the fewest flips there are", els: [$("count")]},
-    {say: "Stuck? Hint shows a flip", els: [$("hintBtn")]},
-  ];
-  G.spotlight({grid: $("stack"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+  // the practice: two cushions, the big one on top; the real stack is kept, and put back
+  tryWas = game; practiceOn = true; practiceWon = false;
+  begin([2, 1], 1, 1); game.timed = false; draw();
+  const bottom = {say: "Biggest at the bottom", try: {done: () => practiceWon, yes: "", wait: 1800}, leave: putBack};
+  Object.defineProperty(bottom, "els", {get: () => [$("stack").querySelector('.cush[data-i="1"]') || $("stack")], enumerable: true});
+  G.spotlight({grid: $("stack"), w: 1, h: 1, steps: [bottom], done: () => { putBack(); settings.seenHelp = true; save(); }});
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceWon = false; busy = false;
+  if (tryWas) { game = tryWas; tryWas = null; }
+  hints.clear(); cursor = -1; draw();
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
