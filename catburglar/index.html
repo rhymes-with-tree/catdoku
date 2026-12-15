@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cat Burglar</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3";
+  var BUILD = "2026-12-15.5";
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* Night at the museum: a painting in a gilt frame on a dark gallery wall, lit by a brass picture light.
    A cat has sneaked into the painting; pinch or use + and − to look closer, and tap it to catch it. */
@@ -161,8 +161,8 @@ body.full .hearts .lost{color:rgba(247,248,243,.3)}
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
-<script src="paintings.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
+<script src="paintings.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- levels ---------- */
 // How big the cat is (the side of a square of the same area, as a share of the painting's), and how far it takes on
@@ -425,7 +425,8 @@ const livesUsed = lives.used;
 let game = state.game || null, round = state.round || null, scene = null;   // scene: the painting drawn with the cat in it, for this game
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || !round || round.hinted || round.revived || game.hinted || game.revived || game.lives < 3 || round.results.some(r => !r.caught || r.lives < 3));
-const save = () => G.save(STORE, {settings, game, round});
+let practiceOn = false;
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game, round}); };
 const playing = () => game && !game.won && !game.lost;
 const ready = () => scene && scene.game === game;
 const caught = () => round.results.filter(r => r.caught).length;
@@ -505,6 +506,7 @@ function done(caughtIt) {
   setTimeout(() => { if (game === g) paintingCard(); }, caughtIt ? 1500 : 1800);
 }
 function win() {
+  if (practiceOn) { game.won = true; drawMarks(); G.sound.play("burglar.caught"); document.dispatchEvent(new Event("keyup")); return; }   // the ring shows; the spotlight looks again
   game.won = true; G.note("Caught!", 0); G.sound.play("burglar.caught");
   G.track(`Cat Burglar caught level ${game.level}`);
   done(true);
@@ -814,16 +816,18 @@ function helpOnFirstVisit(tries = 0) {
   if (settings.seenHelp || document.querySelector(".spot")) return;
   if (!game || !ready()) { if (tries < 40) setTimeout(() => helpOnFirstVisit(tries + 1), 250); return; }
   if (!playing()) return;
+  // Practice: the cat is ringed (it's the one place a tap goes through), and tapping it catches it for the real painting, which is put
+  // back as it was. The ring is round the cat's own spot in the painting, wherever the painting is on the page.
+  view.z = 1; view.tx = view.ty = 0; applyView();
+  const ring = () => {
+    const b = $("board").getBoundingClientRect(), k = VW / scene.PW * view.z, cx = b.left + view.tx + game.x * k, cy = b.top + view.ty + game.y * k, r = (Math.max(game.w, game.h) * 0.62 + 6) * k;
+    return {poly: [...Array(24).keys()].map(i => [cx + r * Math.cos(i / 24 * 2 * Math.PI), cy + r * Math.sin(i / 24 * 2 * Math.PI)])};
+  };
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; game.won = false; game.admired = false; drawMarks(); draw(); };
   const steps = [
-    {say: "A cat sneaked into this painting!", lit: [[0, 0]]},
-    {say: "Tap the cat", lit: [[0, 0]], tone: "ok"},
-    {say: "Catch all you can in 5 paintings", els: [$("count")]},
-    {say: "Pinch or + to look closer", els: [zoomer.el]},
-    {say: "A wrong tap costs a life", els: [$("hearts")]},
-    {say: "Give up shows it and moves on", els: [$("giveUpBtn")]},
-    {say: "Stuck? Hint greys out part", els: [$("hintBtn")]},
+    {say: "Find the cat", shapes: () => [ring()], try: {done: () => game.won, yes: "", wait: 1600}, leave: putBack, enter: () => { practiceOn = true; }},
   ];
-  G.spotlight({grid: $("board"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("board"), w: 1, h: 1, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 
 G.nav("catburglar");

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fair Play</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* Two toys share out a grid in the toy box: every line holds as many of one as the other, no three alike in a row,
    and = / × signs between squares say whether neighbours match. */
@@ -64,6 +64,8 @@
 @keyframes hop{40%{transform:translateY(-8px) scale(1.1)}}
 @media (prefers-reduced-motion:reduce){.sq img,.won .sq img{animation:none}}
 .pieces img.ic{object-fit:contain}   /* a toy's picture on its piece */
+.sq.shake{animation:shakeSq .35s}
+@keyframes shakeSq{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 </style>
 </head>
 <body>
@@ -96,7 +98,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- puzzles (plain functions, also run in a background worker) ---------- */
 // A grid of N × N squares, each 0 or 1 (the two toys). Every row and column has N/2 of each, no three the same
@@ -261,7 +263,8 @@ const toyFace = k => game ? `<img class="ic" src="${toySrc(game.toys[k])}" alt="
 let facesFor = "";
 const markTool = G.pieces({plain: "Toy", plainIcon: "toys", many: 2, face: toyFace, mark: "markBtn", can: () => game && !game.won, pick: () => { guesses.disarm(); draw(); },
   change: on => { guesses.disarm(); draw(); if (on && !settings.seenMarks) { settings.seenMarks = true; save(); G.note("Your teal = and × are just notes for you.", 6000); } }});   // the plain tap beside Mark, in a row of their own under the board
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice box is up: nothing of it is saved or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 // Signs met (settings.met: "=" and "×"): the walkthrough shows them only when the puzzle has them, and a sign first
 // seen later gets a spotlight of its own (meetSigns). Anyone who saw the walkthrough before 2026-11-12 met both there.
 if (settings.seenHelp && !settings.met) settings.met = ["=", "×"];
@@ -361,6 +364,7 @@ function tap(i) {
   game.grid[i] = v;
   // the logic games' sounds (G.sound, the owner's picks, 2026-11-14): a toy in, taken out, or a new rule break with Auto check on
   G.sound.play(v === -1 ? "erase" : "put"); if (v !== -1 && settings.autoCheck && problems().bad.size > before) G.sound.play("wrong", {}, .12);
+  if (practiceOn) { draw(); if (!game.grid.includes(-1) && !problems().bad.size) practiceWin(); return; }
   if (!game.grid.includes(-1) && !problems().bad.size) win(); else { draw(); save(); }
 }
 // Keys: the arrows move a cursor over the squares; Space or Enter taps the square as a tap does.
@@ -675,27 +679,38 @@ function helpOnFirstVisit(signsOnly) {
     if (steps.length) G.spotlight({grid: $("squares"), w: N, h: N, map, steps, lesson: true, done: () => { settings.met = [...new Set([...met, ...(same ? ["="] : []), ...(diff ? ["×"] : [])])]; save(); }});
     return;
   }
-  const steps = [{say: "Fill every square with a toy", lit: all, els: [$("key")]}];
-  // one short step per tap, so tapping along shows each one in turn
-  if (empty >= 0) {
-    const at = [xy(empty)];
-    // Your turn: tap the square through both toys and back to empty, on the real board (G.yourTurn puts it back)
-    const turn = G.yourTurn(() => game, g => { game = g; }, () => { markTool.choose(0); markTool.set(false); draw(); });
-    steps.push({say: "Tap once for this one", lit: at, els: [$("plainBtn")], try: {done: () => game.grid[empty] === 0}, ...turn.from},
-               {say: "Again for this one", lit: at, els: [$("plainBtn2")], try: {done: () => game.grid[empty] === 1}, ...turn.from},
-               {say: "Again to empty it", lit: at, try: {done: () => game.grid[empty] === -1}, ...turn.upTo},
-               {say: "Or pick a toy to start with", els: [$("plainBtn2")], later: true});
-  }
-  steps.push({say: "Rows: equal of each", lit: row(Math.floor(N / 2))},
-             {say: "Columns too", lit: col(Math.floor(N / 2))});
-  if (three) steps.push({say: "No three in a row", lit: three.map(xy), marks: [[...xy(three[2]), "❌", 0.8]], ...showing(() => { for (const i of three) game.grid[i] = threeOf; })});
-  if (same) steps.push(signStep("= means the same", same));
-  if (diff) steps.push(signStep("× means different", diff));
-  steps.push({say: "Mark your own × and =", els: [$("markBtn")]},
-             {say: "Not sure? Bookmark, then try it", els: [$("guessBtn")]},
-             {say: "Stuck? Hint shows a toy", els: [$("hintBtn")]});
-  G.spotlight({grid: $("squares"), w: N, h: N, map, steps, done: () => { settings.seenHelp = true; settings.met = [...new Set([...(settings.met || []), ...(same ? ["="] : []), ...(diff ? ["×"] : [])])]; save(); }});
+  // The first walkthrough: a practice box, 4 × 4 and full but for the last two squares of the top row, joined by an = sign. The
+// first tap, on the toy the row has too many of, is the deliberate wrong move (three alike: the three turn red and the toy
+// lifts off); then the right toy, and the = partner to match it. The player's own box is put aside and comes back as it was;
+// nothing of the practice is saved or counted.
+  const wrong = {say: "Equal of each. No three in a row.", lit: [[2, 0]], try: {tone: "bad", yes: "", done: () => game.grid[2] === 0,
+    after() { const kids = $("squares").children; for (const i of [0, 1, 2]) { kids[i].classList.remove("shake"); void kids[i].offsetWidth; kids[i].classList.add("shake", "bad"); } }},
+    enter() { enterPractice(); markTool.choose(0); },
+    leave() { game.grid[2] = -1; draw(); }};
+  const steps = [
+    wrong,
+    {say: "", lit: [[2, 0]], try: {done: () => game.grid[2] === 1}, enter() { markTool.choose(1); }},
+    {say: "", lit: [[3, 0]], outline: [[[2, 0], [3, 0]]], try: {done: () => game.grid[3] === 1, wait: 1500}, leave: putBack},
+  ];
+  const map4 = () => { const sq = $("squares").children, a = sq[0].getBoundingClientRect(), z = sq[15].getBoundingClientRect(), gap = (z.right - a.left - 4 * a.width) / 3;
+    return {ox: a.left - gap / 2, oy: a.top - gap / 2, cw: a.width + gap, ch: a.height + gap}; };
+  G.spotlight({grid: $("squares"), w: 4, h: 4, map: map4, steps, done: () => { putBack(); settings.seenHelp = true; settings.met = [...new Set([...(settings.met || []), "=", "×"])]; save(); }});
 }
+
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify(game); practiceOn = true;
+  const sol = [0,0,1,1, 1,1,0,0, 0,1,0,1, 1,0,1,0], givens = sol.map((v, i) => i === 2 || i === 3 ? -1 : v);
+  game = {level: 0, N: 4, givens, signs: [{a: 2, b: 3, same: true}], grid: givens.slice(), toys: game.toys.slice(), history: [], won: false, ms: 0, timed: false, started: true};
+  guesses.disarm(); markTool.set(false); draw();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; game = JSON.parse(tryWas); tryWas = null; guesses.disarm(); markTool.choose(0); markTool.set(false); $("board").classList.remove("won"); draw();
+}
+// the practice box's win: the board's own flourish (see win), with no card and no level change
+function practiceWin() { G.sound.play("win"); $("board").classList.remove("won"); $("board").getBoundingClientRect(); $("board").classList.add("won"); game.won = true; draw(); }
 
 /* ---------- choosing toys ---------- */
 const toyChest = () => ({kinds: KINDS, off: offToys, min: MIN_COLOURS, src: toySrc, save: off => {

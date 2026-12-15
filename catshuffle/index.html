@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Purrmutation</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* A picture of a cat on a patchwork quilt, cut into squares and shuffled. Slide pieces into the gap, shift whole
    rows and columns round, or turn blocks of four, until the picture's back together. */
@@ -109,8 +109,8 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
-<script src="../colorways.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
+<script src="../colorways.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- the pieces and their moves (plain functions, also run in a background worker) ---------- */
 // The picture is cut into N × N pieces, numbered by where they belong (0 top left, row by row). pos[i] is the
@@ -306,7 +306,8 @@ if (!settings.slide && !settings.turn && !settings.shift) settings.slide = setti
 let game = state.game || null, busy = false, hinting = false, plan = null;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null;   // the walkthrough's practice picture is up: nothing of it is saved, graded or counted
+const save = () => practiceOn ? null : G.save(STORE, {settings, game});
 const playing = () => game && !game.won && !busy && !$("overlay").classList.contains("show");
 const MAX_LEVEL = 9, SIZES = [3, 4, 5];
 const sizeName = N => `${N} × ${N}`;
@@ -673,6 +674,7 @@ function slip() {
   save();
 }
 function win() {
+  if (practiceOn) { game.won = true; keys.hide(); hints.clear(false); plan = null; $("board").classList.add("whole"); update(); say(); return; }   // the practice: the picture's whole, and that's all
   game.won = true; G.finishClock(game); keys.hide(); hints.clear(false); plan = null;
   // a picture with a hint or a restart was counted when that happened; a clean one is a win toward moving up
   let next = game.down || game.N;
@@ -770,49 +772,19 @@ function showHelp() {
 // The first time each way of playing comes up, a walkthrough of it on the board that's out.
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot") || settings.seen[game.mode]) return;
-  const N = game.N, xy = i => [i % N, Math.floor(i / N)], all = [...Array(N * N).keys()].map(xy);
-  const turn = G.yourTurn(() => game, g => { game = g; plan = null; }, draw);
-  let was = "";
-  const tryStep = (say, lit) => ({say, lit, ...turn.upTo, try: {done: () => game.pos.join() !== was},
-    enter() { turn.from.enter(); was = game.pos.join(); }});
-  const done = () => { settings.seen[game.mode] = true; save(); };
-  const peekStep = {say: "Peek shows the whole picture", els: [$("peekBtn")]};
-  let steps;
-  if (game.mode === 0) {
-    const g = game.pos.indexOf(GAP()), gx = g % N, gy = Math.floor(g / N);
-    const by = all.filter(([x, y]) => Math.abs(x - gx) + Math.abs(y - gy) === 1);
-    steps = [
-      {say: "Put the cat's picture back 🐈", lit: all},
-      tryStep("Tap a piece by the gap", by),
-      {say: "Tap further along to slide more", lit: all.filter(([x, y]) => (x === gx || y === gy) && !(x === gx && y === gy)), later: true},
-      {say: "The last piece comes back at the end", lit: [[N - 1, N - 1]], later: true},
-      {say: "Every piece in its place", lit: all, tone: "ok"},
-      peekStep,
-      {say: "Stuck? Hint shows a piece to slide", els: [$("hintBtn")]},
-    ];
-  } else if (game.mode === 1) {
-    const row = all.filter(([, y]) => y === 0);
-    steps = [
-      {say: "Rows and columns shift round 🐈", lit: all},
-      tryStep("Drag this row sideways", row),
-      {say: "Off one end, on the other", lit: row, later: true},
-      {say: "Or tap the arrows round the edge", lit: [], els: [() => arrows.slice(0, 4)], later: true},
-      {say: "Every piece in its place", lit: all, tone: "ok"},
-      peekStep,
-      {say: "Stuck? Hint shows a row to shift", els: [$("hintBtn")]},
-    ];
-  } else {
-    const block = [[0, 0], [1, 0], [0, 1], [1, 1]];
-    steps = [
-      {say: "Turn blocks of four pieces 🐈", lit: all},
-      tryStep("Tap the knob to turn its four", block),
-      {say: "Press and hold to turn back", lit: block, later: true},
-      {say: "Every piece in its place", lit: all, tone: "ok"},
-      peekStep,
-      {say: "Stuck? Hint shows a four to turn", els: [$("hintBtn")]},
-    ];
-  }
-  G.spotlight({grid: $("grid"), w: N, h: N, steps, done});
+  // The practice picture: 2 × 2, the way of moving this picture comes in. Slide: one piece out of place beside the gap. Shift: one row
+  // shifted. Turn: the four turned a quarter. One move puts the picture back together.
+  const mode = game.mode, N = 2, solved = solvedPos(2);
+  const pos = mode === 0 ? [0, 1, 3, 2] : mode === 1 ? [0, 1, 3, 2] : applyMove(2, 2, solved, 1);
+  tryWas = {game, plan}; practiceOn = true; plan = null; keys.hide(); hints.clear(false);
+  game = {level: game.level, mode, N, trail: [], seed: game.seed, way: game.way, cat: game.cat, pos, start: pos.slice(), history: [], won: false, ...G.freshClock()}; game.timed = false;
+  draw();
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; ({game, plan} = tryWas); tryWas = null; draw(); };
+  const done = () => { putBack(); settings.seen[mode] = true; save(); };
+  const say = ["Slide the picture back together", "Shift the picture back together", "Turn the picture back together"][mode];
+  const step = {say, ...(mode === 0 ? {lit: [[1, 1]]} : mode === 1 ? {lit: [[0, 1], [1, 1]]} : {lit: [], els: [() => knobs[0]]}),
+    try: {done: () => game.won, yes: "", wait: 2200}, leave: putBack};
+  G.spotlight({grid: $("grid"), w: N, h: N, steps: [step], done});
 }
 
 for (const N of SIZES) $("levelSel").append(new Option(sizeName(N), N));

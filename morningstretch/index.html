@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Morning Stretch</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* Gus is asleep, curled up. Each word you unscramble is a letter longer than the last, and he wakes a little more:
    curled up, asleep, belly up, sitting, sitting up, and at the sixth, stretched right out. */
@@ -100,7 +100,7 @@ button.cell{cursor:pointer}
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- the words ---------- */
 // A stretch is a chain of words, each the last one's letters plus one more, rearranged (STAR, STAIR, STRAIN…). Levels
@@ -177,7 +177,8 @@ let state = G.load(STORE);
 let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, busy = false, running = false;
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null, practiceWon = false;
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !busy && !running && !$("overlay").classList.contains("show");
 const levelName = n => { const s = LEVELS[n]; return `Level ${n} · ${s.n} words, ${s.lo} to ${s.lo + s.n - 1} letters`; };
 const cur = () => game.words[game.solved];
@@ -275,6 +276,7 @@ function back() { if (!playing() || !game.typing) return; game.typing = game.typ
 function check() {
   const w = cur();
   if (game.typing === w) {
+    if (practiceOn) { game.solved++; game.typing = ""; game.won = true; practiceWon = true; draw(); document.dispatchEvent(new Event("keyup")); return; }
     undo.push();
     game.solved++; game.typing = ""; save();
     if (game.solved === game.words.length) { win(); return; }
@@ -409,18 +411,23 @@ function showHelp() {
 }
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
-  const n = game.words.length, row = k => [0, k];
-  const turn = G.yourTurn(() => game, g => { game = g; }, () => draw());
-  const rows = [...Array(n).keys()];
+  // the practice: A, AT, and the clue for CAT; the real stretch is kept, and put back
+  tryWas = game; practiceOn = true; practiceWon = false;
+  begin(["a", "at", "cat"], 1); game.solved = 2; game.timed = false; draw();
+  const tile = ch => () => { if (game.won) return [$("tray")]; const t = letters(), u = used(t), i = t.findIndex((x, j) => x === ch && !u[j]); return [$("tray").children[i] || $("tray")]; };
+  const st = (say, ch, done, wait = 300, extra = {}) => { const o = {say, try: {done, yes: "", wait}, ...extra}; Object.defineProperty(o, "els", {get: tile(ch), enumerable: true}); return o; };
   const steps = [
-    {say: "Each word is a letter longer", lit: rows.map(row)},
-    {say: "Last word's letters, plus one", lit: [row(Math.min(game.solved + 1, n - 1))]},
-    {say: "Read the clue, then spell it", els: [$("clue")]},
-    {say: "Tap the letters, or type them", els: [$("tray")], try: {done: () => game.typing.length > 0, yes: "Keep going"}, ...turn.upTo},
-    {say: "Gus wakes with every word", els: [$("cat")], tone: "ok"},
-    {say: "Stuck? Hint shows a letter", els: [$("hintBtn")]},
+    st("The clue only", "c", () => game.typing.length === 1),
+    st("", "a", () => game.typing.length === 2),
+    st("", "t", () => practiceWon, 1800, {leave: putBack}),
   ];
-  G.spotlight({grid: $("ladder"), w: 1, h: n, steps, map: ladderMap, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("ladder"), w: 1, h: 3, steps, map: ladderMap, done: () => { putBack(); settings.seenHelp = true; save(); }});
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceWon = false;
+  if (tryWas) { game = tryWas; tryWas = null; }
+  hints.clear(); draw();
 }
 function ladderMap() { const r = $("ladder").getBoundingClientRect(), rows = $("ladder").children.length; return {ox: r.left, oy: r.top, cw: r.width, ch: r.height / rows}; }
 

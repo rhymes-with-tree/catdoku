@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fridge Magnets</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* A fridge door with a crossword of squares on it, and the alphabet magnets Crunch knocked off it on the floor
    below. Every letter goes back on once, and every line of squares spells a word. */
@@ -157,7 +157,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- fridges ---------- */
 // A fridge is a 10 × 10 crossword with 26 empty squares, and the 26 letters a–z on the floor to fill them, each
@@ -407,7 +407,8 @@ const lives = G.lives({el: $("hearts"), of: () => game, per: HEARTS, max: MAX_LI
 let missMark = -1, missTimer = null;   // a square Auto grade just turned a letter away from
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.audited || game.filled || lifeLost());
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice fridge is up: nothing of it is saved, graded or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !running && !$("overlay").classList.contains("show");
 let running = false;
 const levelName = n => `Level ${n} · ${"★".repeat(n)}`;
@@ -776,6 +777,7 @@ $("fillBtn").onclick = () => {
 // once a puzzle as it ends.
 const climb = G.ladder("magnets", MAX_LEVEL);
 function win() {
+  if (practiceOn) { game.won = true; hints.clear(false); sel = -1; held = null; draw(); $("board").classList.add("won"); return; }   // both words light; no card, ladder or save
   game.won = true; G.finishClock(game); hints.clear(false); sel = -1; held = null;
   const next = climb.end(game, game.level, game.hinted || game.audited || game.filled || lifeLost(), {what: "hints, audits, fills or lives lost", none: `You had ${game.hinted ? "a hint" : game.audited ? "an audit" : game.filled ? "a letter filled in" : "a life lost"}, so it doesn't count toward moving up.`}).next;
   settings.level = next; $("levelSel").value = next; save();
@@ -859,29 +861,30 @@ function map() {
   const left = r.left + (r.width - vb.width * k) / 2, top = r.top + (r.height - vb.height * k) / 2;
   return {ox: left + PADL * k, oy: top + (PAD) * k, cw: CS * k, ch: CS * k};
 }
+// First visit (and How to play): a practice fridge. The player's own fridge is put aside and comes back as it was; nothing of the
+// practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify({game, sel, dir}); practiceOn = true;
+  const g = new Array(100).fill("."); g[43] = "c"; g[44] = "a"; g[45] = "t"; g[34] = "e"; g[54] = "t";
+  game = {level: 1, g: g.join(""), open: [44], put: {}, history: [], won: false, hinted: false, restarted: false, hearts: HEARTS, livesUsed: HEARTS, timed: false, ms: 0, started: true};
+  sel = -1; held = null; missMark = -1; hints.clear(false); derive(); draw();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; const was = JSON.parse(tryWas); tryWas = null;
+  game = was.game; sel = was.sel; dir = was.dir; held = null; $("board").classList.remove("won"); hints.clear(false); derive(); draw();
+}
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
-  const xy = k => [k % N, Math.floor(k / N)], all = [...F.sol.keys()].map(xy);
-  // the word with most squares to fill, and an empty square in it
-  const word = F.slots.reduce((a, b) => b.filter(k => F.open.has(k)).length > a.filter(k => F.open.has(k)).length ? b : a);
-  const gap = word.find(k => !game.put[k] && F.open.has(k)) !== undefined ? word.find(k => !game.put[k] && F.open.has(k)) : empties()[0];
+  // The practice fridge: CAT across and EAT down, crossing on the A, which is the one square left empty. Tap the square, then the
+  // A on the floor, and both words are whole.
   const steps = [
-    {say: "The letters fell off the fridge", lit: all, outline: []},
-    {say: "Put back A to Z, once each", els: [$("floor")]},
-    {say: "Every line spells a word", lit: word.map(xy), tone: "ok"},
+    {say: "Find where each magnet goes on the fridge", lit: [[4, 4]], try: {done: () => sel === 44}, enter: enterPractice},
+    {say: "", els: [() => $("floor").querySelector('button[data-l="a"]')], try: {done: () => game.won, yes: "", wait: 1800}, leave: putBack},
   ];
-  // Your turn: put a letter up on the real fridge (G.yourTurn takes it down again afterwards)
-  const turn = G.yourTurn(() => game, g => { game = g; }, () => { sel = -1; draw(); });
-  if (gap !== undefined) steps.push({say: "Tap this square", lit: [xy(gap)], try: {done: () => sel === gap}, ...turn.from},
-    {say: "Now tap a letter", els: [$("floor")], try: {done: () => !!game.put[gap], yes: "Or drag letters up"}, ...turn.upTo});
-  steps.push(
-    {say: "Drag off or tap twice to remove", lit: game.open.map(xy), outline: [], later: true},
-    {say: "Audit marks wrong letters", els: [$("auditBtn")]},
-    {say: "Fill one puts a letter up for you", els: [$("fillBtn")]},
-    {say: "Not sure? Bookmark, then try it", els: [$("guessBtn")]},
-    {say: "Stuck? Hint places a letter", els: [$("hintBtn")]},
-  );
-  G.spotlight({grid: $("grid"), w: N, h: N, steps, map, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("grid"), w: N, h: N, steps, map, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 
 /* ---------- start ---------- */

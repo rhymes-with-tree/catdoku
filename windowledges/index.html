@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Window Ledges</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* Kakuro on a block of flats, at night. The brick is wall; the stone squares in it hold the totals (across at the top
    right, down at the bottom left of the slash); the windows take the numbers 1 to 9, none twice in a run of windows.
@@ -115,6 +115,8 @@
 .pad button.erase{font-size:17px}
 .key{width:var(--board);text-align:center;font-weight:600;font-size:15px;color:var(--ink-soft);margin-top:-6px}
 @media (prefers-reduced-motion:reduce){.cell .sitter2{animation:none}.cell.win{transition:none}}
+.cell.shake{animation:shakeCell .35s}
+@keyframes shakeCell{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 </style>
 </head>
 <body>
@@ -161,7 +163,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- puzzles (plain functions, also run in a background worker) ---------- */
 // A block of flats on an R × C plan: walls (the top row and left column are always walls, holding the totals) and
@@ -433,7 +435,8 @@ let settings = Object.assign({level: 1, autoNotes: false, house: true}, state.se
 let game = state.game || null, busy = false, sel = -1, running = false;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice block is up: nothing of it is saved or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 // The levels moved on 2026-11-20: two beginner's blocks came in as levels 1 and 2, so levels 1 to 5 became 3 to 7.
 // Saves, best times, gold paws by level and share links from before carry the old numbers (settings.levels and a
 // link's L are 7 from then on).
@@ -552,7 +555,7 @@ let litBefore = 0;
 const pad = G.pad({colours: true, broken, changing: () => { litBefore = lights(); }, game: () => game, max: () => 9, sel: () => sel, select: i => { sel = i; }, first: () => firstWindow(),
   cell: i => !!game.w[i], peers: i => plan.at[i].flatMap(k => plan.runs[k].cells), open: candidates, auto: () => settings.autoNotes, playing,
   push: () => undo.push(), before: i => guesses.before(i), draw, save, noteKeys: ["n", "p"],
-  after: changed => { if (!changed) return; if (lights() > litBefore) G.sound.play("line", {}, .1); if (check().right.every(Boolean)) { win(); return; } draw(); save(); }});
+  after: changed => { if (!changed) return; if (lights() > litBefore) G.sound.play("line", {}, .1); if (check().right.every(Boolean)) { if (practiceOn) practiceWin(); else win(); return; } draw(); save(); }});
 $("cells").addEventListener("click", e => {
   if (!playing()) return;
   const c = e.target.closest(".cell.win"); if (!c) return;
@@ -732,32 +735,36 @@ function showHelp() {
   settings.seenHelp = false; helpOnFirstVisit();
   if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
 }
-// First visit only: walk through the block that's out, lighting one run's windows just while its step is up.
+// First visit (and How to play): a practice block of one run, two windows adding to 3, with a 1 in already. The same digit
+// again is the deliberate wrong move (both flash red and the new one lifts off); then the 2 lights the run. The player's own
+// block is put aside and comes back as it was; nothing of the practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify({game, sel}); practiceOn = true;
+  game = {level: 0, R: 2, C: 3, w: [0,0,0, 0,1,1], sums: [3, 1, 2], grid: [0,0,0, 0,1,0], notes: new Array(6).fill(0), history: [], won: false, cats: {}, ms: 0, timed: false, started: true};
+  sel = -1; pad.off(); forceLit = new Set(); $("facade").classList.remove("won"); makePlan(); pad.make(); draw();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; running = false; const was = JSON.parse(tryWas); tryWas = null;
+  game = was.game; sel = -1; pad.off(); forceLit = new Set(); $("facade").classList.remove("won"); makePlan(); pad.make(); draw();
+  if (game.won) $("facade").classList.add("won");
+}
+function practiceWin() {   // every window lit: a purr, as on a real win
+  game.won = true; sel = -1; pad.off(); G.sound.play("wl.lit"); $("facade").classList.add("won"); draw();
+}
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !playing() || document.querySelector(".spot")) return;
-  const {R, C} = game, xy = i => [i % C, Math.floor(i / C)], wins = game.w.map((v, i) => v ? i : -1).filter(i => i >= 0).map(xy);
-  const across = plan.runs.find(r => r.dir === "a" && r.cells.length >= 2 && r.cells.length <= 4) || plan.runs.find(r => r.dir === "a");
-  const down = plan.runs.find(r => r.dir === "d" && r.cells.length >= 2 && r.cells.length <= 4) || plan.runs.find(r => r.dir === "d");
-  const ac = [across.clue, ...across.cells].map(xy), dc = [down.clue, ...down.cells].map(xy);
-  const e = [...Array(C * R).keys()].filter(i => game.w[i] && !game.grid[i]).sort((a, b) => Math.hypot(a % C - (C - 1) / 2, Math.floor(a / C) - (R - 1) / 2) - Math.hypot(b % C - (C - 1) / 2, Math.floor(b / C) - (R - 1) / 2))[0], turn = G.yourTurn(() => game, g => { game = g; }, () => { sel = -1; draw(); });
+  const wrong = {say: "", els: [() => $("pad").children[0]], try: {tone: "bad", yes: "", done: () => game.grid[5] === 1,
+    after() { const kids = $("cells").children; for (const i of [4, 5]) { kids[i].classList.remove("shake"); void kids[i].offsetWidth; kids[i].classList.add("shake"); } }},
+    leave() { game.grid[5] = 0; for (const d of $("cells").children) d.classList.remove("shake"); draw(); }};
   const steps = [
-    {say: "1 to 9 in every window", lit: wins},
-    {say: `This run adds up to ${across.sum} (top right)`, lit: ac, outline: [ac]},
-    {say: `This one to ${down.sum} (bottom left)`, lit: dc, outline: [dc]},
-    {say: "No repeats in a run", lit: across.cells.map(xy), outline: [across.cells.map(xy)]},
-    {say: "Right runs light up 💡", lit: across.cells.map(xy), outline: [across.cells.map(xy)], tone: "ok", enter: () => { forceLit = new Set(across.cells); draw(); }, leave: () => { forceLit = new Set(); draw(); }},
-    {say: "Light every window 😸", lit: wins, tone: "ok"},
-    // Your turn: put a number in a window on the real block (G.yourTurn takes it out again afterwards)
-    ...(e === undefined ? [{say: "Tap a window, then a number", els: [$("pad")]}] : [
-      {say: "Tap this window", lit: [xy(e)], try: {done: () => sel === e}, ...turn.from},
-      {say: "Now pick a number", els: [$("pad")], try: {done: () => game.grid[e] > 0, yes: "In it goes!"}, ...turn.upTo}]),
-    {say: "Notes for maybes", els: [$("notesBtn")]},
-    {say: "Not sure? Bookmark, then try it", els: [$("guessBtn")]},
-    {say: "Stuck? Hint fixes or gives a number", els: [$("hintBtn")]},
+    {say: "Banks of windows add up. No repeats.", lit: [[2, 1]], try: {done: () => sel === 5}, enter: enterPractice},
+    wrong,
+    {say: "", els: [() => $("pad").children[1]], try: {done: () => game.grid[5] === 2, wait: 2000}, leave: putBack},
   ];
-  // the Your turn steps come early: doing comes before the rest of the rules
-  { const t = steps.findIndex(st => st.try); if (t > 1) steps.splice(1, 0, ...steps.splice(t, 2)); }
-  G.spotlight({grid: $("cells"), w: C, h: R, steps, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("cells"), w: 3, h: 2, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", "") + (n === MAX_LEVEL ? " (hardest)" : ""), n));

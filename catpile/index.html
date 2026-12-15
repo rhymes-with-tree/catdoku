@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cat Pile</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* A quilted blanket in nine cushions. Clumps of napping cats are dragged onto it from the tray below; a full
    row, column or cushion wakes its cats and they wander off, taking any toys they were lying on. */
@@ -113,7 +113,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 const $ = G.$;
 G.nav("catpile");
@@ -504,7 +504,13 @@ const lookOf = k => KINDS[k].looks[(S && S.d.look && S.d.look[k]) || 0] || KINDS
 const lookIdx = k => { const ok = KINDS[k].looks.map((_, j) => j).filter(j => !offToys.has(KINDS[k].looks[j][0])); return ok.length ? ok : KINDS[k].looks.map((_, j) => j); };
 const kindsOn = () => { const on = KINDS.map((_, k) => k).filter(k => KINDS[k].looks.some(([f]) => !offToys.has(f))); return on.length >= MIN_COLOURS ? on : KINDS.map((_, k) => k); };
 const hints = G.hinter({game: () => S, key: () => S ? JSON.stringify([S.d.cats.map(c => c.id), S.d.tray]) : "", draw: () => { drawTray(); drawMarks(); }});
-function save() { if (S) G.save(STORE, {level: S.level, d: S.d, ms: S.ms, started: S.started, timed: S.timed, climb, zenBest, over: S.over, history: S.history}); }
+let practiceOn = false, tryWas = null, practiceWon = false, practiceRedo = null;
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceWon = false; if (tryWas) { S = tryWas; tryWas = null; }
+  picked = -1; ghost = null; layers.cats.innerHTML = ""; catEls.clear(); draw(true);
+}
+function save() { if (S && !practiceOn) G.save(STORE, {level: S.level, d: S.d, ms: S.ms, started: S.started, timed: S.timed, climb, zenBest, over: S.over, history: S.history}); }
 // A blanket, dealt from its level, seed and the toy kinds in play; its moves so far are played again on it.
 function deal(level, seed, kinds) {
   const d = makeLevel(level, seed, kinds);
@@ -611,6 +617,7 @@ function drop(t, at) {
   if (!S.level && S.d.score > zenBest) zenBest = S.d.score;
   draw();
   save();
+  if (practiceOn) { if (res.lines.length) { practiceWon = true; document.dispatchEvent(new Event("keyup")); } else setTimeout(() => practiceOn && !practiceWon && practiceRedo && practiceRedo(), 800); return true; }   // the spotlight looks again
   if (won(S.d)) win();
   else if (S.level && stuck(S.d, turnsOn)) setTimeout(() => S && !S.over && stuck(S.d, turnsOn) && noRoom(), 650);
   return true;
@@ -862,25 +869,28 @@ function openShared(d) {
 function intro(again) {
   if (!again && G.load(INTRO).seen) return;
   if (!S || document.querySelector(".spot")) return;
-  const toys = Object.keys(S.d.toys).map(Number).filter(i => !filledOf(S.d)[i]).map(i => [i % N, Math.floor(i / N)]);
-  const row = [...Array(N).keys()].map(x => [x, 4]), cushion = [];
-  for (let j = 0; j < 9; j++) cushion.push([6 + j % 3, Math.floor(j / 3)]);
-  // Your turn: drag a clump of cats onto the blanket for real (it's kept: it's the player's own first move)
-  const all = [...Array(N * N).keys()].map(i => [i % N, Math.floor(i / N)]), was = JSON.stringify(S.d);
+  const all = [...Array(N * N).keys()].map(i => [i % N, Math.floor(i / N)]);
+  // Practice blankets: a row one square short (1), a cushion one square short (2), and a row one short with a toy in the gap (3)
+  const make = n => {
+    const d = {level: 1, seed: 1, cats: [], toys: {}, goals: [{k: 0, need: 1, got: 0}], deals: 1, drops: 0, score: 0, combo: 0, nextId: 1, nextGroup: 1, out: 0,
+      tray: [[[0, 0]], null, null], look: S0.d.look, kinds: S0.d.kinds, moves: [], hinted: true, restarted: false};
+    const cat = (x, y, w = 1, h = 1) => d.cats.push({x, y, w, h, c: n + 1, id: d.nextId++, g: d.nextGroup++});
+    if (n === 1) { cat(0, 4, 4); cat(5, 4, 4); }
+    if (n === 2) { cat(6, 0, 3); cat(6, 1); cat(8, 1); cat(6, 2, 3); }
+    if (n === 3) { cat(0, 7, 4); cat(5, 7, 4); d.toys[7 * N + 4] = 0; }
+    return {level: 1, N: 1, ...G.freshClock(), timed: false, over: false, d, history: []};
+  };
+  const S0 = S, go = n => () => { practiceRedo = go(n); if (!practiceOn) { tryWas = S; practiceOn = true; } practiceWon = false; picked = -1; ghost = null; S = make(n); layers.cats.innerHTML = ""; catEls.clear(); draw(true); };
+  const cushion = [...Array(9).keys()].map(j => [6 + j % 3, Math.floor(j / 3)]);
+  const gap = (x, y) => ({els: [trayEl], lit: [[x, y]], outline: [[[x, y]]]});
+  const tryIt = {done: () => practiceWon, yes: "", wait: 1200};
   const steps = [
-    {say: "Drag cats onto the blanket", els: [trayEl], lit: all, outline: [], try: {done: () => JSON.stringify(S.d) !== was, yes: "They're napping!"}},
-    {say: "Fill a row or column…", lit: row},
-    {say: "…or a cushion to clear it", lit: cushion},
+    {say: "Fill a line.", ...gap(4, 4), enter: go(1), try: tryIt},
+    {say: "Fill a square.", ...gap(7, 1), enter: go(2), try: tryIt},
+    {say: "Get all of the toys.", ...gap(4, 7), els: [trayEl, $("goals")], enter: go(3), try: tryIt, leave: putBack},
   ];
-  if (S.level) {
-    if (toys.length) steps.push({say: "Nap a cat on a toy", lit: toys, outline: toys.map(p => [p])});
-    steps.push({say: "Clear its line to collect it", els: [[...$("goals").children]]},
-      {say: "Collect them all before it fills", els: [trayEl]});
-  }
-  steps.push({say: "Stuck? Hint shows a spot", els: [$("hintBtn")]});
-  if (S.level) steps.push({say: "Or play zen, from New blanket: no goals", els: [$("newBtn")]});
   G.spotlight({grid: board, w: N, h: N, steps, map: () => { const b = boardBox(); return {ox: b.x, oy: b.y, cw: b.cell, ch: b.cell}; },
-    done: () => G.save(INTRO, {seen: true})});
+    done: () => { putBack(); G.save(INTRO, {seen: true}); }});
 }
 $("helpBtn").onclick = () => { if (drag) return; intro(true); };
 

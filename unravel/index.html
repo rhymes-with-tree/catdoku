@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Unravel</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* Pegs on a board with a shape chalked between them. The cat unrolls one strand of yarn along the shape,
    peg to peg, and the ball shrinks as it goes. Every line once, in one go. */
@@ -76,8 +76,8 @@
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
-<script src="../colorways.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
+<script src="../colorways.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- shapes (plain functions, also run in a background worker) ---------- */
 // Levels: [columns, rows of pegs, lines to cover, diagonals allowed, pegs the strand must cross itself at (go
@@ -266,7 +266,8 @@ let game = state.game || null, busy = false, kbAt = -1;   // kbAt: the peg the k
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
 const hints = G.hinter({game: () => game, key: () => game ? game.path.join() : "", draw: () => draw()});   // marks {peg, bad} or {from, to}
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice shape is up: nothing of it is saved, graded or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !busy && !$("overlay").classList.contains("show");
 const levelName = n => { const [W, H, L, , , , , oneWay, doubles] = levelOf(n); return `Level ${n} · ${W} × ${H}, ${L} lines${oneWay ? ", arrows" : ""}${doubles ? ", doubles" : ""}`; };
 const build = G.builder([levelOf, edgeKey, lineTable, movesFrom, mightFinish, finishFrom, makeShape], "makeShape");
@@ -459,6 +460,7 @@ function slip() {
   save();
 }
 function win() {
+  if (practiceOn) { game.won = true; draw(); return; }   // the practice strand just ends, covered
   game.won = true; G.finishClock(game);
   // a puzzle with a hint or a restart was counted when that happened; a clean one is a win toward moving up
   let next = game.down || game.level;
@@ -518,28 +520,34 @@ function showHelp() {
   settings.seenHelp = false; helpOnFirstVisit();
   if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
 }
+// First visit (and How to play): a practice shape. The player's own puzzle is put aside and comes back as it was; nothing of the
+// practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify({game, kbAt}); practiceOn = true;
+  game = fresh(1, {W: 2, H: 2, edges: [[0, 1], [1, 2], [2, 0]]}); game.timed = false;
+  kbAt = -1; hints.clear(false); draw();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; const was = JSON.parse(tryWas); tryWas = null;
+  game = was.game; kbAt = was.kbAt; hints.clear(false); draw();
+}
 // First visit: the shape, then the first few lines of a way through it (just while the step is up).
 // Once a strand is out, How to play points at that strand instead, so it never gives away a way through.
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !playing() || document.querySelector(".spot")) return;
-  const {W, H} = game, xy = i => [i % W, Math.floor(i / W)], all = [...Array(W * H).keys()].map(xy), t = T();
-  const mine = game.path.slice();
-  // a way to start: the first three lines of a way through
-  const start = mine.length ? null : pegsOf().find(p => finishFrom(t, [p])), way = mine.length ? mine : (finishFrom(t, [start]) || [start]).slice(0, 4);
-  const showing = path => mine.length ? {} : {enter: () => { game.path = path; draw(); }, leave: () => { game.path = []; draw(); }};
-  const kind = k => Object.values(t.lines).filter(L => L.k === k).flatMap(L => [xy(L.a), xy(L.b)]);
-  const turn = G.yourTurn(() => game, g => { game = g; }, draw);
+  // The practice shape: a triangle of three lines on a 2 × 2 board of pegs. From the top left peg to the top right, down to the
+  // bottom left, and back up to the start.
+  const peg = (i, extra) => ({say: "", lit: [[i % 2, Math.floor(i / 2)]], ...extra});
   const steps = [
-    {say: "Cover every line with one strand", lit: all},
-    // Your turn (before a strand is out): draw the first line from a good peg; G.yourTurn takes it back afterwards
-    ...(mine.length ? [{say: "Drag from a peg along lines", lit: way.map(xy)}] :
-      [{say: "Drag from this peg to the next", lit: way.slice(0, 2).map(xy), outline: [[xy(way[0])]], try: {done: () => game.path.length >= 2, yes: "Keep going, one strand"}, ...turn.upTo}]),
-    {say: "Each line once. Drag back to undo", lit: all, tone: "ok"},
+    peg(0, {say: "Cover every line once", try: {done: () => game.path.length >= 1}, enter: enterPractice}),
+    peg(1, {try: {done: () => game.path.length >= 2}}),
+    peg(2, {try: {done: () => game.path.length >= 3}}),
+    peg(0, {try: {done: () => game.won, wait: 1800}, leave: putBack}),
   ];
-  if (kind(1).length) steps.push({say: "Arrows only go one way", lit: kind(1)});
-  if (kind(2).length) steps.push({say: "Double lines: twice", lit: kind(2)});
-  steps.push({say: "Stuck? Hint shows a line", els: [$("hintBtn")]});
-  G.spotlight({grid: $("board"), w: W, h: H, steps, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("board"), w: 2, h: 2, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 
 /* ---------- start ---------- */

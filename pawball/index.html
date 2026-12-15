@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Paw-ball</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 .title{display:flex;align-items:flex-end;gap:6px}
 .star{display:block;height:48px;width:auto;margin-bottom:-4px}
@@ -63,7 +63,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- the table ---------- */
 // Everything is in table units, 400 across and 680 down, with the ball in the launch lane on the right.
@@ -98,7 +98,8 @@ function pbTable(seed = 1) {
   const paws = [{x: 108, y: 556, len: 64, side: 1}, {x: 264, y: 556, len: 64, side: -1}];
   return {walls, posts, bumpers, mice, box, paws};
 }
-const PAW_REST = .5, PAW_UP = -.48, PAW_SPEED = 24;
+let PAW_REST = .5;
+const PAW_UP = -.48, PAW_SPEED = 24;
 function pawAngle(p, a) { return p.side > 0 ? a : Math.PI - a; }
 function pbNew(level) {
   return {score: 0, balls: 3, ball: null, lane: true, mice: [1, 1, 1, 1], miceDone: 0, hold: 0, t: 0, save: 0, flash: [0, 0, 0],
@@ -181,7 +182,8 @@ let state = G.load(STORE);
 let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, T = null;
 G.pawLost(() => !game || game.won || game.over || game.hinted || game.restarted || game.lost > 0);
-const save = () => { if (game) G.save(STORE, {settings, game: {...game, s: {...game.s, events: []}}}); else G.save(STORE, {settings}); };
+let practiceOn = false, tryWas = null, practiceWon = false;
+const save = () => { if (practiceOn) return; if (game) G.save(STORE, {settings, game: {...game, s: {...game.s, events: []}}}); else G.save(STORE, {settings}); };
 const live = () => game && !game.won && !game.over && !$("overlay").classList.contains("show") && !document.hidden && !document.querySelector(".spot:not(.trying)");
 const levelName = n => `Level ${n} · ${GOALS[n].toLocaleString()} points`;
 const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
@@ -319,7 +321,7 @@ let soundAt = {};
 function frame(t) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (t - last) / 1000); last = t;
-  if (!live() || !T) { paint(); return; }
+  if (!live() || !T || practiceWon) { paint(); return; }
   acc += dt / slow();
   const s = game.s, DT = 1 / 480;
   while (acc >= DT) {
@@ -327,6 +329,7 @@ function frame(t) {
     pbStep(s, T, held, DT, 1100);
     for (const ev of s.events) {
       if (SOUNDS[ev] && !(t - (soundAt[ev] || 0) < 70)) { G.sound.play(SOUNDS[ev]); soundAt[ev] = t; }
+      if (practiceOn) { if (ev === "drain") practiceBall(); else if (ev === "bumper" || ev === "mouse" || ev === "box") { practiceWon = true; document.dispatchEvent(new Event("keyup")); } continue; }
       if (ev === "saved") G.note("Saved! Rayla bats it back up the lane.", 2500);
       if (ev === "mice") G.note(`All four mice! A ${(1000 * s.miceDone).toLocaleString()}-point bonus.`, 2500);
       if (ev === "drain") { game.lost = (game.lost || 0) + 1; hintMark = null; if (s.balls > 0) G.note(`Down the middle! Ball ${s.ballNo} of 3.`, 2500); }
@@ -430,14 +433,23 @@ function showHelp() {
 }
 function helpOnFirstVisit() {
   if (!game || game.won || game.over || document.querySelector(".spot") || settings.seenHelp) return;
-  const turn = G.yourTurn(() => game, g => { game = g; save(); }, () => { paint(); update(); });
-  const steps = [
-    {say: "Tap to launch the ball", els: [cv], try: {done: () => !game.s.lane, yes: "Away it goes!"}, ...turn.from},
-    {say: "Tap left or right: Rayla's paws flip", els: [cv], ...turn.upTo},
-    {say: "Score the points before 3 balls drain", els: [$("count")]},
-    {say: "Stuck? Hint shows what to aim for", els: [$("hintBtn")]},
-  ];
-  G.spotlight({grid: $("board"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+  // the practice: the ball sits ready over the right paw (which lies flat, so it waits), with the bumpers above;
+  // a ball that drains is put back; the real game is kept, and put back
+  tryWas = {game, T}; practiceOn = true; practiceWon = false; PAW_REST = 0;
+  T = pbTable(7);
+  game = {level: 1, seed: 7, s: pbNew(1), won: false, over: false, lost: 0, timed: false, ...G.freshClock()};
+  held[0] = held[1] = false; touches.clear(); practiceBall(); layout(); update();
+  const step = {say: "Don't let it drain", els: [cv], try: {done: () => practiceWon, yes: "", wait: 1500}, leave: putBack};
+  G.spotlight({grid: $("board"), w: 1, h: 1, steps: [step], done: () => { putBack(); settings.seenHelp = true; save(); }});
+}
+function practiceBall() {
+  const s = game.s; s.ball = {x: 225, y: 500, vx: 0, vy: 0, spin: 0}; s.lane = false; s.balls = 3; s.hold = 0; s.paw[0].a = s.paw[1].a = PAW_REST;
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceWon = false; PAW_REST = .5;
+  if (tryWas) { game = tryWas.game; T = tryWas.T; tryWas = null; }
+  held[0] = held[1] = false; touches.clear(); hintMark = null; layout(); update(); paint();
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));

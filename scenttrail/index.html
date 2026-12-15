@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Scent Trail</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 .title{display:flex;align-items:flex-end;gap:6px}
 .star{display:block;height:46px;width:auto;margin-bottom:-4px}
@@ -91,7 +91,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- the words ---------- */
 // ../words/synonyms.json (made by tools/make-synonyms.py from Wiktionary's Synonyms, through kaikki.org): {words: the
@@ -148,7 +148,8 @@ let state = G.load(STORE);
 let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, running = false, distFor = null, distMap = null;
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.path.length - 1 > game.par);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null, practiceWon = false;
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && WORDS && !game.won && !running && !$("overlay").classList.contains("show") && !document.querySelector(".spot:not(.trying)");
 const levelName = n => `Level ${n} · ${LEVELS[n][0]} steps`;
 const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
@@ -188,7 +189,7 @@ function go(w) {
   if (game.path.includes(w)) { G.note(`Higgins has already sniffed “${WORDS[w]}”. Undo goes back along the trail.`, 3000); return; }
   hints.clear(); undo.push();
   game.path.push(w); G.sound.play("tap");
-  if (w === game.goal) win(); else { save(); draw(); }
+  if (w === game.goal) { if (practiceOn) { game.won = true; draw(); practiceWon = true; document.dispatchEvent(new Event("keyup")); } else win(); } else { save(); draw(); }
 }
 $("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) go(+b.dataset.w); });
 // a word on the trail: what it means, from Wiktionary (on the player's device)
@@ -291,15 +292,25 @@ function showHelp() {
 }
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
-  const turn = G.yourTurn(() => game, g => { game = g; save(); }, () => draw());
+  // the practice: the shortest trail (two steps); the real one is kept, and put back
+  tryWas = game; practiceOn = true; practiceWon = false;
+  let seed = 11, t; while (!(t = makeTrail(1, seed))) seed++;
+  begin(1, seed, t); game.timed = false; draw();
+  const chip = f => () => { const w = f(), e = w == null ? null : $("chips").querySelector(`[data-w="${w}"]`); return [e || $("chips")]; };
+  const closer = () => { const d = dist(), at = here(), ok = shown.filter(w => d[w] === d[at] - 1); return ok.includes(game.goal) ? game.goal : ok[0]; };
+  const st = (say, f, done, wait, extra = {}) => { const o = {say, try: {done, yes: "", wait}, ...extra}; Object.defineProperty(o, "els", {get: chip(f), enumerable: true}); return o; };
   const steps = [
-    {say: "Higgins smells a treat", els: [$("treat")]},
-    {say: "Pick a word that means the same", els: [$("chips")], try: {done: () => game.path.length > 1, yes: "Sniffed!"}, ...turn.upTo},
-    {say: "Reach the treat in par steps", els: [$("count")]},
-    {say: "Tap a word to see what it means", els: [$("trail")], later: true},
-    {say: "Stuck? Hint sniffs one out", els: [$("hintBtn")]},
+    st("Same meaning", closer, () => game.path.length > 1, 400),
+    st("", () => game.won ? null : game.goal, () => practiceWon, 1500, {leave: putBack}),
   ];
-  G.spotlight({grid: $("board"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("board"), w: 1, h: 1, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
+}
+
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceWon = false;
+  if (tryWas) { game = tryWas; tryWas = null; }
+  hints.clear(); cursor = -1; draw();
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));

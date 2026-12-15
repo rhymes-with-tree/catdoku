@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bird Watch</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* Three tall windows side by side, each with three panes. Birds land outside a pane for a moment: tap it to have
    Bugsy or Bowtie spot one. Squirrels and falling leaves go past too; leave
@@ -93,7 +93,7 @@
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- levels ---------- */
 // Level n: [birds in the flock, how long a bird stays (ms), time between arrivals (ms), most things at the windows
@@ -242,7 +242,8 @@ let settings = Object.assign({level: 1, tries: {}, best: {}}, state.settings);
 let game = null, flock = null, frame = 0, lastNow = 0;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.helped || game.restarted || game.escaped > 0 || game.taps > game.spotted);
-const save = () => G.save(STORE, {settings});
+let practiceOn = false, tryWas = null, practiceWon = false, practiceWasted = 0;
+const save = () => { if (!practiceOn) G.save(STORE, {settings}); };
 
 // `again`: the same flock played again (Restart), which costs the gold paw once a run has been started.
 function newRun(n, seed = Math.floor(Math.random() * 2 ** 31), again = false) {
@@ -337,7 +338,8 @@ function escaped() {
   else G.note(game.escaped === game.away ? "One got away! Don't let another." : "One got away!", 1800);
 }
 function tap(w) {
-  if (!game || $("overlay").classList.contains("show") || document.querySelector(".spot")) return;
+  if (!game || $("overlay").classList.contains("show") || (document.querySelector(".spot") && !practiceOn)) return;
+  if (practiceOn) return practiceTap(w);
   if (game.state === "ready") { start(); return; }
   if (game.state === "paused") { resume(); return; }
   if (game.state !== "running") return;
@@ -367,13 +369,13 @@ function spot(w, th) {
   const sm = wins[w].querySelector(".smudge"); sm.classList.remove("wiped");
   sm.insertAdjacentHTML("beforeend", SMUDGE(x, y, Math.round((Math.random() - .5) * 50)));
   status();
-  if (game.spotted + game.escaped >= game.flock) win();
+  if (!practiceOn && game.spotted + game.escaped >= game.flock) win();
 }
 function bump(w, th) {
   G.sound.play("bird.decoy");
   const el = wins[w]; el.classList.remove("bumped"); void el.getBoundingClientRect(); el.classList.add("bumped");
   clearTimeout(el.timer); el.timer = setTimeout(() => el.classList.remove("bumped"), 450);
-  G.note(th ? `That's ${th.k === "leaf" ? "a leaf" : "a squirrel"}!` : "No bird there!", 1800);
+  if (!practiceOn) G.note(th ? `That's ${th.k === "leaf" ? "a leaf" : "a squirrel"}!` : "No bird there!", 1800);
 }
 $("board").addEventListener("pointerdown", e => {
   const w = e.target.closest && e.target.closest(".win");
@@ -492,21 +494,50 @@ function openShared(d) {
 function showHelp() { pause(); settings.seenHelp = false; helpOnFirstVisit(); if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); } }
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !["ready", "paused"].includes(game.state) || document.querySelector(".spot")) return;
-  const D = LEVELS[game.level][5], hit = i => wins[i].firstElementChild, all = [...Array(9).keys()].map(i => [i % 3, Math.floor(i / 3)]);
+  // the practice: one window, a bird lands (tap it), then a leaf (a tap wasted); the real run is kept, and put back
+  const hit = i => wins[i].firstElementChild;
+  tryWas = {game, dom: wins.map(w => [".thing", ".paw", ".smudge"].map(c => w.querySelector(c).innerHTML))}; practiceOn = true; practiceWon = false; practiceWasted = 0;
+  game = {level: 1, seed: 1, flock: 1, away: 1, spotted: 0, escaped: 0, taps: 0, budget: 99, t: 0, up: Array(9).fill(null), lastGone: Array(9).fill(-1e9), state: "practice", wipes: 0,
+    helped: false, restarted: false, next: {t: Infinity}, ...G.freshClock(), timed: false};
+  for (const w of wins) for (const c of [".thing", ".paw", ".smudge"]) w.querySelector(c).innerHTML = "";
+  status(); let pLast = performance.now();
+  const pLoop = now => { if (!practiceOn) return; game.t += Math.min(100, now - pLast); pLast = now; draw();
+    const th = game.up[4]; if (th && th.caught && game.t >= th.caught + 320) { game.up[4] = null; wins[4].querySelector(".thing").innerHTML = ""; }
+    requestAnimationFrame(pLoop); };
+  requestAnimationFrame(pLoop);
+  const arrive = a => { game.up[4] = {t: game.t, w: 4, stay: 1e9, flip: false, c: LEAF[0], gone: Infinity, ...a}; wins[4].querySelector(".thing").innerHTML = `<g>${artOf(game.up[4])}</g>`; };
+  arrive({k: "robin"});
   const steps = [
-    {say: "Tap a pane when a bird lands", lit: [], els: [hit(4)], tone: "ok"},
-    ...(D ? [{say: D === "l" ? "Leave the falling leaves alone" : "Leave the leaves and squirrels alone", lit: [], els: [hit(0), hit(8)]}] : []),
-    {say: "Don't wake the human!", lit: [], els: [$("zz")]},
-    {say: `${game.budget} taps and they wake`, lit: [], els: [$("taps")]},
-    {say: `Let no more than ${game.away} get away`, lit: [], els: [$("count")]},
-    {say: "Smudged? Wipe the windows", lit: [], els: [$("wipeBtn")]},
-    {later: true, say: "Or use the number keys", lit: all, tone: "ok", marks: all.map(([x, y]) => [x, y, String(7 - 3 * y + x)])},
+    {say: "Tap the birds. Watch out--too many taps wakes your human!", lit: [], els: [hit(4)], try: {done: () => practiceWon, yes: "", wait: 900}},
+    {say: "", lit: [], els: [hit(4)], enter() { arrive({k: "leaf", stay: 40000, gone: Infinity}); }, try: {done: () => practiceWasted > 0, yes: "", wait: 1800}, leave: putBack},
   ];
   // the panes as a grid of squares, so the number keys' marks sit on them
   const map = () => { const r = $("wins").getBoundingClientRect(), k = r.width / 300; return {ox: r.left + 9 * k, oy: r.top + 29 * k, cw: 94 * k, ch: 72 * k}; };
-  G.spotlight({grid: $("wins"), w: 3, h: 3, map, steps, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("wins"), w: 3, h: 3, map, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
+}
+// A tap in the practice: a bird is spotted, a leaf is a wasted tap (a red X, and the human whispers)
+function practiceTap(w) {
+  const th = game.up[w];
+  if (th && isBird(th) && !th.caught) { spot(w, th); practiceWon = true; document.dispatchEvent(new Event("keyup")); }
+  else if (th) {
+    bump(w, th); practiceWasted++; document.dispatchEvent(new Event("keyup"));
+    const b = spotBox(w), old = $("wasted"); if (old) old.remove();
+    const g = document.createElementNS(ns, "g"); g.id = "wasted"; g.setAttribute("pointer-events", "none");
+    g.innerHTML = `<path d="M${b.x + 8} ${b.y + 8}L${b.x + b.w - 8} ${b.y + b.h - 8}M${b.x + b.w - 8} ${b.y + 8}L${b.x + 8} ${b.y + b.h - 8}" stroke="#C8392B" stroke-width="8" stroke-linecap="round"/>
+      <text x="${b.x + b.w / 2}" y="${b.y + b.h + 16}" font-size="13" font-weight="700" text-anchor="middle" fill="#C8392B" stroke="#fff" stroke-width="3" paint-order="stroke" font-family="'Baloo 2',sans-serif">Wasted tap!</text>
+      <text x="262" y="296" font-size="13" font-weight="700" text-anchor="end" fill="${INK}" stroke="#fff" stroke-width="3" paint-order="stroke" font-family="'Baloo 2',sans-serif">Shhhhhhh</text>`;
+    $("wins").append(g); setTimeout(() => g.remove(), 2200);
+  }
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceWon = false;
+  if (tryWas) { wins.forEach((w, i) => [".thing", ".paw", ".smudge"].forEach((c, k) => { w.querySelector(c).innerHTML = tryWas.dom[i][k]; })); game = tryWas.game; tryWas = null; }
+  const x = $("wasted"); if (x) x.remove();
+  status();
 }
 $("helpBtn").onclick = showHelp;
+
 
 /* ---------- start ---------- */
 buildRoom();

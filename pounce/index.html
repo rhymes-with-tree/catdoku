@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pounce on Three</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* A quilted play mat in a wooden frame, covered in toys. */
 .wrap canvas{display:block;width:100%;height:100%;border:3px solid #5C3A22;border-radius:12px;touch-action:none;
@@ -84,7 +84,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 const $ = G.$;
 G.nav("pounce");
@@ -282,7 +282,14 @@ const deal = n => makeLevel(n, Math.random, offToys);
 let busy = false, picked = -1, cursor = -1, now = 0, effects = [], hintAt = 0, hint = null;
 const hints = G.hinter({game: () => S, key: () => S ? S.g.map(t => t ? t.k + "." + t.sp : "").join() : "", draw: () => {}});   // marks {pair}: two toys to swap (the mat redraws itself every frame)
 // (not while toys are falling and some squares are empty: the last save stands until the mat is whole again)
-const save = () => { if (S && !S.over && S.g.every(t => t)) { S.d.grid = S.g.map(t => [t.k, t.sp]); S.d.ms = S.ms; G.save(STORE, {level: S.level, d: S.d, climb}); } };
+let practiceOn = false, tryWas = null, practiceWon = false;
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceWon = false;
+  if (tryWas) { S = tryWas; tryWas = null; }
+  busy = false; picked = -1; effects = []; hint = null; hint = null; hintAt = now + 6; hud(true);
+}
+const save = () => { if (S && !practiceOn && !S.over && S.g.every(t => t)) { S.d.grid = S.g.map(t => [t.k, t.sp]); S.d.ms = S.ms; G.save(STORE, {level: S.level, d: S.d, climb}); } };
 
 function start(level, d) {
   if (d.kinds.some(k => !KINDS[k]) || d.grid.length !== N * N) throw new Error("the saved level is from another version of the game");
@@ -403,6 +410,7 @@ async function trySwap(a, b) {
   hud();
   if (!await settle(plan)) return;
   busy = false; hintAt = now + 6;
+  if (practiceOn) { practiceWon = true; document.dispatchEvent(new Event("keyup")); return; }   // the spotlight looks again
   afterMove();
 }
 // Crunch, who cheers a chain of matches
@@ -717,43 +725,37 @@ function intro(again) {
   if (!again && G.load(INTRO).seen) return;
   if (!S || S.over || busy || document.querySelector(".spot")) return;
   if (S.g.some(t => !t)) return;   // toys still falling: How to play can be asked for again once they've landed
-  const mv = findMove(S.g); if (!mv) return;
-  const [a, b] = mv, xy = i => [i % N, Math.floor(i / N)];
-  const swapOver = () => { swapCells(S.g, a, b); slide(S.g[a], a, 0.2); slide(S.g[b], b, 0.2); };
-  let line = [a, b];
-  swapCells(S.g, a, b);
-  const run = runsOf(S.g).find(r => r.cells.includes(a) || r.cells.includes(b)); if (run) line = run.cells;
-  swapCells(S.g, a, b);
   hint = null; hintAt = Infinity;
-  // Special toys: lay out a shape in one kind of toy, with the special toy it makes in it, just while
-  // the step is up; the mat goes back as it was.
-  const r = N >> 1, mid = S.g[r * N + 2], k0 = mid && mid.k >= 0 ? mid.k : S.d.kinds[0];   // (a square is empty while toys fall)
-  const shape = (cells, at, sp) => {
-    let before;
-    return {lit: cells.map(xy),
-      // (nothing to show while toys are still falling from the player's own move, when some squares are empty)
-      enter: () => { before = null; if (cells.some(i => !S.g[i])) return; before = cells.map(i => [S.g[i].k, S.g[i].sp]); cells.forEach(i => { S.g[i].k = k0; S.g[i].sp = 0; });
-                     S.g[at].sp = sp; if (sp === NIP) S.g[at].k = -1; },
-      leave: () => { if (before) cells.forEach((i, j) => { if (S.g[i]) [S.g[i].k, S.g[i].sp] = before[j]; }); }};
+  // The practice mat: the usual size, but only one swap on it makes a line, so that swap is the only move.
+  const S0 = S, xy = i => [i % N, Math.floor(i / N)], kinds = S0.d.kinds.slice(0, 5);
+  const movesOf = g => { let n = 0; for (let i = 0; i < N * N; i++) for (const j of [i % N < N - 1 ? i + 1 : -1, i + N < N * N ? i + N : -1]) {
+    if (j < 0) continue; swapCells(g, i, j); if (runsOf(g).some(r => r.cells.includes(i) || r.cells.includes(j))) n++; swapCells(g, i, j); } return n; };
+  const matFor = () => {
+    let best = null;
+    for (let tries = 0; tries < 300; tries++) {
+      const off = Math.floor(Math.random() * 5), r0 = 2 + Math.floor(Math.random() * 3), c0 = 1 + Math.floor(Math.random() * 3), X = kinds[Math.floor(Math.random() * kinds.length)];
+      const g = [...Array(N * N).keys()].map(i => piece(kinds[((i % N) + 2 * Math.floor(i / N) + off) % 5]));
+      g[r0 * N + c0].k = X; g[r0 * N + c0 + 1].k = X; g[(r0 + 1) * N + c0 + 2].k = X;
+      if (runsOf(g).length) continue;
+      const n = movesOf(g); if (!best || n < best[0]) best = [n, g]; if (n === 1) break;
+    }
+    best[1].forEach((t, i) => { t.x = i % N; t.y = Math.floor(i / N); });
+    return best[1];
   };
-  const row = n => [...Array(n).keys()].map(c => r * N + 2 + c);
-  const kind = i => S.g[i] ? S.g[i].k : null, ka = kind(a), kb = kind(b);
+  let at = [0, 1];
   const steps = [
-    // Your turn: make the first match for real (it's kept: it's the player's own first move)
-    {say: "Swap these two", lit: [xy(a), xy(b)], outline: [[xy(a)], [xy(b)]], try: {done: () => kind(a) !== ka || kind(b) !== kb, yes: "Three in a line disappear!"}},
-    // the special toys wait for How to play: on a first visit each is shown the first time the player makes one
-    // (meetSpecials; one new thing at a time, found by playing, the owner's call 2026-11-12)
-    {say: "Four: zoomies clear a line", ...shape(row(4), r * N + 3, ROW), later: true},
-    {say: "An L: bouncy clears around", ...shape([...row(3), (r - 1) * N + 2, (r - 2) * N + 2], r * N + 2, BOMB), later: true},
-    {say: "or a T", ...shape([...row(3), (r + 1) * N + 3, (r + 2) * N + 3], r * N + 3, BOMB), later: true},
-    {say: "Five: catnip clears a kind", ...shape(row(5), r * N + 4, NIP), later: true},
+    {say: "Swap to get three in a row!", lit: [[0, 0]], outline: [[[0, 0]]], try: {done: () => practiceWon, yes: "", wait: 1600}, leave: putBack,
+      enter() {
+        const g = matFor(); at = findMove(g);
+        tryWas = S0; practiceOn = true; practiceWon = false; busy = false; picked = -1; effects = [];
+        S = {level: 1, N: 1, ...G.freshClock(), timed: false, over: false, g,
+          d: {kinds, look: S0.d.look, goals: [], moves: 99, helped: true, extra: 0, caught: 0}};
+        hud(true);
+      }},
   ];
-  if (S.level) steps.push({say: "Catch the toys shown above", els: [[...$("goals").children]]},
-                          {say: "before moves run out", els: [$("moves")]},
-             {say: "Stuck? Hint wiggles a swap", els: [$("hintBtn")]},
-                          {say: "Or play zen mode, from New board", els: [$("newBtn")]});
-  // How to play shows every special toy, so none needs showing again when it's first made
-  G.spotlight({grid: canvas, w: N, h: N, steps, done: () => { const d = G.load(INTRO); G.save(INTRO, {...d, seen: true, met: again ? Object.keys(SPECIAL_SAYS) : d.met || []}); hintAt = now + 6; }});
+  // the lit pair is only known once the practice mat is made, so the step reads it as it's shown
+  Object.defineProperty(steps[0], "lit", {get: () => at.map(xy)}); Object.defineProperty(steps[0], "outline", {get: () => at.map(i => [xy(i)])});
+  G.spotlight({grid: canvas, w: N, h: N, steps, done: () => { putBack(); const d = G.load(INTRO); G.save(INTRO, {...d, seen: true, met: again ? Object.keys(SPECIAL_SAYS) : d.met || []}); hintAt = now + 6; }});
 }
 // The first time the player makes each special toy, it's lit with what it does, as a tip of its own (a toy made on
 // this swap and still on the mat once everything has settled). Players who saw the walkthrough before this know zoomies.

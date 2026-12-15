@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>L-M-N-O-Pom · Fit</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* Fit, a mode of L-M-N-O-Pom: Marmalade's pompoms come three at a time, to fit into a tray five across and five
    down wherever you like, with no clock. A word spelled across or down, he pounces on and bats away. Reach the
@@ -93,7 +93,7 @@
   <section class="found" id="found" hidden><h2>Marmalade pounced on</h2><p id="foundList"></p></section>
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- the tray ---------- */
 // The tray is COLS pompoms across and ROWS down. Pieces are L-M-N-O-Pom's (the same letters, bags and strings),
@@ -319,7 +319,8 @@ let game = null, nextId = 1, fx = [], drag = null;
 G.pawLost(() => !game || !!settings.tries[game.level] || game.swatted);
 const cv = $("cv"), ctx = cv.getContext("2d"), hcv = $("handCv"), hctx = hcv.getContext("2d");
 const tile = t => ({l: t.l, k: t.k, id: nextId++});
-const save = () => G.save(STORE, {settings, game: game && ["ready", "running"].includes(game.state) ? {
+let practiceOn = false, practiceEnded = false;   // the walkthrough's practice tray is up: nothing of it is saved, graded or counted
+const save = () => practiceOn ? null : G.save(STORE, {settings, game: game && ["ready", "running"].includes(game.state) ? {
   level: game.level, seed: game.seed, i: game.i, score: game.score, words: game.words, ms: game.ms, started: game.started, timed: game.timed, swatted: !!game.swatted,
   board: game.board.map(t => t ? t.l + t.k : ""), hand: game.hand.map(h => h ? h.r : -1)} : null});
 
@@ -358,7 +359,7 @@ function listWords() {
 }
 
 /* ---------- fitting pieces in ---------- */
-const busy = () => $("overlay").classList.contains("show") || !!document.querySelector(".spot");
+const busy = () => $("overlay").classList.contains("show") || !!document.querySelector(".spot:not(.trying)");   // a walkthrough step that lets taps through (Your turn) leaves the tray playable
 const playing = () => game && !busy() && ["ready", "running"].includes(game.state);
 function begin() {
   if (game.state === "ready") { if (!game.started) G.track(`L-M-N-O-Pom Fit started level ${game.level}`); game.state = "running"; game.started = true; status(); }
@@ -403,7 +404,7 @@ function place(k, x, y) {
     // the pompoms glow a moment before they're batted away
     for (const c of hit) g.board[c].hit = true;
     setTimeout(() => { if (game === g) { for (const c of hit) if (g.board[c] && g.board[c].hit) g.board[c] = null; afterPlace(); } }, 350);
-    G.note(`${words.map(w => w.word.toUpperCase()).join(", ")}: ${pts} points` + (words.some(w => w.word.length >= 5) ? " Pounce!" : ""), 2600);
+    if (!practiceOn) G.note(`${words.map(w => w.word.toUpperCase()).join(", ")}: ${pts} points` + (words.some(w => w.word.length >= 5) ? " Pounce!" : ""), 2600);
     status(); listWords(); save();
     return true;
   }
@@ -412,6 +413,7 @@ function place(k, x, y) {
 }
 function afterPlace() {
   const g = game;
+  if (practiceOn) { practiceEnded = true; return; }   // the practice ends with its word pounced on
   if (g.score >= LV[g.level].goal) { status(); return win(); }
   deal();
   if (!g.hand.some(h => h && fitsSomewhere(g.board, h.p))) { status(); return lose(); }
@@ -607,20 +609,30 @@ function openShared(d) {
 
 /* ---------- how to play ---------- */
 function showHelp() { settings.seenHelp = false; helpOnFirstVisit(); if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); } }
+// First visit (and How to play): a practice tray. The player's own tray is put aside and comes back as it was; nothing of the
+// practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = game; practiceOn = true; practiceEnded = false;
+  const board = new Array(COLS * ROWS).fill(null);
+  board[2 * COLS + 1] = tile({l: "c", k: 0}); board[2 * COLS + 3] = tile({l: "t", k: 0});
+  game = {level: 1, seed: 1, i: 3, board, hand: [{p: [tile({l: "a", k: 0})], r: 0}, null, null], pick: -1, at: [2, 2], score: 0, words: [], state: "running", started: true, timed: false, ms: 0};
+  drag = null; fx = []; status(); listWords();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceEnded = false; game = tryWas; tryWas = null; drag = null; fx = [];
+  status(); listWords();
+}
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !["ready", "running"].includes(game.state) || document.querySelector(".spot")) return;
-  const row = y => Array.from({length: COLS}, (_, x) => [x, y]);
+  // The practice tray: a C and a T in the middle row with a gap between, and a piece in the hand holding an A. Drag it into the gap
+  // and CAT lights, the points pop up and the letters are batted away.
   const steps = [
-    {say: "Drag a piece into the tray", els: [$("handCv")]},
-    {say: "Tap a piece to turn it", els: [$("handCv")]},
-    {say: "Spell words across or down", lit: row(2), tone: "ok"},
-    {say: "Long words, rare letters: more points", els: [$("handCv")], later: true},
-    {say: "2L doubles a letter, 2W a word", els: [$("handCv")], later: true},
-    ...(LV[game.level].fluff ? [{say: "A fluffball is any letter", els: [$("handCv")], key: "fluff"}] : []),
-    {say: `Get ${LV[game.level].goal} points before nothing fits`, els: [$("score")]},
-    {say: "Stuck? Swat the bottom rows (once)", els: [$("swatBtn")]},
+    {say: "Spell words to clear letters", els: [$("handCv")], lit: [[2, 2]], try: {done: () => practiceEnded, yes: "", wait: 900}, enter: enterPractice, leave: putBack},
   ];
-  G.spotlight({grid: cv, w: COLS, h: ROWS, steps, done: () => { settings.seenHelp = true; markMet(steps); }});
+  G.spotlight({grid: cv, w: COLS, h: ROWS, steps, done: () => { putBack(); settings.seenHelp = true; markMet(steps); }});
 }
 // One new thing a level: after the first visit, fluffballs and pompoms already in the tray each get a one-line
 // lesson the first time they turn up (`settings.met`).
@@ -628,8 +640,7 @@ const markMet = steps => { const met = settings.met || (settings.met = {}); for 
 function newThings() {
   if (!settings.seenHelp || !game || game.state !== "ready" || document.querySelector(".spot")) return;
   const met = settings.met || {}, lv = LV[game.level], steps = [];
-  if (lv.fluff && !met.fluff) steps.push({say: "A fluffball is any letter", els: [$("handCv")], key: "fluff"});
-  if (lv.pile && !met.pile) steps.push({say: "Some pompoms start in the tray", lit: game.board.flatMap((t, c) => t ? [[c % COLS, Math.floor(c / COLS)]] : []), key: "pile"});
+  if (lv.fluff && !met.fluff) steps.push({say: "Fluffball is a wild card!", els: [$("handCv")], key: "fluff"});
   if (steps.length) G.spotlight({grid: cv, w: COLS, h: ROWS, steps, lesson: true, done: () => markMet(steps)});
 }
 $("helpBtn").onclick = showHelp;

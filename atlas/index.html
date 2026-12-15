@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Catlas</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* The map is the board: the country to name is lit in coral, and a gold ring goes round it when it's too small
    to see. Under it, the cat to find and the answer, given the way the player picks: four names (Pick), typing with
@@ -148,8 +148,8 @@ body.typing .list{max-height:var(--list-h,108px)}
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
-<script src="../places.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
+<script src="../places.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- countries and their cats ---------- */
 // NAMES, DEPS and AKA (../places.js, shared with Pawstcards): every place, its name and the other names it answers to.
@@ -572,7 +572,8 @@ let saved = G.load(KEY), settings = Object.assign({round: 0, style: "list"}, sav
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.res.some(r => !r.first));
 // Saves from before rounds kept a level and region (or "disputed").
 if (typeof settings.round !== "number" || !ROUNDS[settings.round]) settings.round = settings.round === "disputed" ? LAST : roundOf(settings.level || 1, settings.region || "world");
-const save = () => G.save(KEY, {settings, recent, game});
+let practiceOn = false, practiceWon = false;
+const save = () => { if (!practiceOn) G.save(KEY, {settings, recent, game}); };
 // Mastering Catlas takes a gold paw on both Hard · Earth (the round before last) and Disputed land, each answered
 // by List or Type (not Pick). The win card is told when the second of them comes.
 function masterPart(part, gold) {
@@ -783,6 +784,7 @@ function answer(c, btn) {
   if (busy || !game || game.won || game.card.seen) return;
   game.started = true;
   const code = current(), card = game.card;
+  if (practiceOn) { if (c === code) { if (btn) btn.className = "right"; flash = {code}; redraw(); practiceWon = true; document.dispatchEvent(new Event("keyup")); } return; }   // the practice trip: the country lights up
   if (c !== code) {
     if (!card.wrong.includes(c)) card.wrong.push(c);
     if (card.wrong.length >= TRIES) {
@@ -884,18 +886,25 @@ G.radios($("styleSel"), "Answer", {pick: "Pick from 4 names", list: "Type, with 
 $("bestBtn").onclick = () => G.showBests("Best times", game ? bestKey(game) : settings.round * 10 + STYLE_ORDER.indexOf(settings.style) + 1);
 G.setupTimer({name: "atlas", game: () => game, playing: g => !g.won && !(g.card && g.card.seen), save, label: keyName, noun: "round"});
 
-// How to play, on the real board.
+// How to play: one big country to find on a practice trip, answered by Pick (whatever the player's own style), then the real trip comes back.
 function walkthrough() {
-  if (!game) return;
+  if (!game || !world) return;
+  const tryWas = game, styleWas = settings.style, code = "BRA", at = {};
+  const right = () => [...$("choices").children].find(b => b.textContent === nameOf(code));
+  const putBack = () => {
+    if (!practiceOn) return;
+    practiceOn = false; practiceWon = false; flash = null; game = tryWas; settings.style = styleWas; $("styleSel").value = styleWas; show(true);
+  };
   const steps = [
-    {say: "A cat is hiding here", lit: [[0, 0]], tone: "ok", els: [$("clue")]},
-    {say: style() === "pick" ? "Tap the country's name." : style() === "list" ? "Type its name, or pick it from the list." : "Type its name, then Go.",
-     lit: [], els: [style() === "pick" ? $("choices") : $("typebox")]},
-    {say: "Two tries each", lit: [], els: [style() === "pick" ? $("choices") : $("typebox")]},
-    {say: "Drag or pinch to look around", lit: [[0, 0]], els: [zoomer.el]},
-    {say: "Pick how you answer", lit: [], els: [$("styleSelPills")]},
-    {say: "Stuck? Hint (costs the gold paw)", lit: [], els: [$("hintBtn")]}];
-  G.spotlight({grid: $("grid"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+    {say: "Where's the cat?", lit: [[0, 0]], try: {done: () => Math.hypot(view.x - at.x, view.y - at.y) * view.s > 12 || view.s !== at.s, yes: "", wait: 300},
+     enter() {
+       practiceOn = true; practiceWon = false; settings.style = "pick";
+       game = {level: 1, region: "world", style: "pick", trip: [tripItem(code, 1)], i: 0, res: [], card: freshCard(), hinted: true, restarted: false, won: false, ...G.freshClock(), timed: false};
+       show("jump"); Object.assign(at, view);
+     }},
+    {say: "", lit: [], els: [() => right() || $("choices")], try: {done: () => practiceWon, yes: "", wait: 1400}, leave: putBack},
+  ];
+  G.spotlight({grid: $("grid"), w: 1, h: 1, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 $("helpBtn").onclick = () => game && game.won ? G.helpLater() : walkthrough();
 

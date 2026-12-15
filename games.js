@@ -1511,7 +1511,7 @@ const G = (() => {
     const mm = q => matchMedia(q).matches;
     const device = [`${innerWidth} × ${innerHeight}`, `${devicePixelRatio}×`, mm("(prefers-color-scheme: dark)") ? "dark" : "light",
       mm("(pointer: coarse)") ? "touch" : "mouse", document.documentElement.classList.contains("bigText") ? "big text" : "",
-      sideways() ? "sideways" : "", navigator.userAgent].filter(Boolean).join(" · ");
+      sideways() ? "sideways" : "", `counted: ${window.goatcounter && window.goatcounter.count ? "yes" : "no"}`, navigator.userAgent].filter(Boolean).join(" · ");
     // the build: the page's BUILD, or (on the older pages, which don't share it) the ?v= that loaded games.js
     const v = document.querySelector('script[src*="games.js?v="]'), build = window.SITE_BUILD || (v ? v.getAttribute("src").split("?v=")[1] : "");
     return {slug, name: BETA.some(g => g[1] === slug) ? `${name} (beta)` : name, details, link, puzzle, device, build};
@@ -1545,7 +1545,7 @@ const G = (() => {
     const contact = Object.assign(document.createElement("input"), {type: "text", maxLength: 200, value: d.contact, autocomplete: "email", placeholder: "Email or name"});
     contact.oninput = () => { d.contact = contact.value; };
     const sent = document.createElement("p"); sent.className = "fbSent";
-    sent.textContent = `Sent with it: ${info.name}, build ${info.build || "?"}${info.details ? ", " + info.details : ""}, ${info.puzzle ? `a link to this puzzle${info.puzzle === "as it is" ? " as you have it" : ""}` : "the page's address"}, your screen size and your browser's name.`;
+    sent.textContent = `Sent with it: ${info.name}, build ${info.build || "?"}${info.details ? ", " + info.details : ""}, ${info.puzzle ? `a link to this puzzle${info.puzzle === "as it is" ? " as you have it" : ""}` : "the page's address"}, your screen size, your browser's name and whether the visit counter loaded.`;
     box.append(kinds, field("Tell us more", msg), field("How can we reach you?", contact, "Only if you'd like a reply."), sent);
     const send = async () => {
       if (!d.kind && !d.message.trim()) { msg.focus(); msg.placeholder = "Pick one above, or write a few words here"; return; }
@@ -1842,7 +1842,7 @@ const G = (() => {
     const tip = o.finish === false;
     // on a computer, the whole walkthrough ends by pointing to the keys (not a short lesson on one new thing, o.lesson)
     if (!tip && !o.lesson && CURRENT && KEYS[CURRENT] && keyboardish() && !o.steps.some(st => st.keysStep))
-      o = {...o, steps: [...o.steps, {say: "On a keyboard? Press ? for the keys", keysStep: true, els: [o.grid]}]};
+      o = {...o, steps: [...o.steps, {say: "Keyboard instructions, press “?”", keysStep: true, els: [o.grid]}]};
     if (!tip) {   // switches are taught when they're turned on, never in the walkthrough
       const sw = o.steps.filter(isSwitchStep);
       if (sw.length && sw.length < o.steps.length) { o = {...o, steps: o.steps.filter(st => !isSwitchStep(st))}; keepSwitchTips(sw); }
@@ -1976,9 +1976,10 @@ const G = (() => {
       const bw = document.createElement("b"); sayWith(bw, st.say);
       const tap = document.createElement("small");
       // "Tap to go on" only on the first step: after that the dots say there's more, and the fewer words the better
-      tap.textContent = st.try && !st.tried ? (st.try.tip || "") : k === 0 && steps().length > 1 ? "Tap to go on" : "";
+      tap.textContent = st.try ? (st.tried ? "" : st.try.tip || "") : k === 0 && steps().length > 1 ? "Tap to go on" : "";
       if (!tap.textContent) tap.hidden = true;
       const card = document.createElement("span"); card.className = "card"; card.append(bw, tap);
+      if (!st.say && !tap.textContent) card.style.display = "none";   // a practice board's glow can go without words
       say.append(card); layer.append(say);
       // The words go over the board where they cover the least of the lit squares (and, among those,
       // nearest the middle), so they never sit on what the step is pointing at if they can help it.
@@ -2050,8 +2051,9 @@ const G = (() => {
         const st = o.steps[k];
         if (!st || !st.try || st.tried) return;
         if (!st.try.done()) { if (n < 15) tried(n + 1); return; }
-        st.tried = true; st.tone = "ok"; if (st.try.yes) st.say = st.try.yes;
-        show(); setTimeout(() => { if (o.steps[k] === st) next(); }, st.try.yes ? 1400 : 350);   // a quick step needs no pause
+        st.tried = true; st.tone = st.try.tone || "ok"; if (st.try.yes != null) st.say = st.try.yes;   // tone: "bad" for a deliberate wrong move (red)
+        if (st.try.after) st.try.after();   // what the board shows once the move is made (a shake, a flash)
+        show(); setTimeout(() => { if (o.steps[k] === st) next(); }, st.try.wait ?? (st.try.yes ? 1400 : st.try.after ? 1100 : 350));   // wait: how long the result shows (a win effect)   // a quick step needs no pause
       }, 60);
     }
     const onUp = () => tried(0);
@@ -2077,6 +2079,7 @@ const G = (() => {
       }
       show();
       setTimeout(redraw, 350);   // and again once the page has settled (a message line can shift things)
+      const here = o.steps[k]; if (here.auto) setTimeout(() => { if (o.steps[k] === here) next(); }, here.auto);   // auto: ms, a step that goes on by itself (a picture to look at)
     }
     addEventListener("resize", redraw); addEventListener("scroll", redraw, {passive: true});
     // The page can also shift under the layer with no scroll or resize (a message line coming or

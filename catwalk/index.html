@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Catwalk</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3";
+  var BUILD = "2026-12-15.5";
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* A gigantic cat tower seen from above: big numbered cushions on a rug, linked by rope catwalks. */
 .wall{width:var(--board);aspect-ratio:1;background:#EBDDCB;border:3px solid #A98663;border-radius:16px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -73,8 +73,8 @@
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
-<script src="../cattower.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
+<script src="../cattower.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- the puzzle ---------- */
 // A perch: {x, y, n}. Catwalks run from a perch to the nearest perch straight across or up and down (and on the
@@ -252,7 +252,8 @@ let settings = Object.assign({size: 1}, state.settings);
 let game = state.game || null, lanes = [], sel = -1, kbAt = -1;   // kbAt: the perch the keyboard cursor is on
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null, practiceWon = false;
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !$("overlay").classList.contains("show");
 const undo = G.history({game: () => game, take: () => game.val.slice(), back: (v, g) => { g.val = v; sel = -1; }, can: playing,
   after: () => { draw(); save(); }, restart: true});
@@ -352,6 +353,11 @@ function tapIsle(i) {
   const done = perchesDone();
   undo.push(); game.val[k] = next; sel = -1; G.note("");
   G.sound.play(next ? "cw.build" : "erase"); if (perchesDone() > done) G.sound.play("cw.perch", {}, .12);
+  if (practiceOn) {
+    if (solved()) { game.won = true; $("board").classList.remove("won"); $("board").getBoundingClientRect(); $("board").classList.add("won"); draw(); practiceWon = true; document.dispatchEvent(new Event("keyup")); }
+    else draw();
+    return;
+  }
   if (solved()) { win(); return; }
   draw(); save();
   const have = totals();
@@ -537,65 +543,26 @@ function diagonals() {
 // goes back as it was.
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !playing() || document.querySelector(".spot")) return;
-  const {W, isles} = game, at = p => [p.x, p.y], all = isles.map(at);
+  // Practice: two perches that each need one catwalk. Tap one, then the other, and the tower is built.
+  const W = 3, at = p => [p.x, p.y];
+  tryWas = {game, lanes, sel};
+  practiceOn = true; practiceWon = false;
+  game = {N: 1, W, isles: [{x: 0, y: 1, n: 1}, {x: 2, y: 1, n: 1}], history: [], won: false, timed: false, ...G.freshClock()};
+  lanes = lanesOf(game.isles, W, false); game.val = lanes.map(() => 0); sel = -1; kbAt = -1;
+  $("board").classList.remove("won"); draw();
+  const all = game.isles.map(at);
   const map = () => { const r = $("svg").getBoundingClientRect(), s = r.width / (W * U + 48); return {ox: r.left + 24 * s, oy: r.top + 24 * s, cw: U * s, ch: U * s}; };
-  const building = (k, v) => { let was; return {enter: () => { was = game.val.slice(); game.val[k] = v; draw(); }, leave: () => { game.val = was; draw(); }}; };
-  // a pair of perches a catwalk can join, near the middle; and a perch needing 1 with a catwalk it could take
-  const mid = l => Math.hypot((isles[l.a].x + isles[l.b].x) / 2 - W / 2, (isles[l.a].y + isles[l.b].y) / 2 - W / 2);
-  const k0 = lanes.map((l, k) => k).sort((a, b) => mid(lanes[a]) - mid(lanes[b]))[0];
-  // the perch with the smallest number that its catwalks can fill, and catwalks that fill it
-  let fill = null;
-  for (const i of isles.map((_, i) => i).sort((a, b) => isles[a].n - isles[b].n)) {
-    const flat = k => isles[lanes[k].a].x === isles[lanes[k].b].x || isles[lanes[k].a].y === isles[lanes[k].b].y;
-    const mine = lanes.map((l, k) => k).filter(k => lanes[k].a === i || lanes[k].b === i).sort((a, b) => flat(b) - flat(a)), v = new Map();
-    let need = isles[i].n;
-    for (const k of mine) { const c = Math.min(2, need); if (c > 0) { v.set(k, c); need -= c; } }
-    if (!need) { fill = {i, v}; break; }
-  }
-  const ways = [...$("ways").children];
-  // a straight-across and an up-and-down catwalk on this tower, with the squares they run over
-  const across = lanes.findIndex(l => isles[l.a].y === isles[l.b].y), down = lanes.findIndex(l => isles[l.a].x === isles[l.b].x);
-  const steps = [{say: "Link the perches with catwalks", lit: all, outline: all.map(c => [c])}];
-  if (k0 !== undefined) {
-    const l = lanes[k0], pair = [at(isles[l.a]), at(isles[l.b])], both = {lit: pair, outline: pair.map(c => [c])};
-    // Your turn: build a catwalk on the real tower, a second, then take them away (G.yourTurn puts it back)
-    const turn = G.yourTurn(() => game, g => { game = g; }, () => { sel = -1; draw(); });
-    steps.push({say: "The number: catwalks at that perch", lit: [pair[0]]},
-               {say: "Tap these two perches", ...both, try: {done: () => game.val[k0] === 1, yes: "A catwalk!"}, ...turn.from},
-               {say: "Again for a second", ...both, try: {done: () => game.val[k0] === 2}, ...turn.from},
-               {say: "Again takes them away", ...both, try: {done: () => !game.val[k0]}, ...turn.upTo});
-  }
-  if (across >= 0 || down >= 0) {
-    const ls = [across, down].filter(k => k >= 0);
-    let was;
-    steps.push({say: "Straight across or down only", lit: ls.flatMap(k => laneCells(lanes[k])), outline: ls.map(k => laneCells(lanes[k])), els: [ways[0]],
-                enter: () => { was = game.val.slice(); for (const k of ls) game.val[k] = 1; draw(); }, leave: () => { game.val = was; draw(); }});
-  }
-  steps.push(...diagSteps(false));
-  if (fill) {
-    let was;
-    steps.push({say: "A full perch gets a black ring", lit: [at(isles[fill.i])], tone: "ok",
-                enter: () => { was = game.val.slice(); for (const [k, c] of fill.v) game.val[k] = c; draw(); }, leave: () => { game.val = was; draw(); }});
-  }
-  // two catwalks that would cross, built just while the step is up, with a big ❌ where they meet
-  const kx = lanes.findIndex(l => l.cross.length);
-  if (kx >= 0) {
-    const ky = lanes[kx].cross[0], la = lanes[kx], lb = lanes[ky], ca = laneCells(la), cb = laneCells(lb);
-    const meet = ca.find(([x, y]) => cb.some(([u, v]) => u === x && v === y)) || [(isles[la.a].x + isles[la.b].x) / 2, (isles[lb.a].y + isles[lb.b].y) / 2];
-    let was;
-    steps.push({say: "Catwalks can't cross", lit: [...ca, ...cb], outline: [ca, cb], marks: [[meet[0], meet[1], "❌", 0.9]],
-                enter: () => { was = game.val.slice(); game.val[kx] = game.val[ky] = 1; draw(); }, leave: () => { game.val = was; draw(); }});
-  }
-  else if (across >= 0) {
-    // no two catwalks here could cross, so draw one crossing a built catwalk, crossed out
-    const ca = laneCells(lanes[across]), [mx, my] = ca[ca.length >> 1];
-    let was;
-    steps.push({say: "Catwalks can't cross", lit: ca, outline: [ca], lines: [{edges: [[mx + 0.5, my - 1, mx + 0.5, my + 2]]}], marks: [[mx, my, "❌", 0.9]],
-                enter: () => { was = game.val.slice(); game.val[across] = 1; draw(); }, leave: () => { game.val = was; draw(); }});
-  }
-  steps.push({say: "Join every perch into one tower", lit: all, outline: all.map(c => [c]), tone: "ok"},
-             {say: "Stuck? Hint shows a catwalk", els: [$("hintBtn")]});
-  G.spotlight({grid: $("svg"), w: W, h: W, map, steps, done: () => { settings.seenHelp = true; if (SIZES[game.N][2]) settings.seenDiag = true; save(); }});
+  const putBack = () => {
+    if (!practiceOn) return;
+    practiceOn = false;
+    game = tryWas.game; lanes = tryWas.lanes; sel = -1; tryWas = null;
+    $("board").classList.remove("won"); G.note(""); draw();
+  };
+  const steps = [
+    {say: "Join every perch", lit: [all[0]], outline: [[all[0]]], try: {done: () => sel === 0}},
+    {say: "", lit: [all[1]], outline: [[all[1]]], try: {done: () => practiceWon, tone: "ok"}, leave: putBack}
+  ];
+  G.spotlight({grid: $("svg"), w: W, h: W, map, steps, done: () => { putBack(); settings.seenHelp = true; if (SIZES[game.N][2]) settings.seenDiag = true; save(); }});
 }
 
 for (let n = 1; n < SIZES.length; n++) $("size").append(new Option(sizeLabel(n), n));

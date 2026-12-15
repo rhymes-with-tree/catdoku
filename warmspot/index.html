@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Warm Spot</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* A bed seen from above, the pillows at the top, as in Bed Hog. You've just got up: the warm spot you left, 2 squares
    long down from a pillow, glows in the sheet. The cats lie about on the quilt, each shuffling only along its length,
@@ -119,7 +119,7 @@ body.ws.cold{--paper:var(--cool-tint);transition:none}
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- the bed and its cats (plain functions, also run in a background worker) ---------- */
 // Beds are made lying sideways (the star across, its warm spot at the left end of its row), as Rush Hour's are, and
@@ -272,7 +272,8 @@ let state = G.load(STORE);
 let settings = Object.assign({level: 1, seen: false, cats: true}, state.settings);
 let game = state.game || null, busy = false, hinting = false;
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.cold);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null;   // the walkthrough's practice bed is up: nothing of it is saved, graded or counted
+const save = () => practiceOn ? null : G.save(STORE, {settings, game});
 const playing = () => game && !game.won && !game.done && !busy && !$("overlay").classList.contains("show");
 const MAX_LEVEL = 12;
 // Moves before the spot's cold: par and half as many again, at least 3 more.
@@ -523,6 +524,7 @@ function slip() {
   save();
 }
 function win() {
+  if (practiceOn) { game.won = true; keys.hide(); hints.clear(false); sel = -1; carry = null; draw(); say(); return; }   // the practice: the star's in the warm spot, and that's all
   game.won = true; G.finishClock(game); keys.hide(); hints.clear(false); sel = -1; carry = null; plan = null;
   let next = game.retried || game.down || game.level;
   if (!game.slipped) { const r = climb.won(game.level); next = r.next; game.climbLine = climb.say(r); }
@@ -654,22 +656,17 @@ function showHelp() {
 const spotlightUp = () => !!document.querySelector(".spot");
 function helpOnFirstVisit() {
   if (!game || !playing() || spotlightUp() || settings.seen) return;
-  const {W, H} = game, xy = i => [i % W, Math.floor(i / W)], all = [...Array(W * H).keys()].map(xy);
-  const sp = [game.spot, game.spot + W].map(xy);
-  const s = game.cats.findIndex(([k]) => k >= 7), starSq = cellsAt(8, game.cats[s][1], W).map(xy);
-  const c = game.cats.findIndex((x, i) => x[0] !== 1 && reachOf(i).length), turnIt = G.yourTurn(() => game, g => { game = g; sel = -1; carry = null; plan = null; }, draw);
-  let was = "";
-  const mine = c < 0 ? all : [...new Set([game.cats[c][1], ...reachOf(c)].flatMap(p => cellsAt(game.cats[c][0], p, W)))].map(xy);
-  const done = () => { settings.seen = true; save(); };
+  // The practice bed: 3 × 3. The warm spot is the top of the right column, a cat lies across it, and the star waits just under it.
+  // Slide the cat along (left), then the star up into the spot.
+  tryWas = {game, sel, carry, plan}; practiceOn = true; sel = -1; carry = null; plan = null; keys.hide(); hints.clear(false);
+  const cats = dealPics(bedOf([[2, 1], [8, 5]], 3, 3));
+  game = {level: 0, W: 3, H: 3, spot: 2, par: 2, warm: 9, cats, start: cats.map(x => x.slice()), history: [], won: false, cold: false, ...G.freshClock()}; game.timed = false; draw();
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; ({game, sel, carry, plan} = tryWas); tryWas = null; draw(); };
+  const done = () => { putBack(); settings.seen = true; save(); };
+  const W = 3, H = 3;
   const steps = [
-    {say: "You got up: this is your warm spot", lit: sp},
-    {say: "Get Smudge into it", lit: starSq},
-    {say: "Cats shuffle along their length", lit: mine, ...turnIt.upTo, try: {done: () => bed() !== was},
-      enter() { turnIt.from.enter(); was = bed(); }},
-    {say: "Every move cools it a little", els: [$("count")]},
-    {say: "Lavender cats won't budge", lit: all, later: true},
-    {say: "Or tap a cat, then a dot", lit: all, later: true},
-    {say: "Stuck? Hint shows a cat to move", els: [$("hintBtn")]},
+    {say: "Get Ezer to the warm spot", lit: [[0, 0], [1, 0], [2, 0]], try: {done: () => game.cats[0][1] === 0, yes: ""}},
+    {say: "", lit: [[2, 0], [2, 1], [2, 2]], try: {done: () => game.won, yes: "", wait: 1800}, leave: putBack},
   ];
   G.spotlight({grid: $("grid"), w: W, h: H, steps, done});
 }

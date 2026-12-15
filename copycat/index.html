@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Copycat</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* Boxes on a wooden floor, gift-wrapped, each hiding a toy; open two with the same toy and they stay open, the toys
    showing. When every pair is found, a cat climbs into each box and curls up with its toy. */
@@ -78,8 +78,8 @@
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
-<script src="../boxes.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
+<script src="../boxes.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- levels ---------- */
 // Columns × rows of boxes; every level is twice as many boxes as pairs.
@@ -131,7 +131,8 @@ let game = state.game || null, shut = null;  // shut: the timer that closes two 
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.misses > pairs());
 const hints = G.hinter({game: () => game, key: () => game ? game.found.join() + "|" + game.up.join() : "", draw: () => draw()});   // marks {boxes}
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !$("overlay").classList.contains("show");
 
 function deal(n, toys) {
@@ -277,6 +278,7 @@ function slip() {
   save();
 }
 function win() {
+  if (practiceOn) { game.won = true; draw(); document.dispatchEvent(new Event("keyup")); return; }   // the cats climb in; the spotlight looks again
   game.won = true; G.finishClock(game);
   // a board with a hint or a restart was counted when that happened; a clean one is a win toward moving up
   let next = game.down || game.level;
@@ -324,34 +326,18 @@ function showHelp() {
 // it points at boxes, and at a pair already found if there is one.
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !playing() || document.querySelector(".spot")) return;
-  const {W, H} = game, xy = i => [i % W, Math.floor(i / W)], all = [...Array(W * H).keys()].map(xy);
-  const fresh = !foundCount() && !game.up.length && !game.misses;
-  // two boxes with the same toy and two with different toys, all in the top row where possible
-  const a = 0, b = game.deal.findIndex((p, i) => i !== a && p === game.deal[a]);
-  const c = [...Array(W * H).keys()].find(i => i !== a && i !== b && game.deal[i] !== game.deal[a]);
-  const d = [...Array(W * H).keys()].find(i => ![a, b, c].includes(i) && game.deal[i] !== game.deal[a] && game.deal[i] !== game.deal[c]);
-  const showing = (up, found) => !fresh ? {} : {enter: () => { game.up = up; if (found !== undefined) game.found[found] = true; draw(); },
-                                   leave: () => { game.up = []; if (found !== undefined) game.found[found] = false; draw(); }};
-  // under way: a pair already found shows a match; any two shut boxes stand in for the rest
-  const closed = [...Array(W * H).keys()].filter(i => !game.found[game.deal[i]] && !game.up.includes(i));
-  const kf = game.found.findIndex(Boolean), pair = kf >= 0 ? game.deal.map((p, i) => p === kf ? i : -1).filter(i => i >= 0) : null;
-  const [ea, eb, ec, ed] = fresh ? [a, b, c, d] : [closed[0] ?? a, pair ? pair[1] : closed[1] ?? b, closed[1] ?? c, closed[2] ?? d];
-  const turn = G.yourTurn(() => game, g => { game = g; }, () => { clearTimeout(shut); draw(); });
+  // a practice floor of four boxes and two pairs; the real game is kept and comes back after
+  const xy = i => [i % 2, Math.floor(i / 2)];
+  const was = game, tryWas = was;
+  const make = () => ({level: 1, W: 2, H: 2, toys: was.toys.slice(0, 2), deal: [0, 1, 1, 0], found: [false, false], up: [], misses: 0, hinted: true, restarted: false, won: false,
+    cats: was.cats.slice(0, 2), ...G.freshClock(), timed: false});
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; clearTimeout(shut); game = tryWas; draw(); };
   const steps = [
-    {say: "A toy hides in every box", lit: all},
-    // Your turn (on a new floor): open a matching pair for real; G.yourTurn shuts them again, and the toys are dealt
-    // afresh when the walkthrough ends, so nothing is given away
-    ...(fresh ? [
-      {say: "Tap this box to peek", lit: [xy(a)], try: {done: () => game.up.includes(a) || game.found[game.deal[a]]}, ...turn.from},
-      {say: "Then this one", lit: [xy(b)], try: {done: () => !!game.found[game.deal[a]], yes: "A match stays open"}, ...turn.upTo}] : [
-      {say: "Tap a box to peek", lit: [xy(ea)]},
-      {say: "Then another: a match stays open", lit: pair ? pair.map(xy) : [xy(ea), xy(eb)], tone: "ok"}]),
-    {say: "No match? They close", lit: [xy(ec), xy(ed)], ...showing([c, d])},
-    {say: "Find every pair", lit: all, tone: "ok"},
-    {say: "Few misses earn a gold paw", els: [$("count")], later: true},
-    {say: "Stuck? Hint lights a match", els: [$("hintBtn")]},
+    {say: "Find the pairs", lit: [xy(0)], enter: () => { clearTimeout(shut); practiceOn = true; game = make(); draw(); }, try: {done: () => game.up.includes(0), yes: "", wait: 350}},
+    {say: "", lit: [xy(3)], try: {done: () => !!game.found[0], yes: "", wait: 700}},
+    {say: "", lit: [xy(1), xy(2)], try: {done: () => game.won, yes: "", wait: 2200}, leave: putBack},
   ];
-  G.spotlight({grid: $("board"), w: W, h: H, steps, map, done: () => { settings.seenHelp = true; save(); if (fresh) reshuffleDeal(); }});
+  G.spotlight({grid: $("board"), w: 2, h: 2, steps, map, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 // The squares sit in a grid with gaps and padding, so work out where they are from the first and last.
 function map() {
@@ -359,8 +345,6 @@ function map() {
   const gx = game.W > 1 ? (z.left - a.left) / (game.W - 1) - a.width : 0, gy = game.H > 1 ? (z.top - a.top) / (game.H - 1) - a.height : 0;
   return {ox: a.left - gx / 2, oy: a.top - gy / 2, cw: a.width + gx, ch: a.height + gy};
 }
-// After the walkthrough, deal the same toys into new boxes, so the example gives nothing away.
-function reshuffleDeal() { if (!game || game.won || foundCount() || game.misses) return; game.deal = shuffle(game.deal); draw(); save(); reshuffle(); }
 function reshuffle() {
   const fl = $("board");
   for (const sq of fl.children) { sq.style.setProperty("--d", `${(Math.random() * 0.3).toFixed(2)}s`); sq.style.setProperty("--r", `${Math.round(Math.random() * 60 - 30)}deg`); }

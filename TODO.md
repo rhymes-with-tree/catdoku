@@ -24,6 +24,13 @@ is described in `README.md`, not here; git keeps the history.
   rule about what can't happen gets a deliberate wrong move that shakes, flashes red and undoes itself; words only as a
   goal label of a few words; each new piece glows the first time it shows up; it ends with the game's own win effect.
   The Doc has a row for every game, shelf by shelf. Go through it a shelf at a time.
+  **Done so far (2026-12-15):** Cat Logic (all, Case Clawsed too: its two practice cases are made by hand, the second keeping a cat and toy together in a spare room by tapping, not dragging the pair): Catdoku, Toydoku, Patches, High Perch, Hide & Seek, Scratch That, Sunbeams, Fair Play, Cross Stitch; and all of Cat Trails (Laser Pointer, Tangle, Tunnel Run, Unravel, Yarn, Zoomies); and all of Cat Spells (Fish Bones, Fridge Magnets, Keyboard Cat, Knit Pick, and L-M-N-O-Pom's Drop, Fit, Swap and Trace, Spelling String, Up a Tree); and all of Cat Math but none of it checked at iPhone SE size: Open the Door!, Purrfect Square, Toe Beans, Treat Time, Meowbile, Window Ledges. The pattern: swap a practice game into the page's own
+  `game` for the walkthrough and put the player's back afterwards (`practiceOn` stops saving, grading and counting),
+  every step a `try` step lighting the only move, a deliberate wrong move with `try.tone: "bad"` and `try.after` (shake,
+  red mark; the step's `leave` undoes it), the win effect as the last step (`try.wait` holds it), and `say: ""` for a
+  glow with no words. Cat Trails left out, for now: Tunnel Run's two visuals (an end facing the edge stays grey; the bed wiggles and stays put), and Yarn's faint dotted path. Laser Pointer's later tips: the moving-laser tip is "Tip the mirrors before the laser arrives." and the numbered-cats tip is gone (the owner, 2026-12-15). Tangle's practice mat has 4 balls (a crossing needs two strands), and Yarn's and Zoomies' are 2 × 2 (their boards are square). Only the labels the owner approved in the Doc's tables stay: no tool tips (Hint, Notes, Bookmark…) and no other wording (the owner, 2026-12-14). See `catdoku/index.html`'s "how to play". Cat Spells left out: Fish Bones' gold-and-grey bone visual. The L-M-N-O-Pom later lessons: only "Fluffball is a wild card!" (Drop, Fit, Swap) and Swap's level-4 "Five letters? Fluffball!" stay; the pompoms-already-down, gold and brick lines were deleted (the owner, 2026-12-15). Swap's practice tray is a 7 × 7 tray with just C, T and A on it; Spelling String's and Up a Tree's practice boards are made at level 0 / by hand. All of Curious Cat: Bed Hog, Cat Mat, Day Light, If It Fits, Knock It Off, Night Light, Pick of the Pile, Purrmutation (Slide, Shift and Turn), Toy Box, Twirl and Warm Spot. Curious Cat left out, for now: the Doc's wrong-move visuals for Pick of the Pile (a blocked block wiggles), Twirl (a blocked ribbon bumps and slides back) and Warm Spot (a cat dragged across its width wiggles; lavender cats). Warm Spot's practice star is still Smudge under the label "Get Ezer to the warm spot", as Ezer's poses aren't cut. If It Fits' practice box is the real puzzle with five pieces already in (turn one, drag two); Toy Box's is one kind of toy in two baskets, so the small basket's toys fill the other; Day Light and Night Light are rows of three, all dark, one tap. All of Kitten Play (9) and On the Prowl (5) and Up for adoption (Boing!, Claw Marks, Cushion Stack, Kaleidocat, Lucky 9, Morning Stretch, Moving Day, Paw-ball, Scent Trail, Tape Trap, Under the Blanket, Wild Country, Yarn Golf, Pawstcards) and the Retirement home (Bird Watch, Catwalk, Kitten Caboodle). Left out of those, for now: Wind Up's red-flash stack, Tail Chase's yarn flash, Cat Pile's "one square short" cushion, Cat Burglar's wiggle, Bubbles' second-board details, Mew Hue's per-level `LEVELS[n].intro` steps, Pounce on Three's `SPECIAL_SAYS` tips, Boing!'s and Yarn Golf's `meet()` "New: …" tips and Mew Hue's intros (wording the owner hasn't approved; to cut or approve), Paw-ball's Launch step, Catwalk's "a catwalk across another flashes red and lifts off" visual (its practice tower has only two perches), Moving Day's leftover empty box on the practice floor, Tape Trap's second board (a demonstration that can't be solved), and Under the Blanket's old toy and explanatory steps (gone). Practice boards at the real fixed size where the game has only one (Cat Pile 9 × 9, Pounce on Three 8 × 8, Mew Hue 5 × 5, Catlas: any drag of the map); Wild Country's practice is one country (Spain) via a temporary range. Pawstcards' practice (one postcard, France) was the last, built 2026-12-15: every shelf now has its practice boards, so what's left of this item is the "left out" list above, to check at iPhone SE size, and the owner's OK on the words and visuals marked there.
+  Ezer (the owner's name for the cat on `cats/sheets/ezer-sheet.webp`, 2026-12-14): the pose sheet isn't cut yet; **send a transparent copy** and the poses get cut, then Warm Spot's star can be Ezer. Still to look at on
+  a phone: Hide & Seek's practice floor sideways, and Sunbeams' and Patches' at iPhone SE size.
 
 ## 1. Your calls
 
@@ -42,6 +49,10 @@ is described in `README.md`, not here; git keeps the history.
   Pawprints' Beta answers (if many expected the other way, think about a switch or turning it round).
 
 ### Games on the site: play the new levels
+
+- [ ] **Kit-Ten's fifth kitten, Fred** (2026-12-15): he has only his one face-only kitten picture (`kitten-star`), so it stands in for both of his kitten steps and the end card until the owner has more kitten Fred poses (a sitting one and a playing one).
+
+- [ ] **Pounce Up's "don't knock anything over" round** (level 3, the owner found it impossible, 2026-12-14): made kinder on 2026-12-15 without playtesting (things on three shelves in ten, not six, only on shelves 90 wide or more, and she must land within 20 of one to swat it, not 26). Play it; if it still feels impossible, the next step is making the first knock a fright (a wobble) rather than the end.
 
 - [ ] **Toy Box levels 22 to 27** (built 2026-11-15; README "Toy Box"). Level 23's picture baskets sometimes take a few
   seconds to deal, hidden by dealing the next level ahead.
@@ -77,31 +88,23 @@ is described in `README.md`, not here; git keeps the history.
 
 The owner (2026-12-13): do all of it; Pawstcards' build work last.
 
-- [ ] **Kaleidocat: more levels** (the owner, 2026-12-13): squares made of triangles, each square cut diagonally.
-- [ ] **Claw Marks: more levels** (the owner, 2026-12-13): folding diagonally.
+- [ ] **Kaleidocat's triangle levels 10 to 12** (built 2026-12-15 from the owner's 2026-12-13 wish, not yet played by the owner): squares cut diagonally, so a pane's pieces are whole squares or triangles (half squares) in any of four turns. Play them: is a triangle easy enough to see in a small pane, and are 3, 4 and 5 panes the right climb?
+- [ ] **Claw Marks' diagonal levels 10 to 12** (built 2026-12-15 from the owner's 2026-12-13 wish, not yet played by the owner): fold corner to corner (10 on 4 × 4, 11 on 8 × 8), and 12 folds the triangle again along its middle. A square on the fold counts as one layer (its two halves as one), and the folded paper is drawn as a staircase of squares. Play them: does the picture of the fold make the layers clear?
 - [ ] **Under the Bed** (the owner, 2026-12-14: yes, rebuild Under the Blanket this way; it's in beta since 2026-11-16):
   roll a ball under the bed where sleepy cats lie still: a cat grabs the ball if it rolls into her and bats it away if
   it passes close by. Art: cats curled up in beds, baskets and boxes (`ferguson-basket`, `rayla-basket`, `peanut-7`,
   `willow-kitten-6` and `-7`, `bowtie-7`, `bowtie-tunnel`, `kitten-6`, `marmalade-kitten-6`), and the 32 round toy
   balls in `toys/`. Make the first levels easy to learn (the old ones weren't).
-- [ ] **Cushion Stack: more levels** (the owner, 2026-12-14): bigger stacks of 9 and 10; a set pattern to match (such as
-  alternating stripes), with twin cushions only as part of a pattern (two the same size, one stripe up, one down); and
-  two stacks that work together (a blanket bridging both at the same height, and swapping cushions between them).
-- [ ] **Pounce Up: the "don't knock anything over" round** feels impossible to win (the owner, 2026-12-14). Find out
-  why and fix it. Its goals (`TASKS` in `pounceup/index.html`) were set from an autopilot, clumsier than a person.
-- [ ] **Kit-Ten: Fred as a fifth kitten** (the owner, 2026-12-14), from his kitten picture (`kitten-star`).
+- [ ] **Cushion Stack: more levels** (the owner, 2026-12-14). Bigger stacks of 9 and 10 are in (levels 10 and 11, no patterns, 2026-12-15). Still to build: a set pattern to match (such as alternating stripes), with twin cushions only as part of a pattern (two the same size, one stripe up, one down); and two stacks that work together (a blanket bridging both at the same height, and swapping cushions between them). These change the rules and the solver (`solve`, `flipTop`), so they want the design settled first: for the pattern, is the goal "stripes alternate going down" rather than a size order, and do twins count as one size?
 - [ ] **Yarn Golf looks blah** (the owner, 2026-12-14; it plays fine): give the courses more life (rooms that look like
   rooms, the cats, the yarn). Ideas offered before: things that move (a cat flap, a rocking chair).
-- [ ] **Feedback: send "counted: yes/no"** (the owner, 2026-12-14): the card also sends whether GoatCounter loaded, to
-  see how many senders a blocker hides.
 - [ ] **Case Clawsed: more** (the owner likes it, 2026-12-14): its own pictures for a case (the knocked-over mug,
   `c17-11` or `gus-7`; cats peeking round a corner, `c16-14`, `c19-21`, `c20-8`, `fred-6`) and more kinds of case (a
   time of day as a third thing, cats who saw each other).
 - [ ] **Moving Day: the room comes to life** before the win card (the owner likes it but isn't sure how, 2026-12-14):
   make a preview to try (a rug unrolls, the cats curl up somewhere cosy). Its cards' questions (flat12, crossed,
   hall1, room7) say whether the 2026-12-13 changes land.
-- [ ] **Pangur and Fitz** (the owner, 2026-12-14): gold-paw cards, taglines and front-page icons for their games (Cat
-  Burglar; Pawlette and Kaleidocat), from the poses already cut (`ARTWORK.md`); re-cutting the poses left out can wait.
+- [ ] **Pangur and Fitz: what's left** (2026-12-15): their front-page icons now have them (Cat Burglar's hiding cat is Pangur's face; Fitz peeks into Kaleidocat's and Pawlette's), and Fitz sits on Pawlette's gold-paw card (`fitz-3`); Kaleidocat's already had `fitz-12`. Cat Burglar's gold-paw card is still the crop of the painting where the cat hid (that's the point of the card, and it's laid out round that one picture); say if Pangur should be on it too. The poses left out as badly cut still need re-cutting or a transparent copy.
 
 - [ ] **Hints: do they explain?** (the owner, 2026-11-24). Every game's Hint should point at a step that can be worked
   out from the board as it stands and say why in the game's own terms, giving the answer only when pressed again (the
@@ -142,7 +145,7 @@ The owner (2026-12-13): do all of it; Pawstcards' build work last.
   (`tools/pawstcards/NOTES.md`; picked on Fable when it's available, on Opus when it isn't), the Easy list first; then Easy, Medium and Hard
   trips from Catlas's lists, with Catlas's nearer and look-alike wrong names on Medium and Hard; then the rest of the
   new-game skill's port (README section, front-page icon with `tools/make-icons.py`, its Answer setting on the
-  Settings page, an interactive walkthrough step, the full test list).
+  Settings page, the full test list; its interactive walkthrough was built 2026-12-15). Not done in the 2026-12-15 stretch: it needs Wikipedia and the Fable or Opus models for the postcards, which Sonnet shouldn't pick.
 - [ ] **Lose any words you can lose, site-wide** (the owner, 2026-11-08): the lines under switches and settings,
   walkthrough and card text, notes and labels. Lines under switches only show where a switch costs a life or the gold paw. Cat Math
   went first as a sample (2026-12-05: win, restart, hint and moving-down lines); the other shelves once the owner has
@@ -202,7 +205,7 @@ they're signs, not rates. Look again with a few more weeks of data; update the n
 
 ## 4. Waiting on pictures
 
-- [ ] **Ezer** (Ezer or Eezer, to check): his photos are coming from the owner (2026-12-14). Then: Knock It Off's second
+- [ ] **Ezer** (spelling confirmed, 2026-12-14): his sheet of 16 poses came on 2026-12-14 (`cats/sheets/ezer-sheet.webp`, uncut: dark background, so ask the owner for a transparent copy before cutting). Then: Knock It Off's second
   cat (the owner, 2026-11-21: he likes to play on beds, so perhaps a bed to knock things off), and Warm Spot's star.
 - [ ] **Ezer** stars in Warm Spot (the owner, 2026-12-06): swap him in for Smudge (`c14-30`,
   `STAR` and the words in `warmspot/index.html`) beside the title, on the gold blanket and on the gold-paw card.

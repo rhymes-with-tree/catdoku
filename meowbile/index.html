@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Meowbile</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* A cat's mobile: rods hang from a point along them (the middle, or off-centre on the long-arm levels), with a
    string of toys or another rod at each end. Every rod balances. Tap a toy (or its button in the key) and then a number to say what that kind of toy weighs; a rod
@@ -119,7 +119,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- mobiles (plain functions, also run in a background worker) ---------- */
 // A mobile is a tree: a rod {l, r, a} hangs with a branch at each end, and a branch is another rod or a string of
@@ -299,7 +299,8 @@ let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, busy = false, sel = -1;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice mobile is up: nothing of it is saved, graded or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 // Until 2026-12-06 there were 11 levels; the long-arm ones went in among them (levelSpec), so saves, best times, gold
 // paws, the ladder and share links from before carry old numbers. OLD_LEVELS[old] is the level it is now. A device
 // that has played before is moved over once (settings.levels: 16); a link without L: 16 is an old one.
@@ -637,6 +638,7 @@ function slip() {
 }
 // Every weight right: the mobile hangs level.
 function win() {
+  if (practiceOn) return practiceWin();
   game.won = true; G.finishClock(game); sel = -1; hints.clear(false);
   // a mobile with a hint or a restart was counted when that happened; a clean one is a win toward moving up
   let next = game.down || game.level;
@@ -739,6 +741,24 @@ function showHelp() {
   if (!game || game.won) { G.helpLater(); return; }
   settings.seenHelp = false; helpOnFirstVisit();
 }
+// First visit (and How to play): a practice mobile of one rod and two toys that weighs 6. Weigh the left toy 3 and the rod tips;
+// weigh the right one 3 and it hangs level. The player's own mobile is put aside and comes back as it was; nothing of the
+// practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify({game, sel}); practiceOn = true;
+  game = {level: 1, K: 2, w: [3, 3], tree: {l: {toys: [0]}, r: {toys: [1]}}, clue: {total: 6}, looks: pickLooks(2), got: [null, null], history: [], won: false, timed: false, ms: 0, started: true};
+  sel = -1; hints.clear(false); $("key").innerHTML = ""; draw();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; const was = JSON.parse(tryWas); tryWas = null;
+  game = was.game; sel = was.sel; hints.clear(false); $("key").innerHTML = ""; draw();
+}
+function practiceWin() {   // the rod swings level (update does that), with the usual soft note
+  game.won = true; sel = -1; hints.clear(false); G.sound.play("line", {}, .1); update();
+}
 // The first mobile with nothing given gets a few steps of its own, after the first visit's.
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot")) return;
@@ -759,23 +779,14 @@ function helpOnFirstVisit() {
     else if (arms && !settings.seenArms) G.spotlight({grid: $("svg"), w: 1, h: 1, steps: armSteps, finish: false, done: seen});
     return;
   }
-  const clueStep = game.clue.total != null ? [{say: `The whole mobile weighs ${game.clue.total}`, els: [() => $("tag")]}]
-    : game.clue.light ? lightSteps
-    : [{say: `You're told the ${nameOf(game.clue.kind)} weigh ${game.clue.w}`, els: [() => $("key").children[game.clue.kind]]}];
-  const turn = G.yourTurn(() => game, g => { game = g; }, () => { sel = -1; draw(); });
+  const key = k => () => $("key").children[k], pad = v => () => $("pad").children[v - 1];
   const steps = [
-    {say: "The mobile hangs level", els: [$("board")]},
-    ...(arms ? armSteps : [{say: "Both ends of each rod match", els: [rods]}]),
-    {say: "Each toy weighs 1 to 9", els: [$("key")]},
-    ...clueStep,
-    // Your turn: weigh a toy for real (G.yourTurn takes the weight off again afterwards)
-    ...(free === undefined ? [] : [
-      {say: "Tap this toy", els: [() => $("key").children[free]], try: {done: () => sel === free}, ...turn.from},
-      {say: "Now pick a weight", els: [$("pad")], try: {done: () => game.got[free] != null, yes: "Watch the rods"}, ...turn.upTo}]),
-    {say: "Wrong weights tip a rod", els: [rods]},
-    {say: "Stuck? Hint picks a toy", els: [$("hintBtn")]},
+    {say: "The mobile hangs level", els: [key(0)], try: {done: () => sel === 0}, enter: enterPractice},
+    {say: "", els: [pad(3)], try: {done: () => game.got[0] === 3}},
+    {say: "", els: [key(1)], try: {done: () => sel === 1}},
+    {say: "", els: [pad(3)], try: {done: () => game.won, wait: 1800}, leave: putBack},
   ];
-  G.spotlight({grid: $("svg"), w: 1, h: 1, steps, done: seen});
+  G.spotlight({grid: $("svg"), w: 1, h: 1, steps, done: () => { putBack(); seen(); }});
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));

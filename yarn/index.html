@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Yarn</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3";
+  var BUILD = "2026-12-15.5";
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 .board{background:var(--panel)}
 .cell{border-top:1px solid var(--line);border-left:1px solid var(--line);cursor:pointer}
@@ -103,8 +103,8 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
-<script src="../colorways.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
+<script src="../colorways.js?v=2026-12-15.5"></script>
 <script>
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function nbrs(i,N){const r=Math.floor(i/N),c=i%N,o=[];if(r>0)o.push(i-N);if(r<N-1)o.push(i+N);if(c>0)o.push(i-1);if(c<N-1)o.push(i+1);return o;}
@@ -220,7 +220,8 @@ let game = state.game || null, busy = false;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
 const build = G.builder([shuffle, nbrs, randomPath, solveYarn, minimizeYarn, makeYarn], "makeYarn");
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice board is up: nothing of it is saved, graded or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 
 const lastNum = () => Math.max(...game.clue);
 const adjacent = (a, b) => { const N = game.N; return Math.abs(a - b) === N || (Math.abs(a - b) === 1 && Math.floor(a / N) === Math.floor(b / N)); };
@@ -271,6 +272,7 @@ const steps = G.ladder("yarn", 9, 5, n => `${n} × ${n}`);
 function checkWin() {
   const t = game.trail;
   if (t.length === game.N * game.N && game.clue[t[t.length - 1]] === lastNum()) {
+    if (practiceOn) { game.won = true; render(); return; }   // the practice strand just ends, wound through every square
     game.won = true; G.finishClock(game); save();
     G.track(`Yarn solved ${game.N}x${game.N}`);
     // A clean win moves the next puzzle up a size; a hint keeps it at this size.
@@ -429,28 +431,32 @@ function showHelp() {
   settings.seenHelp = false; helpOnFirstVisit();
   if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
 }
-// First visit only: once the first puzzle is on the board, walk through it on the board itself,
-// lighting each ball together with its dot on the skein below.
+// First visit (and How to play): a practice board of 2 × 2 squares with a ball 1 and a ball 2: 1, along the squares between, and 2.
+// The player's own puzzle is put aside and comes back as it was; nothing of the practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify(game); practiceOn = true;
+  game = Object.assign({N: 2, clue: [1, 0, 2, 0], path: [0, 1, 3, 2], trail: [], history: [], won: false}, yarnColors(2), G.freshClock(), {timed: false});
+  hints.clear(false); buildBoard(); render();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; game = tryWas === "null" ? null : JSON.parse(tryWas); tryWas = null;
+  hints.clear(false); if (game) { buildBoard(); render(); }
+}
 function spotlightSteps() {
-  const N = game.N, at = k => [k % N, Math.floor(k / N)];
-  const balls = game.clue.flatMap((n, k) => n ? [[...at(k), n]] : []).sort((a, b) => a[2] - b[2]).map(b => b.slice(0, 2));
-  const beads = [...$("strand").querySelectorAll(".bead")], blanks = game.clue.flatMap((n, k) => n ? [] : [at(k)]);
-  // Your turn: roll some yarn out from the first ball, then tap that ball to cut it back (G.yourTurn puts it back)
-  const [bx, by] = balls[0], near = [];
-  for (let y = Math.max(0, by - 1); y <= Math.min(N - 1, by + 1); y++) for (let x = Math.max(0, bx - 1); x <= Math.min(N - 1, bx + 1); x++) near.push([x, y]);
-  const turn = G.yourTurn(() => game, g => { game = g; }, render);
+  const sq = i => [[i % 2, Math.floor(i / 2)]];
   return [
-    {say: "Drag from this ball", lit: near, outline: [[balls[0]]], els: [beads[0]], try: {done: () => game.trail.length >= 2, yes: "Rolling!"}, ...turn.from},
-    {say: "Tap the ball to cut back", lit: [balls[0]], try: {done: () => game.trail.length <= 1}, ...turn.upTo},
-    {say: "Join the balls in order", lit: balls.slice(0, 2), outline: balls.slice(0, 2).map(c => [c]), els: beads.slice(0, 2)},
-    {say: "every one of them", lit: balls, outline: balls.map(c => [c]), els: [$("strand")]},
-    {say: "through every square", lit: blanks},
-    {say: "Stuck? Hint shows the next square", els: [$("hintBtn")]},
+    {say: "Cover every square in order", lit: sq(0), try: {done: () => game.trail.length >= 1}, enter: enterPractice},
+    {say: "", lit: sq(1), try: {done: () => game.trail.length >= 2}},
+    {say: "", lit: sq(3), try: {done: () => game.trail.length >= 3}},
+    {say: "", lit: sq(2), try: {done: () => game.won, wait: 1800}, leave: putBack},
   ];
 }
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || game.won || document.querySelector(".spot")) return;
-  G.spotlight({grid: $("board"), w: game.N, h: game.N, steps: spotlightSteps(), done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("board"), w: 2, h: 2, steps: spotlightSteps(), done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 
 /* ---------- input ---------- */

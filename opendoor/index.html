@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Open the Door!</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* A KenKen house: every row and column holds 1 to N once, and walls split the floor into rooms whose numbers
    must make the room's sign. Each room has a door that opens when the room is right; with every door open,
@@ -84,6 +84,8 @@
 .pad button.erase{font-size:18px}
 .key{width:var(--board);text-align:center;font-weight:600;font-size:15px;color:var(--ink-soft);margin-top:-6px}
 @media (prefers-reduced-motion:reduce){.door{transition:none}.sleeper{animation:none}}
+.cell.shake{animation:shakeCell .35s}
+@keyframes shakeCell{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 </style>
 </head>
 <body>
@@ -120,7 +122,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- puzzles (plain functions, also run in a background worker) ---------- */
 // An N × N grid where every row and column holds 1 to N once, cut into rooms (cages). Each room has a sign:
@@ -313,7 +315,8 @@ let settings = Object.assign({level: 1, autoNotes: false}, state.settings);
 let game = state.game || null, busy = false, sel = -1, running = false;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice house is up: nothing of it is saved or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 // The levels moved on 2026-11-12: × got a level of its own at 3, so levels 3 to 7 became 4 to 8. Saves, best
 // times, the moving-up tally and share links from before carry the old numbers (settings.levels and a link's L
 // are 8 from then on).
@@ -497,7 +500,7 @@ const pad = G.pad({colours: true, broken, game: () => game, max: () => game.N, s
     const after = check(), k = plan.at[sel];
     if (after.wrong[k] && !wasWrong[k]) { rattle.add(k); setTimeout(() => { rattle.delete(k); }, 500); }
     if (after.right.some((r, j) => r && !wasRight[j])) G.sound.play("line", {}, .1);   // a door swings open
-    if (after.right.every(Boolean)) { win(); return; }
+    if (after.right.every(Boolean)) { if (practiceOn) practiceWin(); else win(); return; }
     draw(); save();
   }});
 $("cells").addEventListener("click", e => {
@@ -690,40 +693,39 @@ function showHelp() {
   settings.seenHelp = false; helpOnFirstVisit();
   if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
 }
-// First visit only: walk through the house that's out, opening one room's door just while its step is up.
+// First visit (and How to play): a practice house, 3 × 3 with one 3+ room that has a 1 in already and one square left. A number
+// its row already has is the deliberate wrong move (both flash red and the new one lifts off); then the 2, and the door
+// opens. The player's own house is put aside and comes back as it was; nothing of the practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify({game, sel}); practiceOn = true;
+  const sol = [1,2,3, 2,3,1, 3,1,2], grid = sol.slice(); grid[1] = 0;
+  const cages = [[[0, 1], 3, "+"], ...sol.map((v, i) => [[i], v, ""]).slice(2)];
+  game = {level: 0, N: 3, cages, grid, notes: new Array(9).fill(0), history: [], won: false, ms: 0, timed: false, started: true};
+  sel = -1; pad.off(); makePlan(); pad.make(); draw();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; running = false; const was = JSON.parse(tryWas); tryWas = null;
+  game = was.game; sel = -1; pad.off(); makePlan(); pad.make(); draw();
+}
+// the practice house's win: the door swings open and the sleeping cats show, as on a real win (see win), with no card
+function practiceWin() {
+  game.won = true; sel = -1; pad.off(); running = true; draw(); G.sound.play("door.run", {}, .3);
+  setTimeout(() => { running = false; if (practiceOn) draw(); }, 1500);
+}
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !playing() || document.querySelector(".spot")) return;
-  const N = game.N, xy = i => [i % N, Math.floor(i / N)], all = [...Array(N * N).keys()].map(xy);
-  const row = r => [...Array(N).keys()].map(c => [c, r]), col = c => [...Array(N).keys()].map(r => [c, r]);
-  // the example room: the first with two or more squares and a sign
-  const k = plan.rooms.findIndex(r => r.cells.length > 1), room = plan.rooms[k], lit = room.cells.map(xy);
-  const what = {"+": "add up to", "-": "have a difference of", "x": "multiply to", "/": "divide to make"}[room.op];
-  // a − or ÷ room, to say the order doesn't matter, and a bent room (not all in one line), where a number can repeat
-  const extra = [], one = plan.rooms.find(r => r.cells.length === 1), diff = plan.rooms.find(r => r.op === "-" || r.op === "/");
-  if (one) extra.push({say: `A one-square room is its number: ${one.t}`, lit: one.cells.map(xy), outline: [one.cells.map(xy)]});
-  if (diff) extra.push({later: true, say: `${diff.t}${OPS[diff.op]}: bigger ${diff.op === "-" ? "minus" : "divided by"} smaller`, lit: diff.cells.map(xy), outline: [diff.cells.map(xy)]});
-  const bent = plan.rooms.find(r => new Set(r.cells.map(i => i % N)).size > 1 && new Set(r.cells.map(i => Math.floor(i / N))).size > 1);
-  if (bent) extra.push({later: true, say: "Rooms can repeat, rows can't", lit: bent.cells.map(xy), outline: [bent.cells.map(xy)]});
-  const e = [...Array(N * N).keys()].filter(i => !game.grid[i]).sort((a, b) => Math.hypot(a % N - (N - 1) / 2, Math.floor(a / N) - (N - 1) / 2) - Math.hypot(b % N - (N - 1) / 2, Math.floor(b / N) - (N - 1) / 2))[0], turn = G.yourTurn(() => game, g => { game = g; }, () => { sel = -1; draw(); });
+  const wrong = {say: "", els: [() => $("pad").children[2]], try: {tone: "bad", yes: "", done: () => game.grid[1] === 3,
+    after() { const kids = $("cells").children; for (const i of [1, 2]) { kids[i].classList.remove("shake"); void kids[i].offsetWidth; kids[i].classList.add("shake"); } }},
+    leave() { game.grid[1] = 0; for (const d of $("cells").children) d.classList.remove("shake"); draw(); }};
   const steps = [
-    {say: `A number from 1 to ${N} in every square`, lit: all},
-    {say: "Each number once per row", lit: row(Math.floor(N / 2))},
-    {say: "So does every column", lit: col(Math.floor(N / 2))},
-    {say: `This room must ${what} ${room.t}`, lit, outline: [lit]},
-    ...extra,
-    {say: "A right room opens its door 🚪", lit, outline: [lit], tone: "ok", enter: () => { forceOpen = k; draw(); }, leave: () => { forceOpen = -1; draw(); }},
-    {say: "Open every door 😴", lit: all, tone: "ok"},
-    // Your turn: put a number in on the real board (G.yourTurn takes it out again afterwards)
-    ...(e === undefined ? [{say: "Tap a square, then a number", els: [$("pad")]}] : [
-      {say: "Tap this square", lit: [xy(e)], try: {done: () => sel === e}, ...turn.from},
-      {say: "Now pick a number", els: [$("pad")], try: {done: () => game.grid[e] > 0, yes: "In it goes!"}, ...turn.upTo}]),
-    {say: "Notes for maybes", els: [$("notesBtn")]},
-    {say: "Not sure? Bookmark, then try it", els: [$("guessBtn")]},
-    {say: "Stuck? Hint fixes or gives a number", els: [$("hintBtn")]},
+    {say: "", lit: [[0, 0], [1, 0]], outline: [[[0, 0], [1, 0]]], try: {done: () => sel === 1}, enter: enterPractice},
+    {...wrong, say: "Each number once per row and column."},
+    {say: "", els: [() => $("pad").children[1]], try: {done: () => game.grid[1] === 2, wait: 2200}, leave: putBack},
   ];
-  // the Your turn steps come early: doing comes before the rest of the rules
-  { const t = steps.findIndex(st => st.try); if (t > 1) steps.splice(1, 0, ...steps.splice(t, 2)); }
-  G.spotlight({grid: $("cells"), w: N, h: N, steps, done: () => { settings.seenHelp = true; settings.met = [...new Set([...(settings.met || []), room.op])]; save(); }});
+  G.spotlight({grid: $("cells"), w: 3, h: 3, steps, done: () => { putBack(); settings.seenHelp = true; settings.met = [...new Set([...(settings.met || []), "+"])]; save(); }});
 }
 
 // One new sign a level: the first house on this device with a sign the player hasn't met (−, × or ÷; + comes in

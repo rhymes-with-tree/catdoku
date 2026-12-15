@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Purrfect Square</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* A magic square of toe beans: every row, column and long diagonal adds up to the same total. Each bean holds a
    number, 1 to N² once each, and each line's total so far is on a main pad at its end (rows on the right, columns
@@ -121,7 +121,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- squares ---------- */
 // A square is N × N (level 1 is 3 × 3, up to 6 × 6 at level 4) holding 1 to N² once each, every row, column and
@@ -236,7 +236,8 @@ let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, sel = -1, held = 0, running = false;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.audited);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice square is up: nothing of it is saved or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !running && !$("overlay").classList.contains("show");
 const levelName = n => `Level ${n} · ${n + 2} × ${n + 2}`;
 const el = (t, a, parent) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (parent) parent.append(e); return e; };
@@ -357,7 +358,7 @@ function afterMove() {
   save();
   if (!empties().length) {
     const M = total(), bad = magicLines(game.N).filter(l => l.reduce((a, k) => a + valueAt(k), 0) !== M).length;
-    if (!bad) { draw(); return win(); }
+    if (!bad) { draw(); return practiceOn ? practiceWin() : win(); }
     G.note(`The square's full, but ${bad} line${bad > 1 ? "s don't" : " doesn't"} add up to ${M}.`, 5000);
   }
   draw();
@@ -545,31 +546,31 @@ function map() {
   const left = r.left + (r.width - vb.width * k) / 2, top = r.top + (r.height - vb.height * k) / 2;
   return {ox: left + PAD * k, oy: top + (PAD + TOT) * k, cw: CS * k, ch: CS * k};
 }
+// First visit (and How to play): a practice square, 3 × 3 with every number in but the middle one, so the number to pick
+// is the only move; then every line turns gold. The player's own square is put aside and comes back as it was; nothing of
+// the practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify({game, sel, held}); practiceOn = true;
+  const sol = [8,1,6, 3,5,7, 4,9,2], given = sol.slice(); given[4] = 0;
+  game = {level: 0, N: 3, sol, given, pc: game.pc, put: {}, history: [], won: false, hinted: false, audited: false, restarted: false, ms: 0, timed: false, started: true};
+  sel = -1; held = 0; hints.clear(false); paws = 0; reds = 0; $("board").classList.remove("won"); draw();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; running = false; const was = JSON.parse(tryWas); tryWas = null;
+  game = was.game; sel = -1; held = 0; hints.clear(false); $("board").classList.remove("won"); draw();
+  if (game.won) $("board").classList.add("won");
+}
+function practiceWin() { game.won = true; sel = -1; held = 0; G.sound.play("win"); draw(); $("board").classList.add("won"); }   // every line gold, as on a real win
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
-  const N = game.N, row = [...Array(N)].map((_, c) => [c, 0]), col = [...Array(N)].map((_, r) => [0, r]), diag = [...Array(N)].map((_, i) => [i, i]);
-  const gap = empties()[0];
   const steps = [
-    {say: `Put in the numbers 1 to ${N * N}, once each`, els: [$("pad")]},
-    {say: `Every row must add up to ${total()}`, lit: row, tone: "ok"},
-    {say: "So must every column", lit: col, tone: "ok"},
-    {say: "And both long diagonals", lit: diag, tone: "ok"},
-    {say: "Totals so far at the ends", lit: row},
-    {say: "A right line shows a gold paw", lit: row},
+    {say: "Every line adds to 15", lit: [[1, 1]], try: {done: () => sel === 4}, enter: enterPractice},
+    {say: "", els: [() => $("pad").children[4]], try: {done: () => game.put[4] === 5, wait: 2200}, leave: putBack},
   ];
-  // Your turn: put a number in on the real square (G.yourTurn takes it out again afterwards)
-  const turn = G.yourTurn(() => game, g => { game = g; }, () => { sel = -1; draw(); });
-  if (gap !== undefined) steps.push({say: "Tap this square", lit: [[gap % N, Math.floor(gap / N)]], try: {done: () => sel === gap}, ...turn.from},
-    {say: "Now pick a number", els: [$("pad")], try: {done: () => !!valueAt(gap), yes: "In it goes!"}, ...turn.upTo});
-  steps.push(
-    {say: "Tap twice to take it out", later: true, lit: [...Array(N * N).keys()].filter(k => !game.given[k]).map(k => [k % N, Math.floor(k / N)]), outline: []},
-    {say: "Audit marks wrong numbers", els: [$("auditBtn")]},
-    {say: "Not sure? Bookmark, then try it", els: [$("guessBtn")]},
-    {say: "Stuck? Hint places a number", els: [$("hintBtn")]},
-  );
-  // the Your turn steps come early: doing comes before the rest of the rules
-  { const t = steps.findIndex(st => st.try); if (t > 1) steps.splice(1, 0, ...steps.splice(t, 2)); }
-  G.spotlight({grid: $("grid"), w: N, h: N, steps, map, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("grid"), w: 3, h: 3, steps, map, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 
 /* ---------- start ---------- */

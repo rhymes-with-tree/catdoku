@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>If It Fits</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 /* A floor with the outline of an odd-shaped box pencilled on it, and seven pieces of cardboard (the tangram
    pieces) to build it from. When it's built, Bugsy (or now and then Bowtie, the guest star) hops in and sits in it. */
@@ -83,7 +83,7 @@
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- shapes (plain functions, also run in a background worker) ---------- */
 // The seven cats are the seven tangram pieces: two big triangles (L), a middle one (M), two small ones (S),
@@ -228,7 +228,8 @@ let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, busy = false, sel = -1;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null;   // the walkthrough's practice box is up: nothing of it is saved, graded or counted
+const save = () => practiceOn ? null : G.save(STORE, {settings, game});
 const playing = () => game && !game.won && !busy && !$("overlay").classList.contains("show");
 const LEVELS = [null, "Every piece's place shown", "Big pieces' places shown", "Just the outline", "Chunky outlines", "Squarest outlines"];
 const levelName = n => `Level ${n} · ${LEVELS[n]}`;
@@ -542,6 +543,10 @@ function slip() {
   save();
 }
 function win() {
+  if (practiceOn) {   // the practice: the box is built and the cat drops in, and that's all
+    game.won = true; sel = -1; update(); busy = true; G.sound.play("if.sits", {}, .6);
+    const g = game; sitCat(true, () => { if (game === g) busy = false; }); return;
+  }
   game.won = true; G.finishClock(game); sel = -1;
   // a box with a hint or a restart was counted when that happened; a clean one is a win toward moving up
   let next = game.down || game.level;
@@ -638,23 +643,21 @@ function showHelp() {
 }
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !playing() || document.querySelector(".spot")) return;
-  // a piece still waiting below, to show moving and turning
-  const one = [5, 2, 0, 1, 3, 4, 6].find(i => !fits()[i]) ?? 5;
-  const turn = G.yourTurn(() => game, g => { game = g; }, () => { sel = -1; draw(); });
-  let was = "";
+  // The practice box: this box, with five of its pieces already in. A small one waits turned the wrong way (tap it, then drag it
+  // in), and the last waits the right way up (drag it in, and the box is built and the cat drops in).
+  tryWas = {game, sel}; practiceOn = true; sel = -1;
+  const sol = game.sol;
+  game = {level: game.level, sol, start: [], pcs: [], order: [0, 1, 2, 3, 4, 5, 6], history: [], won: false, ...G.freshClock()}; game.timed = false;
+  layOut();
+  game.pcs = sol.map(([k, f], i) => i === 3 ? homePose(i, (k + 7) % 8, f) : i === 4 ? homePose(i, k, f) : poseAt(i, k, f, ...mid(target[i])));
+  game.start = game.pcs.map(q => ({...q})); draw();
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; busy = false; ({game, sel} = tryWas); tryWas = null; draw(); };
   const steps = [
-    {say: "Build this box from 7 pieces 📦", els: [$("box")]},
-    // Your turn: turn and move a piece for real (G.yourTurn puts it back afterwards)
-    {say: "Tap this piece to turn it", els: [() => parts[one]], ...turn.from, enter() { turn.from.enter(); was = JSON.stringify(game.pcs[one]); },
-     try: {done: () => JSON.stringify(game.pcs[one]) !== was, yes: "Hold to turn it back"}},
-    {say: "Drag it into the box", els: [() => parts[one], $("box")], ...turn.upTo, enter() { was = JSON.stringify(game.pcs[one]); },
-     try: {done: () => JSON.stringify(game.pcs[one]) !== was}},
-    {say: "Flip turns the slanted one over", els: [$("flipBtn"), () => parts[6]], later: true},
-    {say: "Pieces snap into place", els: [$("box")]},
-    {say: "Fill the outline exactly", els: [$("box")], tone: "ok"},
-    {say: "Stuck? Hint shows a piece's place", els: [$("hintBtn")]},
+    {say: "Build the Box to see if the Cat Fits", els: [() => parts[3]], try: {done: () => game.pcs[3].k === game.sol[3][0], yes: ""}},
+    {say: "", els: [() => parts[3], $("box")], try: {done: () => fits()[3], yes: ""}},
+    {say: "", els: [() => parts[4], $("box")], try: {done: () => game.won, yes: "", wait: 3000}, leave: putBack},
   ];
-  G.spotlight({grid: $("grid"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("grid"), w: 1, h: 1, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", "") + (n === MAX_LEVEL ? " (hardest)" : ""), n));

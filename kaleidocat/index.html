@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kaleidocat</title>
-<script src="../move.js?v=2026-12-14.3"></script>
+<script src="../move.js?v=2026-12-15.5"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-14.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-14.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
 <style>
 .title{display:flex;align-items:flex-end;gap:6px}
 .star{display:block;height:46px;width:auto;margin-bottom:-4px}
@@ -52,7 +52,7 @@
 </head>
 <body>
 <main>
-  <header><div class="title"><h1>Kaleidocat</h1><span class="beta" title="Still being made: things may change">Beta</span><img class="star" id="star" src="../cats/fitz-14.webp?v=2026-12-14.3" alt="Fitz, a black and white long-haired cat, sitting"></div><div class="stripe"></div><p class="tagline">Turn the coloured glass to light Fitz's nap spot</p></header>
+  <header><div class="title"><h1>Kaleidocat</h1><span class="beta" title="Still being made: things may change">Beta</span><img class="star" id="star" src="../cats/fitz-14.webp?v=2026-12-15.5" alt="Fitz, a black and white long-haired cat, sitting"></div><div class="stripe"></div><p class="tagline">Turn the coloured glass to light Fitz's nap spot</p></header>
   <nav class="games" id="games" aria-label="Games"></nav>
 
   <div class="status"><span id="count"></span><button class="timer" id="timer" hidden></button><span class="msg" id="msg" aria-live="polite"></span></div>
@@ -75,7 +75,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-14.3"></script>
+<script src="../games.js?v=2026-12-15.5"></script>
 <script>
 /* ---------- the rules ---------- */
 // A sunny window has a few panes of coloured glass, each a shape, and the light through them falls on the floor. Tap
@@ -85,19 +85,40 @@
 // turning them makes it; par is the fewest turns from the start.
 /* LOGIC */
 const LEVELS = [null, {n: 3, panes: 2, size: 3}, {n: 3, panes: 3, size: 3}, {n: 4, panes: 3, size: 4}, {n: 4, panes: 4, size: 4},
-  {n: 5, panes: 4, size: 5}, {n: 5, panes: 5, size: 5}, {n: 6, panes: 5, size: 6}, {n: 6, panes: 6, size: 6}, {n: 6, panes: 6, size: 8}];
+  {n: 5, panes: 4, size: 5}, {n: 5, panes: 5, size: 5}, {n: 6, panes: 5, size: 6}, {n: 6, panes: 6, size: 6}, {n: 6, panes: 6, size: 8},
+  // squares cut diagonally into triangles (the owner, 2026-12-13; built 2026-12-15): a pane's pieces are whole squares or
+  // half squares (a triangle), each a pair of the square's four quarters (top, right, bottom, left, numbered 0 to 3)
+  {n: 3, panes: 3, size: 3, tri: true}, {n: 4, panes: 4, size: 4, tri: true}, {n: 5, panes: 5, size: 5, tri: true}];
 // a pane: the cells it covers (indexes y*n+x) at turn 0; turned a quarter clockwise about the window's middle each time
 function turnCell(i, n, t) { let x = i % n, y = Math.floor(i / n); for (let k = 0; k < t % 4; k++) [x, y] = [n - 1 - y, x]; return y * n + x; }
 // the light on the floor: for each cell, which colours (bits 1 gold, 2 teal, 4 plum) shine through it
+// (with triangles a piece is a quarter of a square: index square * 4 + quarter, and turning it moves the quarter on too)
+function turnPiece(e, n, t) { return turnCell(e >> 2, n, t) * 4 + ((e & 3) + t) % 4; }
 function light(panes, turns, n) {
-  const out = new Array(n * n).fill(0);
-  panes.forEach((p, k) => { for (const c of p.cells) out[turnCell(c, n, turns[k])] |= p.colour; });
+  const tri = !!panes[0].tri, out = new Array(n * n * (tri ? 4 : 1)).fill(0);
+  panes.forEach((p, k) => { for (const c of p.cells) out[tri ? turnPiece(c, n, turns[k]) : turnCell(c, n, turns[k])] |= p.colour; });
   return out;
 }
 function makeWindow(level, seed) {
   let s0 = seed >>> 0 || 1;
   const rnd = () => { s0 ^= s0 << 13; s0 >>>= 0; s0 ^= s0 >>> 17; s0 ^= s0 << 5; s0 >>>= 0; return s0 / 4294967296; };
   const L = LEVELS[level], n = L.n, N = n * n;
+  const shapeTri = () => {   // as shape, each square whole or a half (two neighbouring quarters), at least one half
+    for (let t = 0; t < 200; t++) {
+      const base = shape(), cs = base && base.slice();
+      if (!cs) return null;
+      const cells = []; let halves = 0;
+      for (const c of cs) {
+        if (rnd() < .45) { halves++; const q = Math.floor(rnd() * 4); cells.push(c * 4 + q, c * 4 + (q + 1) % 4); }
+        else for (let q = 0; q < 4; q++) cells.push(c * 4 + q);
+      }
+      if (!halves) continue;
+      cells.sort((a, b) => a - b);
+      const key = t => cells.map(c => turnPiece(c, n, t)).sort((a, b) => a - b).join();
+      if (new Set([0, 1, 2, 3].map(key)).size === 4) return cells;
+    }
+    return null;
+  };
   const shape = () => {   // a random connected shape of L.size cells, that looks different at each of its 4 turns
     for (let t = 0; t < 100; t++) {
       const set = new Set([Math.floor(rnd() * N)]);
@@ -113,7 +134,7 @@ function makeWindow(level, seed) {
   };
   for (let tries = 0; tries < 300; tries++) {
     const panes = [];
-    for (let k = 0; k < L.panes; k++) { const cells = shape(); if (!cells) break; panes.push({cells, colour: [1, 2, 4][k % 3]}); }
+    for (let k = 0; k < L.panes; k++) { const cells = L.tri ? shapeTri() : shape(); if (!cells) break; panes.push({cells, colour: [1, 2, 4][k % 3], tri: !!L.tri}); }
     if (panes.length < L.panes) continue;
     const sol = panes.map(() => Math.floor(rnd() * 4)), target = light(panes, sol, n), key = target.join();
     // exactly one way to turn the panes to make it
@@ -137,16 +158,17 @@ function makeWindow(level, seed) {
 // game: {level, seed, turns (each pane's), count (turns made), won, hinted, restarted, slipped…}; the window comes
 // again from the level and seed
 const STORE = "catdoku.kaleidocat.v1";
-const MAX_LEVEL = 9;
+const MAX_LEVEL = 12;
 const $ = G.$;
 let state = G.load(STORE);
 let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, win0 = null, running = false, matching = false;   // matching: the moment after the last turn, before Fitz lies down
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.count > win0.par);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null, practiceWon = false;
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !running && !$("overlay").classList.contains("show");
-const levelName = n => `Level ${n} · ${LEVELS[n].panes} panes, ${LEVELS[n].n}×${LEVELS[n].n}`;
-const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp?v=2026-12-14.3`;
+const levelName = n => `Level ${n} · ${LEVELS[n].panes} panes, ${LEVELS[n].n}×${LEVELS[n].n}${LEVELS[n].tri ? ", triangles" : ""}`;
+const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp?v=2026-12-15.5`;
 // the colour of the light for each mix of glass (bits: 1 gold, 2 teal, 4 plum): all from the palette
 const LIGHT = ["#F7EBCB", "#ECA818", "#73A7AE", "#6AA673", "#B94588", "#E16A4A", "#7885BA", "#4E577D"];
 const GLASS = {1: "gold", 2: "teal", 4: "plum"};
@@ -157,8 +179,19 @@ const solved = () => now().join() === win0.target.join();
 /* ---------- drawing ---------- */
 const hints = G.hinter({game: () => game, key: () => game ? game.turns.join("") : "", draw: () => draw()});   // marks {pane}
 let cursor = -1;
+// the four quarters of a square at (x, y), as triangle points: top, right, bottom, left
+const quarters = (x, y, c) => { const m = [x + c / 2, y + c / 2], a = [x, y], b = [x + c, y], d = [x + c, y + c], e = [x, y + c];
+  return [[a, b, m], [b, d, m], [d, e, m], [e, a, m]].map(t => t.map(p => p.join(",")).join(" ")); };
 function grid(cells, x0, y0, size, n, line = .2) {
   const c = size / n; let out = "";
+  if (cells.length > n * n) {
+    for (let i = 0; i < n * n; i++) {
+      const q = quarters(x0 + (i % n) * c, y0 + Math.floor(i / n) * c, c);
+      for (let k = 0; k < 4; k++) out += `<polygon points="${q[k]}" fill="${LIGHT[cells[i * 4 + k]]}" stroke="${LIGHT[cells[i * 4 + k]]}" stroke-width=".4"/>`;
+      out += `<rect x="${x0 + (i % n) * c}" y="${y0 + Math.floor(i / n) * c}" width="${c}" height="${c}" fill="none" stroke="#2A2530" stroke-opacity="${line}"/>`;
+    }
+    return out + `<rect x="${x0}" y="${y0}" width="${size}" height="${size}" fill="none" stroke="#2A2530" stroke-width="2.5" rx="2"/>`;
+  }
   cells.forEach((v, i) => { out += `<rect x="${x0 + (i % n) * c}" y="${y0 + Math.floor(i / n) * c}" width="${c}" height="${c}" fill="${LIGHT[v]}" stroke="#2A2530" stroke-opacity="${line}"/>`; });
   return out + `<rect x="${x0}" y="${y0}" width="${size}" height="${size}" fill="none" stroke="#2A2530" stroke-width="2.5" rx="2"/>`;
 }
@@ -185,7 +218,7 @@ function draw() {
   }
   [...box.children].forEach((b, k) => {
     const p = win0.panes[k], c = 40 / n;
-    const cells = p.cells.map(i => `<rect x="${(i % n) * c}" y="${Math.floor(i / n) * c}" width="${c}" height="${c}" fill="${LIGHT[p.colour]}" stroke="#2A2530" stroke-opacity=".35" stroke-width=".6"/>`).join("");
+    const cells = p.tri ? p.cells.map(e => { const i = e >> 2; return `<polygon points="${quarters((i % n) * c, Math.floor(i / n) * c, c)[e & 3]}" fill="${LIGHT[p.colour]}" stroke="${LIGHT[p.colour]}" stroke-width=".3"/>`; }).join("") : p.cells.map(i => `<rect x="${(i % n) * c}" y="${Math.floor(i / n) * c}" width="${c}" height="${c}" fill="${LIGHT[p.colour]}" stroke="#2A2530" stroke-opacity=".35" stroke-width=".6"/>`).join("");
     b.innerHTML = `<svg viewBox="-1 -1 42 42" aria-hidden="true"><rect x="0" y="0" width="40" height="40" fill="#fff" stroke="#2A2530" stroke-opacity=".25"/><g style="transform:rotate(${game.turns[k] * 90}deg)">${cells}</g></svg>`;
     b.setAttribute("aria-label", `${GLASS[p.colour]} pane ${k + 1}, turned ${game.turns[k]} quarter${game.turns[k] === 1 ? "" : "s"}: tap to turn`);
     b.classList.toggle("hintcell", !!m && m.pane === k);
@@ -200,7 +233,8 @@ function update() {
 }
 function say() {
   if (!game || !win0) return;
-  const n = win0.n, desc = cells => { const rows = []; for (let y = 0; y < n; y++) rows.push(cells.slice(y * n, y * n + n).map(v => MIX[v]).join(", ")); return rows.map((r, y) => `row ${y + 1}: ${r}`).join("; "); };
+  const n = win0.n, tri = win0.panes[0].tri, sq = (cells, i) => tri ? (cells.slice(i * 4, i * 4 + 4).every(v => v === cells[i * 4]) ? MIX[cells[i * 4]] : `${cells.slice(i * 4, i * 4 + 4).map(v => MIX[v]).join("/")} (top, right, bottom, left)`) : MIX[cells[i]];
+  const desc = cells => { const rows = []; for (let y = 0; y < n; y++) rows.push([...Array(n).keys()].map(x => sq(cells, y * n + x)).join(", ")); return rows.map((r, y) => `row ${y + 1}: ${r}`).join("; "); };
   G.describe($("floor"), `The light on the floor, ${desc(now())}. Fitz's nap spot, ${desc(win0.target)}. ` +
     (game.won ? "They match, and Fitz is asleep in the sun." : "Tap a pane to turn it; the arrow keys pick a pane and Space turns it."));
 }
@@ -211,7 +245,11 @@ function turn(k) {
   game.started = true; hints.clear(); undo.push();
   game.turns[k] = (game.turns[k] + 1) % 4; game.count++;
   G.sound.play("tap"); save(); draw();
-  if (solved()) win();
+  if (solved()) {
+    if (!practiceOn) return win();
+    game.won = true; matching = true; draw(); practiceWon = true; document.dispatchEvent(new Event("keyup"));
+    setTimeout(() => { matching = false; if (practiceOn) draw(); }, 1200);
+  }
 }
 // on pointerdown (a redraw during the tap would lose the click), and on click only from the keyboard (Tab, then Space)
 $("panes").addEventListener("pointerdown", e => { const b = e.target.closest(".pane"); if (b) { e.preventDefault(); turn(+b.dataset.k); } });
@@ -310,16 +348,19 @@ function showHelp() {
 }
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
-  const turnIt = G.yourTurn(() => game, g => { game = g; }, () => draw());
-  const panes = () => [...$("panes").children];
-  const steps = [
-    {say: "Tap a pane to turn it", els: panes(), try: {done: () => game.count > 0, yes: "Turned"}, ...turnIt.upTo},
-    {say: "Overlapping colours mix", els: [$("floorGrid")]},
-    {say: "Make the light match the nap spot", els: [$("spot")]},
-    {say: "Par: the fewest turns", els: [$("count")]},
-    {say: "Stuck? Hint shows a pane", els: [$("hintBtn")]},
-  ];
-  G.spotlight({grid: $("floor"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+  // the practice: two panes, one of them a turn short of the nap spot; the real window is kept, and put back
+  tryWas = {game, win0}; practiceOn = true; practiceWon = false;
+  begin(1, 5); const sol = win0.sol; win0.start = sol.map((v, k) => k === 1 ? (v + 3) % 4 : v); win0.par = 1;
+  game.turns = win0.start.slice(); game.timed = false; draw();
+  const step = {say: "Turn the paned glass to make Fitz's nap spot", try: {done: () => practiceWon, yes: "", wait: 2400}, leave: putBack};
+  Object.defineProperty(step, "els", {get: () => [$("panes").children[1] || $("panes")], enumerable: true});
+  G.spotlight({grid: $("floor"), w: 1, h: 1, steps: [step], done: () => { putBack(); settings.seenHelp = true; save(); }});
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceWon = false; matching = false;
+  if (tryWas) { game = tryWas.game; win0 = tryWas.win0; tryWas = null; }
+  hints.clear(); cursor = -1; $("panes").innerHTML = ""; draw();
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
