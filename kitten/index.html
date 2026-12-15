@@ -225,7 +225,8 @@ let saved = G.load(STORE), settings = Object.assign({best: 0, biggest: 0, seen: 
 let game = saved.game || null, busy = false;
 // There's no gold paw in an endless game, so no tool is marked as costing it (games.js).
 G.pawLost(() => true);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.over && !busy && !$("overlay").classList.contains("show");
 function fresh(seed) {
   const grid = deal(seed);
@@ -480,18 +481,19 @@ function showHelp() { if (game && !game.over) helpOnFirstVisit(true); else G.hel
 function helpOnFirstVisit(all) {
   if (!game || !playing() || document.querySelector(".spot")) return;
   if (settings.seen && !all) return;
-  const turn = G.yourTurn(() => game, g => { game = g; }, () => { letGo(); draw(); save(); });
-  const c = allJoins(game.grid).filter(x => x.T === 10).sort((a, b) => a.p.length - b.p.length)[0];
-  const steps = [];
-  if (c) steps.push({say: `Drag across ${c.p.map(i => game.grid[i]).join(" + ")} to make 10`, lit: c.p.map(xyOf), ...turn.upTo,
-    enter() { turn.upTo.enter(); game.demo = true; game.demoDone = false; letGo(); },
-    try: {done: () => !!game.demoDone, yes: "10!"}});
-  steps.push({say: "Diagonals count too", lit: [[1, 1], [2, 2], [3, 3]]},
-    {say: "Two 10s make 20, two 20s 40…", lit: [...Array(N * N).keys()].map(xyOf)},
-    {say: "It ends when nothing joins", lit: [...Array(N * N).keys()].map(xyOf)},
-    {say: "Three undos a game", els: [$("undoBtn")]},
-    {say: "Stuck? Hint shows a join", els: [$("hintBtn")]});
-  G.spotlight({grid: $("grid"), w: N, h: N, steps, done: () => { settings.seen = true; save(); }});
+  // practice boards: nothing but 9s round the numbers to join, so the join is the only move. The real game is kept and comes back.
+  const tryWas = game, tile = (x, y) => y * N + x;
+  const make = (set) => { const grid = Array(N * N).fill(9); for (const [x, y, v] of set) grid[tile(x, y)] = v;
+    return {seed: 1, grid, drops: N * N, start: grid.slice(), score: 0, undos: UNDOS, joins: 0, biggest: 0, history: [], over: false, demo: true, demoDone: false}; };
+  const go = set => () => { if (!practiceOn) { practiceOn = true; } game = make(set); letGo(); draw(); };
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; game = tryWas; letGo(); draw(); };
+  const again = () => { game.demoDone = false; };
+  const steps = [
+    {say: "Make 10", lit: [[1, 2], [2, 2]], enter: go([[1, 2, 3], [2, 2, 7]]), try: {done: () => !!game.demoDone, yes: "", wait: 900}},
+    {say: "", lit: [[1, 1], [2, 2]], enter: go([[1, 1, 4], [2, 2, 6], [3, 2, 10]]), try: {done: () => !!game.demoDone, yes: "", wait: 900}},
+    {say: "", lit: [[2, 2], [3, 2]], enter: again, try: {done: () => !!game.demoDone, yes: "", wait: 1300}, leave: putBack},
+  ];
+  G.spotlight({grid: $("grid"), w: N, h: N, steps, done: () => { putBack(); settings.seen = true; save(); }});
 }
 
 $("newBtn").onclick = () => { G.closeCard(); newGame(); };
