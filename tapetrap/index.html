@@ -191,7 +191,8 @@ let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, busy = false, running = false, look = -1, cursorAt = -1;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null;
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const markTool = G.pieces({plain: "Tape", mark: "dotBtn", can: () => game && !game.won, change: () => update(),
   say: "Dot is on: a tap marks a square that stays bare"});   // the plain tap beside Dot, in a row of their own under the board
 const playing = () => game && !game.won && !busy && !running && !$("overlay").classList.contains("show");
@@ -293,6 +294,7 @@ function setMark(i, m) {
   const before = judge().cats.map(c => c.wrong);
   undo.push([i, game.mark[i]]); game.mark[i] = m; game.started = true;
   const {solved, j} = update();
+  if (practiceOn) return;
   if (solved) { win(); return; }
   const k = j.cats.findIndex((c, k) => c.wrong && c.wrong !== before[k]);
   if (k >= 0) G.note(WHY[j.cats[k].wrong], 4000);
@@ -476,31 +478,25 @@ function showHelp() {
 // First visit: walk through the floor that's out. Squares are the floor plus the counts on the right and along the bottom.
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
-  const N = game.N, xy = i => [i % N, Math.floor(i / N)];
-  const catsAt = game.cats.map(c => xy(c.i));
-  // the cat to show: the furthest from its tape, so its reach shows best
-  const k = game.cats.reduce((a, c, b) => c.d > game.cats[a].d ? b : a, 0), cat = game.cats[k];
-  const nearer = [...Array(N * N).keys()].filter(i => catAt(i) < 0 && dist(i, cat.i) < cat.d).map(xy);
-  const ring = [...Array(N * N).keys()].filter(i => catAt(i) < 0 && dist(i, cat.i) === cat.d).map(xy);
-  const countsAt = [...[...Array(N).keys()].map(r => [N, r]), ...[...Array(N).keys()].map(c => [c, N])];
-  // a bare square to lay tape on: one in the cat's ring if it's bare
-  const freeI = [...Array(N * N).keys()].find(i => catAt(i) < 0 && game.mark[i] === 0 && dist(i, cat.i) === cat.d) ?? game.mark.findIndex((m, i) => m === 0 && catAt(i) < 0);
-  const one = xy(Math.max(0, freeI)), oneI = Math.max(0, freeI), turn = G.yourTurn(() => game, g => { game = g; }, draw);
-  let was0 = 0;
+  // the practice: a 3 × 3 floor with one cat, then one with two cats and a tape between them; the real floor is kept, and put back
+  const xy = i => [i % 3, Math.floor(i / 3)];
+  const floor = (cats, tape, mark, rows, cols) => ({level: 1, N: 3, cats, tape, rows, cols, mark, history: [], won: false, timed: false, ...G.freshClock()});
+  const one = () => floor([{i: 4, d: 1}], [5], new Array(9).fill(0), [0, 1, 0], [0, 0, 1]);
+  const two = () => floor([{i: 3, d: 1}, {i: 5, d: 1}], [0, 4], [0, 0, 0, 0, 1, 0, 0, 0, 0], [1, 0, 0], [1, 0, 0]);
+  const swap = g => { if (!practiceOn) { tryWas = game; practiceOn = true; } game = g; look = -1; cursorAt = -1; clearHint(); draw(); };
+  const settledOne = () => { const j = judge(); return j.cats.some(c => !c.wrong && c.at >= 0) && !j.cats.some(c => c.wrong); };
   const steps = [
-    {say: "Each cat walks to its nearest tape", lit: catsAt},
-    {say: `This one's tape: ${cat.d} step${cat.d === 1 ? "" : "s"} away`, lit: [xy(cat.i), ...ring]},
-    ...(nearer.length ? [{say: "None nearer, and no ties", lit: [xy(cat.i), ...nearer]}] : []),
-    // Your turn: lay tape on the real floor (G.yourTurn takes it up again afterwards)
-    {say: "Tap a square to lay tape", lit: [one], try: {done: () => game.mark[oneI] !== was0, yes: "Tape down!"}, ...turn.upTo,
-     enter() { turn.from.enter(); was0 = game.mark[oneI]; }},
-    {say: "Rolls count each line's tape", lit: countsAt},
-    {say: "One tape per cat, never shared", lit: catsAt, tone: "ok"},
-    {say: "Tap a cat to see its reach", lit: [xy(cat.i)], later: true},
-    {say: "Dot: mark squares that stay bare", els: [$("dotBtn")]},
-    {say: "Stuck? Hint shows a cat's squares", els: [$("hintBtn")]},
+    {say: "Each cat walks to its nearest square", lit: [xy(5)], enter: () => swap(one()), try: {done: () => game.mark[5] === 1, yes: "", wait: 1400}},
+    {say: "", lit: [xy(4)], enter: () => swap(two()), try: {done: () => game.mark[4] === 0, yes: "", wait: 300}},
+    {say: "", lit: [xy(0)], try: {done: () => game.mark[0] === 1 && settledOne(), yes: "", wait: 1400}, leave: putBack},
   ];
-  G.spotlight({grid: $("board"), w: N + 1, h: N + 1, steps, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("board"), w: 4, h: 4, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false;
+  if (tryWas) { game = tryWas; tryWas = null; }
+  look = -1; cursorAt = -1; clearHint(); draw();
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", "") + (n === MAX_LEVEL ? " (hardest)" : ""), n));
