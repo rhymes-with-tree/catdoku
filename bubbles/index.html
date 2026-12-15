@@ -373,7 +373,8 @@ const TOYS_PREF = "catdoku.bubbles.toys.v1", MIN_COLOURS = 6;
 let offToys = G.toysOff(TOYS_PREF);
 const deal = n => makeLevel(n, Math.random, offToys);
 let intro = null, batted = false, busy = false, now = 0, aim = Math.PI / 2, aiming = false, effects = [], wob = new Map(), fly = null, shelf = 0, shelfFrom = 0, shelfT0 = -9;
-const save = () => { if (S && !S.over) { S.d.ms = S.ms; G.save(STORE, {level: S.level, d: S.d, climb}); } };
+let practiceOn = false, tryWas = null, practiceWon = false, practiceNo = 0;
+const save = () => { if (S && !S.over && !practiceOn) { S.d.ms = S.ms; G.save(STORE, {level: S.level, d: S.d, climb}); } };
 // Upright, as wide as the page allows, but never taller than the screen leaves room for (see --tall). On a phone
 // held sideways (games.css) the board lies on its side, the cat on the left batting bubbles right towards the shelf:
 // `turned` turns the drawing, taps, arrow keys and walkthrough a quarter turn, with the toys, the cat and the words
@@ -524,6 +525,12 @@ async function bat() {
   await sleep(0.35);
   if (S !== game) return;
   busy = false;
+  if (practiceOn) {
+    if (res.pop.length) { practiceWon = true; effects.push({type: "cheer", text: "Purr-fect!", t0: now, dur: 1.1}); document.dispatchEvent(new Event("keyup")); return; }  // the spotlight looks again
+
+    const n = practiceNo; setTimeout(() => { if (practiceOn && S === game && practiceNo === n) { S = practiceMake(practiceBoard(n), n); effects = []; hud(true); } }, 700);
+    return;
+  }
   if (S.level && won(d)) return win();
   if (overLine(B)) {
     if (S.level) return lost();
@@ -761,7 +768,7 @@ function draw() {
     ctx.fillText("⇄", 0.8 * U, 0.12 * U);
     ctx.restore();
   }
-  if (!batted && !fly && !intro) {   // until the first bat, say how
+  if (!batted && !fly && !intro && !practiceOn) {   // until the first bat, say how
     ctx.font = "600 17px 'Baloo 2', system-ui, sans-serif"; ctx.fillStyle = "#2A2530"; ctx.textAlign = "center";
     ctx.globalAlpha = 0.6 + 0.4 * Math.sin(now * 3);
     if (turned) {   // in the open space below the wand, beside the cat, on two lines
@@ -926,6 +933,25 @@ canvas.addEventListener("keydown", e => {
 // The first visit (or How to play) walks through the board that's out: your bubble, aiming,
 // batting, a bounce, three of a kind (laid out just while that step is up), the goal, the shelf, the
 // cat's line, the next bubble and the helpers. Then any kittens, yarn or posts get their own spotlight.
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceWon = false;
+  if (tryWas) { S = tryWas; tryWas = null; }
+  effects = []; busy = false; fly = null; aim = Math.PI / 2; hud(true);
+}
+// Red is kind 0, yellow kind 1. The first board is two reds hanging; the second hides the pair behind yellow, so the shot has to bounce in.
+function practiceBoard(n) {
+  const R = Array.from({length: ROWS + 1}, blankRow), put = (r, c, k) => { R[r][c] = k; };
+  if (n === 0) { for (const c of [0, 1, 2, 5, 6, 7]) put(0, c, 1); put(0, 3, 0); put(0, 4, 0); }
+  else { for (let c = 0; c < 6; c++) { put(0, c, 1); put(1, c, 1); } put(2, 5, 1); put(0, 6, 0); put(0, 7, 0); }
+  return R;
+}
+// A hand-made board for the practice: a goal of clearing it, a red bubble in the wand and a yellow next.
+function practiceMake(rows, n) {
+  const d = {kinds: [0, 1], look: Array(10).fill(0), goal: "clear", goals: [], kits: {need: 0, got: 0}, every: 99, clump: 0,
+    B: {rows, par: 0, drops: 0}, queue: [{k: 0, sp: 0}, {k: 1, sp: 0}], since: 0, streak: 0, used: {}, helped: true, extra: 1, caught: 0, seed: 1};
+  return {level: 1, N: 1, ...G.freshClock(), timed: false, over: false, d, practiceNo: n};
+}
 const WALK = "catdoku.bubbles.walk.v1";
 function walkthrough(again) {
   if (!again && G.load(WALK).seen) return;
@@ -966,36 +992,18 @@ function walkthrough(again) {
     const [, [wx, wy], [ex, ey]] = f.path, run = Math.hypot(ex - wx, ey - wy);
     if (run > bestRun) { bestRun = run; bounce = f.path; bounceAng = a; }
   }
+  const FLAT = {drops: 0}, make = n => practiceMake(practiceBoard(n), n);
   const steps = [
-    {say: "You're the cat!", shapes: () => [ring(COLS - 1.25, SY + 0.05, 0.95)]},
-    {say: turned ? "Bat this bubble with your wand" : "Bat this bubble up with your wand", shapes: () => [ring(SX, SY, 0.6)]},
-    {say: "Point where it should go", shapes: () => [ring(SX, SY, 0.6), band([[SX, SY], [tx, ty + 0.5]])], ...aimTo(tx, ty)},
-    {say: turned ? "Let go to bat it" : "Let go to bat it up", shapes: () => [band([[SX, SY], [tx, ty + 0.5]]), ring(tx, ty, 0.6), {arrow: px(tx, ty + 0.6), from: way(SX - tx, SY - ty), size: unit()}], ...aimTo(tx, ty)},
-    {later: true, say: `Changed your mind? Drag ${turned ? "behind" : "below"} the wand`, shapes: () => [ring(SX, SY, 0.6)]},
+    {say: "Three of the same POP!", shapes: () => [ring(4, cellY(FLAT, 1), 0.6)],
+      enter: () => { tryWas = S; practiceOn = true; practiceWon = false; practiceNo = 0; S = make(0); aim = PI / 2; effects = []; hud(true); },
+      try: {done: () => practiceWon, yes: "", wait: 1300}, els: [[canvas]]},
+    {say: "", shapes: () => [band([[COLS - 0.15, cellY(FLAT, 0) - 0.4], [COLS - 0.15, SY - 1]], 0.3)], els: [[canvas]],
+      enter: () => { practiceWon = false; practiceNo = 1; S = make(1); aim = PI / 2; effects = []; hud(true); },
+      try: {done: () => practiceWon, yes: "", wait: 1300}, leave: putBack},
   ];
-  if (bounce) { let was; steps.push({say: "It bounces off the sides", shapes: () => [band(bounce)], enter: () => { was = aim; aim = bounceAng; }, leave: () => { aim = was; }}); }
-  if (three) {
-    const k0 = S.d.queue[0].k >= 0 && S.d.queue[0].k < 10 ? S.d.queue[0].k : three[0][2];
-    let was;
-    steps.push({say: "Three of a kind pop", shapes: () => three.map(([r, c]) => ring(cellX(B, r, c), cellY(B, r))),
-      enter: () => { was = three.map(([r, c]) => B.rows[r][c]); for (const [r, c] of three) B.rows[r][c] = k0; },
-      leave: () => { three.forEach(([r, c], i) => { B.rows[r][c] = was[i]; }); }});
-  }
-  if (three && falls.length) {
-    let was;
-    steps.push({later: true, say: "Anything left hanging falls", shapes: () => falls.map(([r, c]) => ring(cellX(B, r, c), cellY(B, r))),
-      enter: () => { was = three.map(([r, c]) => B.rows[r][c]); for (const [r, c] of three) B.rows[r][c] = EMPTY; },
-      leave: () => { three.forEach(([r, c], i) => { B.rows[r][c] = was[i]; }); }});
-  }
-  if (S.level) steps.push({say: {clear: "Pop every bubble to clear the level", catch: "Catch the toys shown above", kittens: "Free the kittens"}[S.d.goal], els: [$("goals")]});
-  steps.push({say: "The shelf creeps down", els: [$("moves")], shapes: () => [band([[0, TOP + B.drops * RH * 0.5], [COLS, TOP + B.drops * RH * 0.5]], TOP + B.drops * RH + 0.4)]},
-             {say: "Keep bubbles off the cat's line!", shapes: () => [band([[0.1, LINE], [COLS - 0.1, LINE]], 0.45)]},
-             {later: true, say: "Tap the next bubble to swap", shapes: () => [ring(1.25, SY + 0.2, 0.5)]});
-  if (S.level) steps.push({say: "Helpers: one of each a level", els: [[$("sightBtn"), $("nipBtn"), $("shakeBtn"), $("liftBtn")]]},
-                          {say: "Or play zen mode, from New board", els: [$("newBtn")]});
   G.spotlight({grid: canvas, w: turned ? Math.ceil(HT) : COLS, h: turned ? COLS : Math.ceil(HT), steps,
     map: () => { const r = rect(), s = unit(); return {ox: r.left, oy: r.top, cw: s, ch: s}; },
-    done: () => { G.save(WALK, {seen: true}); intro = nextIntro(); }});
+    done: () => { putBack(); G.save(WALK, {seen: true}); intro = nextIntro(); }});
 }
 
 /* ---------- how to play ---------- */
