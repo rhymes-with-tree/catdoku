@@ -780,7 +780,8 @@ if (!settings.oneHall) {
   settings.oneHall = true; G.save(STORE, {settings, game: null}); state = G.load(STORE);
 }
 let game = null, sel = -1, drag = null, fx = {}, hint = null;
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null, practiceWon = false;
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const mischiefOf = g => g.log.reduce((a, d) => a + d.length, 0);
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || mischiefOf(game) > 0);
 // Three clean wins at a level move you up and three that weren't (a hint, bedtime or getting stuck) move you down:
@@ -945,7 +946,7 @@ function labelOf(s, i) {
 }
 
 /* ---------- playing ---------- */
-const msg = t => { $("msg").textContent = t; };
+const msg = t => { if (!practiceOn) $("msg").textContent = t; };
 // Sounds (for launch, the owner, 2026-12-13): every move has one, from the site's shared sounds. A box opening is a
 // cardboard flap; picking a thing up a wood-block tap; sliding it a soft swish; two of a kind making a bigger one a
 // note that climbs with each step; a new find or a mend a run of notes; putting away a felt thump with a chime;
@@ -964,6 +965,7 @@ function act(f) {   // do something that changes the room, then draw, nap and ch
   after(r); return r;
 }
 function after(r) {
+  if (practiceOn) { game.won = game.sq.every(q => !q.box && (!q.item || q.item === "eb1")); draw(); if (game.won) { practiceWon = true; document.dispatchEvent(new Event("keyup")); } return; }
   RULES.checkWon(game); save(); draw();   // (the last box opened may leave only food and treats)
   if (r && r.nap && r.nap.bed && !game.won) return bedtime();
   if (r && r.nap && !game.won) return napCard(r.nap);
@@ -1204,20 +1206,28 @@ function help() {
   if (!game || busy || document.querySelector(".spot")) return;
   if (game.won) { G.helpLater(); return; }
   G.closeCard();
-  const turn = G.yourTurn(() => game, g => { for (const k of Object.keys(game)) delete game[k]; Object.assign(game, g); sel = -1; hint = null; save(); }, () => draw());
-  const h0 = game.history.length;
-  const box = () => els.sq[game.sq.findIndex((q, i) => q.box && !q.box.open && q.cat < 0 && RULES.nearestFree(game, i).length)];
-  const pair = () => { const seen = {}; for (let i = 0; i < game.sq.length; i++) { const it = game.sq[i].item; if (!it || game.sq[i].box || game.sq[i].cat >= 0 || finished(it)) continue; if (seen[it] !== undefined) return [els.sq[seen[it]], els.sq[i]]; seen[it] = i; } return []; };
-  const place = () => Object.values(els.place)[0];
-  const steps = [];
-  if (box()) steps.push({say: "Tap a box to unpack it", els: [box], try: {done: () => game.history.length > h0, yes: "Unpacked!"}, ...turn.upTo});
-  else steps.push({say: "Tap a box to unpack it", els: [$("grid")]});
-  steps.push({say: "Drag two of the same together to make something new", els: [() => pair().length ? pair() : $("grid")]},
-    {say: "Drag a finished thing (it has a ✓) to its place", els: [() => place() || $("grid")]});
-  if (energyOn(game)) steps.push({say: "Each move takes energy: eat to fill up", els: [$("energy")]});
-  if (game.cats.length) steps.push({say: "Feed the cats, or they get up to mischief", els: [() => els.cat]});
-  steps.push({say: "Clear the floor to win", els: [$("grid")]});
-  G.spotlight({grid: $("grid"), w: game.W, h: game.H, steps, done: () => { settings.seenHelp = true; save(); }});
+  // the practice: one box with two pairs of shoes in it, and the shoe rack; the real room is kept, and put back
+  const sq = [...Array(9)].map(() => ({item: "", box: null, cat: -1, stay: 0, fix: ""}));
+  sq[0].fix = sq[1].fix = "p:rack"; sq[7].box = {inside: ["sh1", "sh1"], label: "sh", paw: false, open: false, under: null};
+  tryWas = {game, sel}; practiceOn = true; practiceWon = false; sel = -1; hint = null;
+  game = {n: 1, seed: 7, W: 3, H: 3, sq, places: [{id: "rack", at: 0, w: 2, got: []}], cats: [], rs: 7, won: false, naps: 0, moves: 0, log: [], bed: false, tries: 0,
+    level: 1, who: [], start: null, history: [], hinted: false, restarted: false, ...G.freshClock()};
+  game.timed = false; game.start = snap(game); $("newline").hidden = true; draw();
+  const get = f => ({get: () => { const r = f(); return r.length ? r : [$("grid")]; }, enumerable: true});
+  const st = (say, f, done, wait = 300, extra = {}) => { const o = {say, try: {done, yes: "", wait}, ...extra}; Object.defineProperty(o, "els", get(f)); return o; };
+  const at = it => game.sq.map((q, i) => q.item === it ? els.sq[i] : null).filter(Boolean);
+  const steps = [
+    st("Unpack! Clear the floor and put everything away", () => [els.sq[7]], () => game.sq.some(q => q.item), 600),
+    st("", () => at("sh1"), () => game.sq.some(q => q.item === "sh2"), 600),
+    st("", () => at("sh2").concat(els.place.rack), () => practiceWon, 1200, {leave: putBack}),
+  ];
+  G.spotlight({grid: $("grid"), w: game.W, h: game.H, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceWon = false; drag = null; if (ghost) { ghost.remove(); ghost = null; }
+  if (tryWas) { game = tryWas.game; sel = -1; tryWas = null; }
+  hint = null; fx = {}; draw();
 }
 $("helpBtn").onclick = help;
 
