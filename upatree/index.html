@@ -158,7 +158,8 @@ let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, busy = false, running = false, W = null, GR = null;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null;   // the walkthrough's practice tree is up: nothing of it is saved, graded or counted
+const save = () => practiceOn ? null : G.save(STORE, {settings, game});
 const playing = () => game && !game.won && !busy && !running && !$("overlay").classList.contains("show");
 const levelName = n => { const s = levelSpec(n); return `Level ${n} · ${s.L} letters, ${s.d[0]}${s.d[1] > s.d[0] ? "–" + s.d[1] : ""} steps`; };
 const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
@@ -385,7 +386,13 @@ function slip() {
   save();
 }
 function win() {
-  game.won = true; G.finishClock(game); clearHint(); G.sound.play("word");   // Dottie reaches the top
+  game.won = true; clearHint(); G.sound.play("word");   // Dottie reaches the top
+  if (practiceOn) {   // the practice: Dottie hops up to the feather, and that's all
+    draw(game.rungs.length); placeCat(true); $("board").classList.add("won"); running = true;
+    setTimeout(() => { running = false; $("board").classList.remove("won"); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 500 : 1900);
+    return;
+  }
+  G.finishClock(game);
   // a tree with a hint or a restart was counted when that happened; a clean one is a win toward moving up
   let next = game.retried || game.down || game.level;
   if (!game.slipped) { const r = climb.won(game.level); next = r.next; game.climbLine = climb.say(r); }
@@ -467,20 +474,22 @@ function map() {
 }
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
-  const n = perches, row = k => [0, n - 1 - k];   // perch k, counted from the bottom
-  const turn = G.yourTurn(() => game, g => { game = g; }, () => { sel = -1; draw(); });
+  // The practice tree: CAT at the bottom, COT at the top feather, one perch between. Tap the A, then the O below it, and Dottie hops up.
+  tryWas = {game, sel}; practiceOn = true; sel = -1; hints.clear(false);
+  game = {level: 0, L: 3, start: "cat", goal: "cot", par: 1, rungs: [], typing: "", history: [], won: false, ...G.freshClock()}; game.timed = false; draw();
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; running = false; $("board").classList.remove("won"); ({game, sel} = tryWas); tryWas = null; draw(); };
+  const keyO = () => [...$("keys").querySelectorAll("button")].find(b => b.textContent === "o");
+  // the letters of the bottom word, one to a column (the map's own, as the tree draws them)
+  const letters = () => {
+    const r = $("svg").getBoundingClientRect(), vb = $("svg").viewBox.baseVal, k = Math.min(r.width / vb.width, r.height / vb.height), n = perches;
+    const x = flat ? VW / 2 : VW / 2 - 14, x0 = x - (3 * 36 + 2 * 5) / 2;
+    return {ox: r.left + (r.width - vb.width * k) / 2 + x0 * k, oy: r.top + (r.height - vb.height * k) + (perchY[n - 1] - 66) * k, cw: 41 * k, ch: ROW * k};
+  };
   const steps = [
-    {say: "Dottie wants the top feather", lit: [row(n - 1)]},
-    {say: `It starts down here, on ${game.start.toUpperCase()}`, lit: [row(0)]},
-    {say: `Each perch up changes one letter`, lit: [row(Math.min(game.rungs.length + 1, n - 2))]},
-    // Your turn: pick a letter to change on the real perch (G.yourTurn puts the clock back after)
-    {say: "Tap a letter to change", lit: [row(Math.min(game.rungs.length + 1, n - 2))], try: {done: () => sel >= 0, yes: "Then its new letter below"}, ...turn.upTo},
-    {say: "Or type it and press Enter", els: [$("keys")]},
-    {say: `Reach ${game.goal.toUpperCase()} to get her to the top`, lit: [row(n - 1)], tone: "ok"},
-    {say: `Can you do it in ${game.par}?`, lit: [...Array(n).keys()].map(row)},
-    {say: "Stuck? Hint shows a letter", els: [$("hintBtn")]},
+    {say: "Each level change one letter.", lit: [[1, 1]], try: {done: () => sel >= 0, yes: ""}},
+    {say: "", els: [keyO], try: {done: () => game.won, yes: "", wait: 2300}, leave: putBack},
   ];
-  G.spotlight({grid: $("grid"), w: 1, h: n, steps, map, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("grid"), w: 3, h: 2, steps, map: letters, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
