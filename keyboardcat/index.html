@@ -44,6 +44,8 @@
 .entry .c{color:#C9773F}
 .entry .caret{display:inline-block;width:3px;height:34px;background:var(--ink);margin-left:3px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
+.key.pulse{animation:kcpulse .45s 3}
+@keyframes kcpulse{50%{transform:scale(1.18);box-shadow:0 0 0 6px rgba(236,168,24,.55)}}
 .entry.shake{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .keyboard{--per:10;--gap:5px;width:var(--board);background:#3B3646;border-radius:16px;padding:10px 6px 8px;display:flex;flex-direction:column;gap:6px;user-select:none;-webkit-user-select:none;touch-action:manipulation;
@@ -277,7 +279,8 @@ const $ = G.$;
 let state = G.load(STORE);
 let saved = Object.assign({seenHelp: false, games: {}}, state);
 let game = null, typed = "", answers = [], extras = [], max = 0;
-const save = () => { if (game) saved.games[game.id] = {found: game.found, revealed: game.revealed, won: game.won, hinted: game.hinted, hints: game.hints, ms: game.ms, timed: game.timed, started: game.started, t: Date.now()}; prune(); G.save(STORE, saved); };
+let practiceOn = false;   // the walkthrough's practice keyboard is up: nothing of it is saved or counted
+const save = () => { if (practiceOn) return; if (game) saved.games[game.id] = {found: game.found, revealed: game.revealed, won: game.won, hinted: game.hinted, hints: game.hints, ms: game.ms, timed: game.timed, started: game.started, t: Date.now()}; prune(); G.save(STORE, saved); };
 // keep the last 40 keyboards played
 function prune() { const ids = Object.keys(saved.games).sort((a, b) => (saved.games[a].t || 0) - (saved.games[b].t || 0)); for (const id of ids.slice(0, Math.max(0, ids.length - 40))) delete saved.games[id]; }
 // Today's keyboard: the same for everyone on the same date, picked from the list in a scattered order.
@@ -429,7 +432,7 @@ addEventListener("keydown", e => {
   if (k === "mix" && (e.target.closest("button,a") || $("overlay").classList.contains("show"))) return;   // Space still presses a focused button
   if (k === "enter" || k === "del" || /^[a-z]$/.test(k) || k === "mix") { e.preventDefault(); press(k); }
 });
-function toast(text) { const t = document.createElement("div"); t.className = "toast"; t.textContent = text; document.body.append(t); setTimeout(() => t.remove(), 1500); }
+function toast(text) { if (practiceOn) return; const t = document.createElement("div"); t.className = "toast"; t.textContent = text; document.body.append(t); setTimeout(() => t.remove(), 1500); }
 // A word that doesn't count shakes and stays up a moment, then clears (at once, if the next key comes sooner).
 let stale = null;
 function nope(text) {
@@ -780,24 +783,40 @@ function openShared(d) {
 }
 
 /* ---------- how to play ---------- */
+// First visit (and How to play): a practice keyboard. The player's own keyboard is put aside and comes back as it was; nothing of
+// the practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = {game, typed, answers, extras, max, COMMON, EXTRA, stale, compact: $("board").classList.contains("compact"), blanks, lastWord}; practiceOn = true;
+  const keys = "acelprt", centre = "a", was = {};
+  game = {id: "c:" + keys + centre, daily: null, keys, centre, found: [], revealed: false, won: false, hinted: false, hints: {}, level: 1, ms: 0, timed: false, started: true};
+  ({answers, extra: extras} = answersFor(keys, centre));
+  COMMON = new Set(answers); EXTRA = new Set(extras);
+  max = answers.reduce((s, w) => s + points(w), 0);
+  typed = ""; stale = null; lastWord = null; drawKeys(true); draw();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; const w = tryWas; tryWas = null;
+  ({game, typed, answers, extras, max, COMMON, EXTRA, stale, blanks, lastWord} = w);
+  drawKeys(w.compact); draw();
+}
 function showHelp() { saved.seenHelp = false; helpOnFirstVisit(); }
 function helpOnFirstVisit() {
   if (saved.seenHelp || !game || document.querySelector(".spot")) return;
-  const keyEls = () => [...document.querySelectorAll(".key.works")], centreEl = () => document.querySelector(".key.centre");
-  // on a computer, the walkthrough teaches the real keyboard: type the gold key, then Enter, Backspace and Space
-  const board = matchMedia("(hover: hover) and (pointer: fine)").matches, gold = () => centreEl() ? centreEl().textContent.trim().toUpperCase() : "";
+  const keyEl = ch => () => document.querySelector(`.key[data-k="${ch}"]`), enterEl = () => document.querySelector(".ctlkey.enter");
+  const letter = (ch, n, extra = {}) => ({say: "", els: [keyEl(ch)], try: {done: () => typed.length === n}, ...extra});
+  // The practice keyboard: seven keys, A the gold one. CARE uses it: type it, press Enter, and it drops into the list. Then PELT,
+  // which doesn't: Enter and the word shakes while the gold key pulses.
   const steps = [
-    {say: "Only 7 keys still work", els: [keyEls]},
-    // Your turn: tap (or type) the gold key for real (what's typed is cleared again after)
-    {say: board ? `Type the gold key, ${gold()}, on your keyboard` : "Tap the gold key", els: [centreEl], try: {done: () => typed.length > 0 && centreEl() && typed.toLowerCase().includes(centreEl().textContent.trim().toLowerCase()), yes: "Every word uses it"},
-     leave: () => { typed = ""; draw(); }},
-    {say: "4+ letters; keys can repeat", els: [$("entry")]},
-    ...(board ? [{say: "Enter tries a word; Backspace takes a letter off", els: [$("entry")]},
-                 {say: "Space mixes the keys", els: [keyEls]}] : []),
-    {say: "All 7 in one word: Full Pounce!", els: [keyEls]},
-    {say: "Genius Cat earns a gold paw", els: [$("dots")]},
+    letter("c", 1, {say: "4+ Letters. Always use the gold key", els: [() => { enterPractice(); return keyEl("c")(); }], enter: enterPractice}), letter("a", 2), letter("r", 3), letter("e", 4),
+    {say: "", els: [enterEl], try: {done: () => game.found.includes("care"), yes: "", wait: 1400}},
+    letter("p", 1), letter("e", 2), letter("l", 3), letter("t", 4),
+    {say: "", els: [enterEl], try: {tone: "bad", yes: "", done: () => $("entry").classList.contains("shake"),
+      after() { const k = document.querySelector(".key.centre"); if (k) k.classList.add("pulse"); }, wait: 1500}, leave: putBack},
   ];
-  G.spotlight({grid: $("board"), w: 10, h: 4, steps, done: () => { saved.seenHelp = true; save(); }});
+  G.spotlight({grid: $("board"), w: 10, h: 4, steps, done: () => { putBack(); saved.seenHelp = true; save(); }});
 }
 $("helpBtn").onclick = showHelp;
 // The timer: optional, as in every game (its switch is in the menu and on the Settings page). Best times are kept
