@@ -125,7 +125,7 @@ function pickCorners(rich) {
 function shelfLab(W, H, corners) {
   const [a, b, c, d] = corners.map(hexLab), out = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const u = x / (W - 1), v = y / (H - 1);
+    const u = x / (W - 1), v = H > 1 ? y / (H - 1) : 0;
     out.push([0, 1, 2].map(k => (a[k] * (1 - u) + b[k] * u) * (1 - v) + (c[k] * (1 - u) + d[k] * u) * v));
   }
   return out;
@@ -205,7 +205,8 @@ let game = state.game || null, busy = false, labs = [], cats = [], holes = [];
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
 let pick = -1, spin = null, drag = null;   // the ball picked to swap; the empty cubby being spun {c, from: []}
 const hints = G.hinter({game: () => game, key: () => game ? JSON.stringify(game.history) : "", draw: () => draw()});   // marks {cells, rings, bad}
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !busy && !$("overlay").classList.contains("show");
 const levelName = n => { const [W, H, , , e] = levelOf(n); return `Level ${n} · ${W} × ${H}${e ? `, ${e} to spin` : ""}`; };
 const build = G.builder([levelOf, hexLab, labHex, catsAt, pickCorners, shelfLab, nearest, emptiesFor, makeShelf], "makeShelf");
@@ -455,6 +456,7 @@ function slip() {
   save();
 }
 function win() {
+  if (practiceOn) { game.won = true; pick = -1; draw(); document.dispatchEvent(new Event("keyup")); return; }   // Dottie settles in; the spotlight looks again
   game.won = true; pick = -1; spin = null;
   G.finishClock(game);
   // a shelf with a hint or a restart was counted when that happened; a clean one is a win toward moving up
@@ -532,22 +534,18 @@ function showHelp() {
 }
 function helpOnFirstVisit() {
   if (!game || !playing() || settings.seenHelp || document.querySelector(".spot")) return;
-  const {W, H} = game, xy = i => [i % W, Math.floor(i / W)], all = [...Array(W * H).keys()];
-  const loose = all.filter(i => movable(i)), two = loose.slice(0, 2);
-  const turn = G.yourTurn(() => game, g => { game = g; }, () => { pick = -1; draw(); });
-  let was = "";
+  // a practice shelf of four balls, tagged at both ends, the two between out of order; the real one comes back after
+  const tryWas = game, xy = i => [i, 0];
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; game = tryWas; setUp(); replay(); pick = -1; spin = null; draw(); };
   const steps = [
-    {say: "The yarn is out of order", lit: all.map(xy)},
-    {say: "Tagged balls stay put", lit: cats.map(xy)},
-    // Your turn: swap two balls for real (G.yourTurn swaps them back afterwards)
-    {say: "Tap these two to swap them", lit: two.map(xy), outline: two.map(i => [xy(i)]), ...turn.upTo, enter() { turn.from.enter(); was = JSON.stringify(game); },
-     try: {done: () => JSON.stringify(game) !== was && JSON.stringify(game.cur || game) !== was, yes: "Or drag one"}},
-    {say: "Shade it smoothly, corner to corner", lit: all.map(xy), tone: "ok"},
-    ...(holes.length ? [{say: "Tap an empty cubby to spin a ball", lit: holes.map(xy)},
-      {say: "From two balls, equally far each side", lit: holes.slice(0, 1).flatMap(h => [h - 1, h, h + 1]).map(xy)}] : []),
-    {say: "Stuck? Hint marks a cubby", els: [$("hintBtn")]},
+    {say: "Tidy the yarn shelf.", lit: [xy(1), xy(2)], outline: [[xy(1)], [xy(2)]], try: {done: () => game.won, yes: "", wait: 2600}, leave: putBack,
+     enter() {
+       practiceOn = true; pick = -1; spin = null;
+       game = {level: 1, W: 4, H: 1, corners: tryWas.corners, start: [0, 2, 1, 3], history: [], hinted: true, restarted: false, won: false, ...G.freshClock(), timed: false};
+       labs = shelfLab(4, 1, game.corners); cats = [0, 3]; holes = []; replay(); draw();
+     }},
   ];
-  G.spotlight({grid: $("board"), w: W, h: H, steps, map, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("board"), w: 4, h: 1, steps, map, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 // Where the cubbies are on the page.
 function map() {
