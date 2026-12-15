@@ -544,7 +544,8 @@ G.pawLost(() => !game || game.over || game.hinted || game.restarted);
 const MOST = () => game.par + 3;   // shots at a hole before Lady Nimbus fetches the yarn herself
 const round = (v, k) => Math.round(v * k) / k;
 const sum = a => a.reduce((x, y) => x + y, 0);
-const save = () => { if (!game) return; G.save(STORE, {level: game.down || game.level, game: game.over ? null : {level: game.level, seed: game.seed, i: game.i, card: game.card, pars: game.pars,
+let practiceOn = false, tryWas = null, practiceWon = false;
+const save = () => { if (!game || practiceOn) return; G.save(STORE, {level: game.down || game.level, game: game.over ? null : {level: game.level, seed: game.seed, i: game.i, card: game.card, pars: game.pars,
   shots: game.shots, hinted: game.hinted, restarted: game.restarted, slipped: game.slipped, retried: game.retried, picked: game.picked, down: game.down, ms: game.ms, started: game.started, timed: game.timed}}); };
 
 async function newGame(level, seed, keep = {}) {
@@ -632,6 +633,7 @@ function shoot(a, p) {
 function shotDone() {
   const r = anim.r; anim = null;
   after(r); hud(); save();
+  if (practiceOn) { if (game.done === "in") { practiceWon = true; document.dispatchEvent(new Event("keyup")); } else setTimeout(() => { if (practiceOn && !practiceWon) { replay([]); aim = null; hud(); } }, 700); return; }
   if (document.querySelector(".spot")) return;   // a shot in the walkthrough: it's put back afterwards
   if (game.done) return holeDone();
   if (r.end === "splash") G.note("Splash! Back where it was, and a shot more.", 3500);
@@ -948,22 +950,27 @@ function openShared(d) {
 const sq = (x, y) => [Math.max(0, Math.min(GW - 1, Math.floor(x / C))), Math.max(0, Math.min(GH - 1, Math.floor(y / C)))];
 const around = (x, y, r = 0) => { const out = []; const [a, b] = sq(x, y); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (a + i >= 0 && b + j >= 0 && a + i < GW && b + j < GH) out.push([a + i, b + j]); return out; };
 const roomMap = () => { const b = canvas.getBoundingClientRect(), s = b.width / RW; return {ox: b.left, oy: b.top, cw: C * s, ch: C * s}; };
-const turnBack = G.yourTurn(() => ({shots: game.shots, hinted: game.hinted, restarted: game.restarted, started: game.started, ms: game.ms}),
-  v => { replay(v.shots); Object.assign(game, {hinted: v.hinted, restarted: v.restarted, started: v.started, ms: v.ms}); anim = null; aim = null; hud(); save(); });
+// The practice: a straight hole three squares long with the basket at the end; the real hole is kept, and put back.
+function practiceGame() {
+  const floor = new Array(GW * GH).fill(0), r0 = Math.floor(GH / 2) - 1;
+  for (let y = r0; y < r0 + 3; y++) for (let x = 1; x <= 8; x++) floor[y * GW + x] = 1;
+  const stored = {floor, things: [], tee: {x: 3.5 * C, y: (r0 + 1.5) * C}, basket: {x: 6.5 * C, y: (r0 + 1.5) * C}, shape: "wide"};
+  return {level: 1, N: 1, seed: 7, i: 0, card: [], pars: [1], hinted: false, restarted: false, slipped: false, picked: false, over: false, loading: false, shots: [], strokes: 0,
+    strands: [], stored, hole: holeOf(stored), room: hole(1, 0), par: 1, colour: YARNS[0], x: stored.tee.x, y: stored.tee.y, done: null, walls: null, timed: false, ...G.freshClock()};
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceWon = false;
+  if (tryWas) { game = tryWas; tryWas = null; }
+  anim = null; aim = null; press = null; hints.clear(false); hud();
+}
 function intro(again) {
   if (!again && G.load(INTRO).seen) return;
   if (!ready() || document.querySelector(".spot")) return;
-  const k = game.hole.basket, n0 = () => game.shots.length;
-  let before = 0;
-  const steps = [
-    {say: "Roll the yarn into Lady Nimbus's basket", lit: around(k.x, k.y)},
-    {say: "Drag back from the ball, then let go", lit: around(game.x, game.y, 1), ...turnBack.from, enter() { turnBack.from.enter(); before = n0(); },
-      try: {done: () => n0() > before, yes: "Further back hits harder"}},
-    {say: "It bounces off walls and things", lit: around(game.x, game.y, 1), ...turnBack.upTo},
-    {say: "Nine holes: fewest shots wins", els: [$("scores")]},
-    {say: "Par or better wins the gold paw", later: true, els: [$("scores")]},
-    {say: "Stuck? Hint shows a shot", els: [$("hintBtn")]}];
-  G.spotlight({grid: canvas, w: GW, h: GH, map: roomMap, steps, done: () => { const d = G.load(INTRO); G.save(INTRO, {...d, seen: true, met: again ? Object.keys(MEET) : d.met || []}); }});
+  tryWas = game; practiceOn = true; practiceWon = false; anim = null; aim = null; game = practiceGame(); hud();
+  const k = game.hole.basket;
+  const step = {say: "Into the basket", lit: [...around(game.x, game.y, 1), ...around(k.x, k.y, 1)], try: {done: () => practiceWon, yes: "", wait: 1500}, leave: putBack};
+  G.spotlight({grid: canvas, w: GW, h: GH, map: roomMap, steps: [step], done: () => { putBack(); const d = G.load(INTRO); G.save(INTRO, {...d, seen: true, met: again ? Object.keys(MEET) : d.met || []}); }});
 }
 function helpCard(tries = 0) {
   if (game && (anim || game.loading) && !document.querySelector(".spot")) { if (tries < 40) setTimeout(() => helpCard(tries + 1), 250); return; }
