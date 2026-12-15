@@ -311,7 +311,7 @@ if (state.settings && !settings.v2) {
 }
 settings.v2 = true;
 G.save(STORE, {settings});   // kept at once, so a reload doesn't move them again
-let game = null;
+let game = null, practiceOn = false;
 G.pawLost(() => !game || game.level === ENDLESS || !!settings.tries[game.level]);
 const save = () => G.save(STORE, {settings});
 const slow = G.slower("pounceup");
@@ -577,6 +577,7 @@ function land(s, sx) {
   if (s.spring != null && Math.abs(c.x - (sx + s.spring)) < 16) { c.vy = SPRING; s.boing = g.t; g.springs++; status(); G.sound.play("pounce.spring"); return true; }
   G.sound.play("pounce.land");
   c.vy = 0; c.on = s.id; c.off = c.x - sx; c.settle = tapMode() ? .2 : SETTLE; c.queued = false; c.walkTo = null; c.walking = false;
+  if (practiceOn && s.id === 1) document.dispatchEvent(new Event("keyup"));   // the practice landing: the spotlight looks again
   return true;
 }
 // The first time each new kind of thing comes into view, the message line says what it is: always on the level that
@@ -962,22 +963,24 @@ function onScreenSquares(pred) {
 function showHelp() { pause(); settings.seenHelp = false; helpOnFirstVisit(); if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); } }
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !["ready", "paused"].includes(game.state) || document.querySelector(".spot")) return;
-  const turn = G.yourTurn(() => game, g => { game = g; }, paint);
-  let from = 0;
-  const bottom = []; for (let y = 5; y < 8; y++) for (let x = 0; x < 6; x++) bottom.push([x, y]);
-  const all = []; for (let y = 0; y < 8; y++) for (let x = 0; x < 6; x++) all.push([x, y]);
-  const steps = [];
-  if (game.state === "ready") steps.push({say: "Tap where Rayla should go", lit: bottom, ...turn.upTo,
-    enter() { turn.upTo.enter(); from = game.cat.x; },
-    try: {done: () => Math.abs(game.cat.x - from) > 45, yes: "Like that!"}});
-  steps.push({say: tapMode() ? "Tap again and she pounces there" : "She pounces off every shelf", lit: onScreenSquares(() => true)});
-  const swats = onScreenSquares(s => (s.things || []).some(t => SWATS.includes(t.k) && !t.off));
-  if (swats.length) steps.push({say: kindOf(game) === "tidy" ? "Red sparkle: leave it be" : "Swat off things that sparkle", lit: swats});
-  steps.push({say: "Tap her shelf to walk along it", lit: all, later: true});
-  steps.push({say: game.level === ENDLESS ? "Climb as high as you can" : "Climb to the basket at the top", lit: all, tone: "ok"});
-  steps.push({say: "A missed shelf ends the climb", lit: [0, 1, 2, 3, 4, 5].map(x => [x, 7])});
-  steps.push({say: "Pause any time", els: [$("pauseBtn")]});
-  G.spotlight({grid: $("board"), w: 6, h: 8, steps, done: () => { settings.seenHelp = true; save(); }});
+  // Practice: Rayla crouched on the floor and one shelf above, over to one side; a tap on that shelf sends her up. The real climb is kept and comes back.
+  const tryWas = game;
+  const make = () => ({level: 1, seed: 1, r: 1, n: 2, t: 0, genY: 0, done: true,
+    shelves: [{id: -1, kind: "floor", x: W / 2, y: 0, w: W, things: []}, {id: 1, kind: "plain", x: W / 2 + 40, y: 90, w: 130, things: [], main: true}], items: [], falling: [],
+    cat: {x: W / 2, y: 0, vx: 0, vy: 0, face: 1, landed: 0, on: -1, off: 0, settle: .2, scared: 0, zoom: 0},
+    cam: -40, top: 0, fish: 0, knocked: 0, water: 0, springs: 0, nips: 0, touched: 0, fires: [], smoke: [], seenNew: {}, state: "running", task: null, ...G.freshClock(), timed: false});
+  game = make(); const lit = onScreenSquares(s => s.id === 1); game = tryWas;
+  const putBack = () => {
+    if (!practiceOn) return;
+    practiceOn = false; game = tryWas; aim = null; held = false; keys.l = keys.r = false; status();
+    if (game.state === "ready") showTap("Tap to start pouncing", taskLine(game.task)); else if (game.state === "paused") showTap("Paused · tap to go on");
+    paint();
+  };
+  const steps = [
+    {say: "Climb to the top", lit, try: {done: () => game.cat.on === 1, yes: "", wait: 1500}, leave: putBack,
+     enter() { practiceOn = true; game = make(); aim = null; held = false; showTap(""); status(); paint(); }},
+  ];
+  G.spotlight({grid: $("board"), w: 6, h: 8, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 $("helpBtn").onclick = showHelp;
 
