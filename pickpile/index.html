@@ -197,6 +197,8 @@ const piles = G.builder([pileLayout, pileLinks, pileFree, pileOrder, makePile], 
 /* ---------- levels ---------- */
 const MAX_LEVEL = 7, LAYOUT = [], LINKS = [];
 for (let n = 1; n <= MAX_LEVEL; n++) { LAYOUT[n] = pileLayout(n); LINKS[n] = pileLinks(LAYOUT[n]); }
+// level 0 is the walkthrough's practice pile: two blocks on the rug with another on each
+LAYOUT[0] = [[0, 0, 0], [2, 0, 0], [0, 0, 1], [2, 0, 1]]; LINKS[0] = pileLinks(LAYOUT[0]);
 const levelName = n => `Level ${n} · ${LAYOUT[n].length} blocks`;
 
 /* ---------- toys ---------- */
@@ -238,7 +240,8 @@ let game = state.game || null, kbAt = -1;   // kbAt: the block the keyboard curs
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.shuffled);
 const hints = G.hinter({game: () => game, key: () => game ? stateKey() : "", draw: () => draw()});   // marks {blocks, bad}: a hint's blocks
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null;   // the walkthrough's practice pile is up: nothing of it is saved, graded or counted
+const save = () => practiceOn ? null : G.save(STORE, {settings, game});
 const playing = () => game && !game.won && !$("overlay").classList.contains("show");
 const B = () => LAYOUT[game.level], Lk = () => LINKS[game.level];
 const isFree = i => pileFree(Lk(), game.left, i);
@@ -357,7 +360,7 @@ const keys = G.gridKeys({on: () => playing(), start: () => Math.max(0, freeSpots
   show: i => { kbAt = i; draw(); }, act: i => { if (game.left[i]) tap(i); }});
 // Say so when there's no pair left to take.
 function afterMove() {
-  if (game.won) return;
+  if (game.won || practiceOn) return;
   const free = game.left.map((l, i) => l && isFree(i) ? game.f[i] : -1).filter(f => f >= 0);
   if (new Set(free).size === free.length) G.note("No free pairs left. Undo, or Shuffle the toys that are left.", 0);
 }
@@ -444,6 +447,7 @@ const goldOK = () => !game.hinted && !game.shuffled && !game.restarted;
 // once a puzzle as it ends.
 const climb = G.ladder("pickpile", MAX_LEVEL);
 function win() {
+  if (practiceOn) { game.won = true; setTimeout(() => { if (practiceOn) draw(); }, 240); return; }   // the practice: the pile's cleared, and Fred naps
   game.won = true; G.finishClock(game); G.note("");
   const next = climb.end(game, game.level, game.hinted || game.shuffled, {what: "hints or shuffles", none: `You had ${game.hinted ? "a hint" : "a shuffle"}, so it doesn't count toward moving up.`}).next;
   settings.level = next; $("levelSel").value = next; save();
@@ -495,29 +499,20 @@ function showHelp() {
 // that's free to take; once you've started, it lights every free block instead, giving nothing away.
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !playing() || document.querySelector(".spot")) return;
-  const b = B(), L = Lk(), on = game.left.map((l, i) => l ? i : -1).filter(i => i >= 0), free = on.filter(isFree), stuck = on.filter(i => !isFree(i));
-  const top = free.find(i => b[i][2] > 0 && L.some((_, k) => game.left[k] && pileUnder(L, k, i))) ?? free[0];
-  const side = free.find(i => b[i][2] === 0 && L[i].l.concat(L[i].r).some(k => game.left[k])) ?? free[0];
-  const fresh = !game.moves.length;
-  const pair = fresh ? storedHint() || [] : free;
-  // each block lit on its own (looked up as the step shows, in case the pile was redrawn), or the whole pile as one
-  const each = list => list.map(i => () => blockEl(i) || []), els = list => () => list.map(blockEl).filter(Boolean);
-  const turn = G.yourTurn(() => game, g => { game = g; }, draw);
+  // The practice pile: two blocks with another on each. The top two match (one toy): tap one, then the other, and the two below come free.
+  tryWas = {game, kbAt}; practiceOn = true; kbAt = -1; hints.clear(false);
+  const toys = pickToys(2);
+  game = {level: 0, toys, f: [1, 1, 0, 0], sol: [[2, 3], [0, 1]], left: [true, true, true, true], moves: [], sel: -1, hinted: false, shuffled: false, restarted: false, won: false, history: [], ...G.freshClock()};
+  game.timed = false; draw();
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; ({game, kbAt} = tryWas); tryWas = null; draw(); };
+  const one = i => [() => blockEl(i) || []];
   const steps = [
-    {say: "Clear the blocks in pairs", els: [els(on)]},
-    {say: "A block is free with nothing on top", els: each([top])},
-    {say: "…and a side open", els: each([side])},
-    // Your turn (on a new pile): take this pair off for real (G.yourTurn puts them back afterwards)
-    fresh && pair.length === 2 ? {say: "Tap these two", els: each(pair), try: {done: () => game.moves.length > 0, yes: "A pair, off!"}, ...turn.upTo}
-      : {say: "Tap two free blocks with the same toy", els: each(pair), tone: "ok"},
+    {say: "Free the pairs", els: one(2), try: {done: () => game.sel === 2 || !game.left[2], yes: ""}},
+    {say: "", els: one(3), try: {done: () => !game.left[3], yes: "", wait: 500}},
+    {say: "", els: one(0), try: {done: () => game.sel === 0 || !game.left[0], yes: ""}},
+    {say: "", els: one(1), try: {done: () => game.won, yes: "", wait: 2000}, leave: putBack},
   ];
-  if (settings.dim && stuck.length) steps.push({say: "Faded blocks can't come off yet", els: each(stuck.slice(0, 1))});
-  steps.push(
-    {say: "No pairs? Undo or Shuffle", els: [[$("undoBtn"), $("shuffleBtn")]]},
-    {say: "No help: gold paw", els: [$("count")], later: true},
-    {say: "Stuck? Hint marks a pair", els: [$("hintBtn")]},
-  );
-  G.spotlight({grid: $("board"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("board"), w: 1, h: 1, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 
 /* ---------- choosing toys ---------- */
