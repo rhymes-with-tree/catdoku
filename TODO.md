@@ -88,7 +88,7 @@ is described in `README.md`, not here; git keeps the history.
 
 The owner (2026-12-13): do all of it; Pawstcards' build work last.
 
-- [ ] **Kaleidocat: more levels** (the owner, 2026-12-13): squares made of triangles, each square cut diagonally.
+- [ ] **Kaleidocat's triangle levels 10 to 12** (built 2026-12-15 from the owner's 2026-12-13 wish, not yet played by the owner): squares cut diagonally, so a pane's pieces are whole squares or triangles (half squares) in any of four turns. Play them: is a triangle easy enough to see in a small pane, and are 3, 4 and 5 panes the right climb?
 - [ ] **Claw Marks: more levels** (the owner, 2026-12-13): folding diagonally.
 - [ ] **Under the Bed** (the owner, 2026-12-14: yes, rebuild Under the Blanket this way; it's in beta since 2026-11-16):
   roll a ball under the bed where sleepy cats lie still: a cat grabs the ball if it rolls into her and bats it away if
