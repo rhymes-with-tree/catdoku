@@ -95,9 +95,7 @@ The owner (2026-12-13): do all of it; Pawstcards' build work last.
   it passes close by. Art: cats curled up in beds, baskets and boxes (`ferguson-basket`, `rayla-basket`, `peanut-7`,
   `willow-kitten-6` and `-7`, `bowtie-7`, `bowtie-tunnel`, `kitten-6`, `marmalade-kitten-6`), and the 32 round toy
   balls in `toys/`. Make the first levels easy to learn (the old ones weren't).
-- [ ] **Cushion Stack: more levels** (the owner, 2026-12-14): bigger stacks of 9 and 10; a set pattern to match (such as
-  alternating stripes), with twin cushions only as part of a pattern (two the same size, one stripe up, one down); and
-  two stacks that work together (a blanket bridging both at the same height, and swapping cushions between them).
+- [ ] **Cushion Stack: more levels** (the owner, 2026-12-14). Bigger stacks of 9 and 10 are in (levels 10 and 11, no patterns, 2026-12-15). Still to build: a set pattern to match (such as alternating stripes), with twin cushions only as part of a pattern (two the same size, one stripe up, one down); and two stacks that work together (a blanket bridging both at the same height, and swapping cushions between them). These change the rules and the solver (`solve`, `flipTop`), so they want the design settled first: for the pattern, is the goal "stripes alternate going down" rather than a size order, and do twins count as one size?
 - [ ] **Yarn Golf looks blah** (the owner, 2026-12-14; it plays fine): give the courses more life (rooms that look like
   rooms, the cats, the yarn). Ideas offered before: things that move (a cat flap, a rocking chair).
 - [ ] **Case Clawsed: more** (the owner likes it, 2026-12-14): its own pictures for a case (the knocked-over mug,
