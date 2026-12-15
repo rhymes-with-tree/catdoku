@@ -381,7 +381,8 @@ function bagFor(seed, level, skip = 0) {
   f.count = () => n;
   return f;
 }
-const save = () => { if (!game || busy) return;
+let practiceOn = false, practiceEnded = false, tryWas = null;   // the walkthrough's practice tray is up: nothing of it is saved, graded or counted
+const save = () => { if (!game || busy || practiceOn) return;
   G.save(STORE, {level: game.down || game.level, game: game.over ? null : {level: game.level, seed: game.seed, drawn: next.count(), swaps: game.swaps, pts: game.pts,
     words: game.words, hinted: game.hinted, restarted: game.restarted, slipped: game.slipped, down: game.down, extra: game.extra, ms: game.ms, started: game.started, timed: game.timed,
     board: game.board.map(t => t.l + t.k)}}); };
@@ -461,7 +462,8 @@ async function trySwap(a, b) {
   // Every swap counts. With no word, the pompoms stay where they were put (a way to set up a word for later), but
   // the swap is used all the same.
   game.swaps--; hud();
-  if (!wordsOn(g, DICT, [a, b]).length) G.note(`No word, but the swap stays. ${pickOf(NUDGES)} ${game.swaps} ${game.swaps === 1 ? "swap" : "swaps"} left.`, 3500);
+  if (!practiceOn && !wordsOn(g, DICT, [a, b]).length) G.note(`No word, but the swap stays. ${pickOf(NUDGES)} ${game.swaps} ${game.swaps === 1 ? "swap" : "swaps"} left.`, 3500);
+  else if (practiceOn) { await practiceBat([a, b]); busy = false; practiceEnded = true; return; }
   else if (!await bat([a, b])) return;
   busy = false;
   afterSwap();
@@ -736,32 +738,37 @@ function openShared(d) {
 const xy = i => [i % N, Math.floor(i / N)];
 // where the wells are, in page pixels, for the walkthrough (the tray has a rim round them)
 const trayMap = () => { const r = canvas.getBoundingClientRect(), s = r.width / W; return {ox: r.left + PAD * s, oy: r.top + PAD * s, cw: CELL * s, ch: CELL * s}; };
-function special(say, k) {   // a pompom in the middle shown as gold, brick or a fluffball, just while the step is up
-  let was = null; const i = 24;
-  return {say, lit: [xy(i)], later: true, enter: () => { const t = game.board[i]; if (t) { was = [t.l, t.k]; if (k === 3) t.l = "?"; else t.k = k; } },
-    leave: () => { const t = game.board[i]; if (t && was) [t.l, t.k] = was; was = null; }};
+// The practice tray: a C, a T and an A in the middle row, one swap from CAT. The swap lights the word, Moonpie purrs and the pompoms float up to her.
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = {game, next, picked}; practiceOn = true; practiceEnded = false; picked = -1;
+  const board = new Array(N * N).fill(null);
+  board[24] = tile({l: "t", k: 0}); board[23] = tile({l: "c", k: 0}); board[25] = tile({l: "a", k: 0}); board.forEach((t, i) => { if (t) { t.x = i % N; t.y = Math.floor(i / N); } });
+  game = {level: 1, N: 1, seed: 1, board, swaps: 3, extra: 0, pts: 0, words: [], over: false, ...G.freshClock()}; game.timed = false;
+  effects = []; hud(); listWords();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceEnded = false; ({game, next, picked} = tryWas); tryWas = null; picked = -1; effects = []; busy = false;
+  hud(); listWords();
+}
+async function practiceBat(moved) {
+  const g = game.board, plan = batPlan(g, DICT, moved, 0); if (!plan) return;
+  purr(3);
+  for (const w of plan.words) effects.push({type: "pts", text: `+${w.pts} ${w.word.toUpperCase()}`, x: w.cells.reduce((a, c) => a + c % N, 0) / w.cells.length, y: Math.floor(w.cells[0] / N), t0: now, dur: 1.2});
+  [...plan.clear].forEach((c, k) => { const t = g[c], [x, y] = drawnAt(t); effects.push({type: "pop", t, x, y, t0: now + k * .05, dur: .55}); g[c] = null; });
+  await sleep(still() ? .05 : .8);
 }
 function intro(again) {
   if (!again && G.load(INTRO).seen) return;
   if (!game || game.over || busy || document.querySelector(".spot")) return;
-  const all = allMoves(game.board, DICT), m = all.filter(m => m.words.every(w => FAMILIAR.has(w.word)))[0] || all[0];
-  if (!m) return;
-  const A = game.board[m.a], B = game.board[m.b];
   hints.clear();
   const steps = [
-    {say: `Swap these two to spell ${m.words[0].word.toUpperCase()}`, lit: [xy(m.a), xy(m.b)], try: {done: () => game.board[m.a] !== A || game.board[m.b] !== B, yes: "A word! Moonpie purrs"}},
-    {say: "Words read across or down"},
-    {say: "Longer words score far more"},
-    {say: "No word? The swap stays, and counts"},
-    {say: "Reach the goal before your swaps run out", els: [$("meter"), $("swaps")]},
-    {say: "Tap Moonpie to hear her purr", els: [$("lounge")]},
-    special("Gold 2L counts its letter twice", 1),
-    special("Brick 2W doubles the word", 2),
-    special("Five letters leave a fluffball: any letter", 3),
-    {say: "Stuck? Hint shows a swap", els: [$("hintBtn")]},
+    {say: "Spell letters to spell words", lit: [xy(24), xy(25)], enter: enterPractice, leave: putBack,
+      try: {done: () => practiceEnded, yes: "", wait: 1400}},
   ];
   G.spotlight({grid: canvas, w: N, h: N, map: trayMap,
-    steps, done: () => { const d = G.load(INTRO); G.save(INTRO, {...d, seen: true, met: again ? ["gold", "brick", "fluff"] : d.met || []}); }});
+    steps, done: () => { putBack(); const d = G.load(INTRO); G.save(INTRO, {...d, seen: true, met: d.met || []}); }});
 }
 function helpCard(tries = 0) {
   if (game && !game.over && busy && !document.querySelector(".spot")) { if (tries < 20) setTimeout(() => helpCard(tries + 1), 200); return; }
