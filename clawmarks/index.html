@@ -148,7 +148,8 @@ let state = G.load(STORE);
 let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, sheet = null, running = false;
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.missed);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null, practiceWon = false;
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !running && !$("overlay").classList.contains("show");
 const levelName = n => `Level ${n} · ${LEVELS[n].folds} fold${LEVELS[n].folds > 1 ? "s" : ""}${LEVELS[n].off ? ", off the middle" : ""}`;
 const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
@@ -267,6 +268,7 @@ function toggle(i) {
 function check() {
   if (markCount() !== holeCount()) return;
   const bad = wrong().length;
+  if (practiceOn) { if (!bad) { game.won = true; practiceWon = true; hints.clear(); draw(); document.dispatchEvent(new Event("keyup")); } return; }
   if (!bad) { win(); return; }
   if (!game.missed) { game.missed = true; slip(); }
   G.note(`Not quite: ${bad} of those ${bad === 1 ? "isn't" : "aren't"} clawed through.`, 4000);
@@ -360,16 +362,26 @@ function showHelp() {
 }
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
-  const turn = G.yourTurn(() => game, g => { game = g; }, () => draw());
-  const thumbs = () => [...$("sheet").querySelectorAll(".thumb")];
+  // the practice: the smallest sheet (one fold, one claw), with its two holes to find; the real sheet is kept, and put back
+  tryWas = {game, sheet}; practiceOn = true; practiceWon = false;
+  sheet = makeSheet(1, 3);
+  game = {level: 1, seed: 3, marked: new Array(sheet.n * sheet.n).fill(false), history: [], won: false, ...G.freshClock()};
+  hints.clear(); cursor = -1; draw();
+  const holes = sheet.holes.map((h, i) => h ? i : -1).filter(i => i >= 0);
+  const sq = i => $("sheet").querySelector(`.sq[data-i="${i}"]`) || $("open");
+  const stepFor = (say, i, done, extra = {}) => { const st = {say, try: {done, yes: "", wait: 300}, ...extra}; Object.defineProperty(st, "els", {get: () => [sq(i)], enumerable: true}); return st; };
   const steps = [
-    {say: "Ferguson folds the paper", els: thumbs().slice(0, -1)},
-    {say: "Then claws through every layer", els: thumbs().slice(-1)},
-    {say: "Tap where the claw marks will be", els: [$("open")], try: {done: () => game.marked.some(Boolean), yes: "Marked"}, ...turn.upTo},
-    {say: "Darker paper: more layers", els: thumbs().slice(1), later: true},
-    {say: "Stuck? Hint shows a claw mark", els: [$("hintBtn")]},
+    stepFor("Unfolded--where are the claw marks?", holes[0], () => game.marked[holes[0]]),
+    stepFor("", holes[1], () => practiceWon, {leave: putBack}),
   ];
-  G.spotlight({grid: $("sheet"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+  steps[1].try.wait = 1800;
+  G.spotlight({grid: $("sheet"), w: 1, h: 1, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceWon = false;
+  if (tryWas) { game = tryWas.game; sheet = tryWas.sheet; tryWas = null; }
+  hints.clear(); cursor = -1; draw();
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
