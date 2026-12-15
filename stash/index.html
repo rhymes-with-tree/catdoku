@@ -402,7 +402,8 @@ if (!settings.initialsV) { settings.initials = true; settings.initialsV = 2; }
 let game = state.game || null, cs = null;   // cs: the case, made from game.seed
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
 const hints = G.hinter({game: () => game, key: () => game ? JSON.stringify([game.at, game.no]) : "", draw: () => draw()});   // marks {cells: ["b,r,c"], yes, clue, bad}
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null, practiceWon = false;
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !$("overlay").classList.contains("show");
 const N = () => LEVELS[game.level][0], hasToys = () => LEVELS[game.level][1];
 // toys to place: the crime's thing (the last, N - 1) is already in the room where it happened
@@ -756,6 +757,7 @@ function place(id, to) {
   }
   G.sound.play(to === -1 ? "erase" : kind === "c" ? "mm.cat" : "put");
   draw(); save();
+  if (practiceOn) { if (solved()) { game.won = true; draw(); practiceWon = true; document.dispatchEvent(new Event("keyup")); } return; }
   if (solved()) win();
 }
 // A note in a room: tap to take it off. With Notes on, what's been taken off shows faintly, and a tap puts it back.
@@ -965,19 +967,33 @@ function showHelp() {
 }
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !playing() || document.querySelector(".spot")) return;
-  const house = () => $("board").querySelector(".house"), firstCat = () => $("board").querySelector(".tray .tok.cat");
-  const firstNotes = () => $("board").querySelector(".room:not(.scene) .notes") || $("board").querySelector(".room .notes");
+  // Practice: two cats, two rooms, one clue each (Gus says where he was); then, with a toy, a cat and toy kept together
+  // in a spare room. Both cases are made by hand here: the smallest one the game deals has three cats.
+  tryWas = {game, cs, sel, noting};
+  practiceOn = true; practiceWon = false; noting = false; sel = null;
+  const MAXL = LEVELS.length;
+  LEVELS.push([2, false, false], [2, true, false]);
+  const blank = (level, toys) => ({v: 3, level, seed: 1, short: true, toys, at: new Array(toys.length ? 3 : 2).fill(-1), no: {}, sn: {}, used: [], undo: [], hinted: false, restarted: false, won: false, timed: false, ...G.freshClock()});
+  const caseOne = () => { game = blank(MAXL, []); cs = {cats: ["gus", "willow"], rooms: [0, 2], up: [false, false], ans: {R: [1, 0], T: null}, scene: 0, deed: 0, when: 1,
+    said: [{k: "in", a: [0, 1], by: 0}, {k: "notin", a: [1, 1], by: 1}], all: answersFor(2, false)}; };
+  const caseTwo = () => { game = blank(MAXL + 1, ["wiffle-red"]); cs = {cats: ["gus", "willow"], rooms: [0, 2], up: [false, false], ans: {R: [1, 0], T: [0, 1]}, scene: 0, deed: 0, when: 1,
+    said: [{k: "had", a: [0, 0], by: 0}, {k: "notin", a: [1, 1], by: 1}], all: answersFor(2, true)}; };
+  caseOne(); sel = null; hints.clear(false); draw();
+  const q = css => () => $("board").querySelector(css) || $("board");
+  const putBack = () => {
+    if (!practiceOn) return;
+    practiceOn = false; LEVELS.length = MAXL;
+    ({game, cs, sel, noting} = tryWas); tryWas = null;
+    hints.clear(false); G.note(""); draw();
+  };
   const steps = [
-    {say: "Drag a cat into a room, or tap the cat, then the room", els: [firstCat, () => $("board").querySelector(".house")], try: {done: () => game.at.some(p => p !== -1), yes: "Drag it again to move it"}},
-    {say: "The dots in a room are the cats who could have been there (and the toys): tap one to take it off", els: [firstNotes]},
-    {say: "Notes shows what you've taken off, to tap back on", els: [$("notesBtn")]},
-    ...(hasToys() ? [{say: "Know a cat had a toy, but not where? Put them together in a spare room", later: true, els: [() => $("board").querySelector(".room.spare")]}] : []),
-    {say: "Tap what a cat says to grey it out", later: true, els: [() => $("says").querySelector(".said")]},
-    {say: "Swipe, or tap a face, for what each cat says", later: true, els: [$("saytabs")]},
-    {say: hasToys() ? "Put every cat and toy in their room to close the case" : "Put every cat in their room to close the case", els: [house]},
-    {say: "Stuck? A hint shows the next step", els: [$("hintBtn")]},
+    {say: "Where was everyone?", els: [() => $("says").querySelector(".said") || $("says")]},
+    {say: "", els: [q('.tok[data-id="c0"]'), q('.room[data-drop="1"]')], try: {done: () => game.at[0] === 1}},
+    {say: "", els: [q('.tok[data-id="c1"]'), q('.room[data-drop="0"]')], try: {done: () => practiceWon, tone: "ok", wait: 1500}},
+    {say: "", enter() { practiceWon = false; caseTwo(); sel = null; draw(); }, els: [q('.tok[data-id="t0"]'), q('.room.spare')], try: {done: () => game.at[2] >= SPARE}},
+    {say: "", els: [q('.tok[data-id="c0"]'), () => $("board").querySelector(`.room[data-drop="${game.at[2]}"]`) || $("board")], try: {done: () => game.at[0] === game.at[2] && game.at[0] >= SPARE}, leave: putBack},
   ];
-  G.spotlight({grid: $("board"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; draw(); save(); }});
+  G.spotlight({grid: $("board"), w: 1, h: 1, steps, done: () => { putBack(); settings.seenHelp = true; draw(); save(); }});
 }
 
 /* ---------- choosing toys ---------- */
