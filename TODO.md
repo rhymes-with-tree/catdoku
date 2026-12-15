@@ -50,6 +50,8 @@ is described in `README.md`, not here; git keeps the history.
 
 ### Games on the site: play the new levels
 
+- [ ] **Pounce Up's "don't knock anything over" round** (level 3, the owner found it impossible, 2026-12-14): made kinder on 2026-12-15 without playtesting (things on three shelves in ten, not six, only on shelves 90 wide or more, and she must land within 20 of one to swat it, not 26). Play it; if it still feels impossible, the next step is making the first knock a fright (a wobble) rather than the end.
+
 - [ ] **Toy Box levels 22 to 27** (built 2026-11-15; README "Toy Box"). Level 23's picture baskets sometimes take a few
   seconds to deal, hidden by dealing the next level ahead.
 
@@ -94,8 +96,6 @@ The owner (2026-12-13): do all of it; Pawstcards' build work last.
 - [ ] **Cushion Stack: more levels** (the owner, 2026-12-14): bigger stacks of 9 and 10; a set pattern to match (such as
   alternating stripes), with twin cushions only as part of a pattern (two the same size, one stripe up, one down); and
   two stacks that work together (a blanket bridging both at the same height, and swapping cushions between them).
-- [ ] **Pounce Up: the "don't knock anything over" round** feels impossible to win (the owner, 2026-12-14). Find out
-  why and fix it. Its goals (`TASKS` in `pounceup/index.html`) were set from an autopilot, clumsier than a person.
 - [ ] **Kit-Ten: Fred as a fifth kitten** (the owner, 2026-12-14), from his kitten picture (`kitten-star`).
 - [ ] **Yarn Golf looks blah** (the owner, 2026-12-14; it plays fine): give the courses more life (rooms that look like
   rooms, the cats, the yarn). Ideas offered before: things that move (a cat flap, a rocking chair).
