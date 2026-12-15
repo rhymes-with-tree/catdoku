@@ -193,10 +193,10 @@ const STORE = "catdoku.tailchase.v1";
 const $ = G.$;
 let state = G.load(STORE);
 let settings = Object.assign({level: 1, tries: {}}, state.settings);
-let game = null, timer = null;
+let game = null, timer = null, practiceOn = false, practiceWon = false, practiceRedo = null;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || !!settings.tries[game.level]);
-const save = () => G.save(STORE, {settings});
+const save = () => { if (!practiceOn) G.save(STORE, {settings}); };
 const DIRS = {up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0]};
 const free = (x, y) => x >= 0 && y >= 0 && x < game.N && y < game.N && !game.snake.some(([a, b]) => a === x && b === y) && !game.sleepers.some(([a, b]) => a === x && b === y);
 
@@ -250,7 +250,7 @@ function status() {
 
 // Steering: a turn waits its turn (two at most), and the cat can't turn straight back on itself.
 function steer(d) {
-  if (!game || game.state === "tangled" || game.state === "won" || $("overlay").classList.contains("show") || document.querySelector(".spot")) return;
+  if (!game || game.state === "tangled" || game.state === "won" || $("overlay").classList.contains("show") || (document.querySelector(".spot") && !practiceOn)) return;
   const last = game.queue.length ? game.queue[game.queue.length - 1] : game.dir, [lx, ly] = DIRS[last], [dx, dy] = DIRS[d];
   if (game.state === "ready") { if (d === "left") return; game.dir = d; start(); return; }
   if (game.state === "paused") { resume(); }
@@ -275,6 +275,7 @@ function tick() {
   if (game.nip.some(([a, b]) => a === nx && b === ny)) { game.roll = 2; G.sound.play("tail.catnip"); G.note("Catnip! Jan Brady stops to roll about.", 2000); }
   if (eats) {
     game.caught++; G.sound.play("tail.catch");
+    if (practiceOn) { practiceWon = true; game.toy = null; game.state = "won"; status(); paint(); document.dispatchEvent(new Event("keyup")); return; }   // the yarn has grown; the spotlight looks again
     if (game.caught >= game.target) { game.toy = null; status(); paint(); win(); return; }
     placeToy();
   }
@@ -380,6 +381,7 @@ addEventListener("keydown", e => {
 
 /* ---------- endings ---------- */
 function tangle(x, y) {
+  if (practiceOn) { if (practiceRedo) practiceRedo(); return; }   // a wrong turn in the practice: the cat starts again
   G.breakStreak();   // losing ends the win streak
   game.state = "tangled"; clearTimeout(timer);
   bump = [x, y]; status(); paint();
@@ -437,14 +439,24 @@ function openShared(d) {
 function showHelp() { pause(); settings.seenHelp = false; helpOnFirstVisit(); if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); } }
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !["ready", "paused"].includes(game.state) || document.querySelector(".spot")) return;
-  const N = game.N, all = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) all.push([x, y]);
+  // Practice: a toy straight above the cat's head (she's heading right), so one turn up catches it. The real run is kept (and stays paused) and comes back.
+  const tryWas = game, N = tryWas.N, mid = Math.floor(N / 2), all = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) all.push([x, y]);
+  const make = () => {
+    const g = {level: tryWas.level, N, snake: [[mid, mid], [mid - 1, mid], [mid - 2, mid]], dir: "right", queue: [], toy: {x: mid, y: mid - 3, f: tryWas.toy ? tryWas.toy.f : ALL_LOOKS[0]}, caught: 0, target: 3,
+      sleepers: [], nip: [], roll: 0, color: tryWas.color, state: "ready", ...G.freshClock(), timed: false};
+    return g;
+  };
+  const putBack = () => {
+    if (!practiceOn) return;
+    practiceOn = false; clearTimeout(timer); game = tryWas; bump = null; spin = null; swipe = null;
+    $("tapgo").hidden = game.state === "running"; $("tapgo").textContent = game.state === "paused" ? "Paused · tap to go on" : "Swipe or press an arrow to start";
+    status(); paint();
+  };
   const steps = [
-    {say: "Swipe or use arrows to steer", lit: game.snake.map(([x, y]) => [x, y])},
-    {say: "Catch toys; the yarn grows", lit: [[game.toy.x, game.toy.y]]},
-    ...(game.nip.length ? [{say: "Catnip makes her stop and roll", lit: game.nip.map(([x, y]) => [x, y]), key: "nip"}] : []),
-    {say: "Don't hit the edge or yarn" + (game.sleepers.length ? ", lemons, books or tape" : ""), lit: all, tone: "ok", ...(game.sleepers.length ? {key: "sleepers"} : {})},
+    {say: "Catch toys. Don't hit the yarn!", lit: all, outline: [[[mid, mid - 3]]], arrows: [{to: [mid + .5, mid - .15], from: [0, 1], size: 1}], try: {done: () => practiceWon, yes: "", wait: 1400}, leave: putBack,
+     enter() { practiceOn = true; practiceWon = false; practiceRedo = () => { clearTimeout(timer); game = make(); bump = null; status(); paint(); }; practiceRedo(); $("tapgo").hidden = true; }},
   ];
-  G.spotlight({grid: $("board"), w: N, h: N, steps, done: () => { settings.seenHelp = true; markMet(steps); }});
+  G.spotlight({grid: $("board"), w: N, h: N, steps, done: () => { putBack(); settings.seenHelp = true; markMet(steps); }});
 }
 // One new thing a level: after the first visit, things in the way and catnip each get a one-line lesson the first time
 // they're on the rug (`settings.met`).
