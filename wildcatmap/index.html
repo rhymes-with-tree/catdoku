@@ -200,7 +200,8 @@ let state = G.load(STORE);
 let settings = Object.assign({level: 1, style: "pick"}, state.settings);
 let game = state.game || null, view = null, running = false;
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.misses > 0);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null, practiceWon = false;
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && WORLD && !game.won && !running && !$("overlay").classList.contains("show") && !document.querySelector(".spot:not(.trying)");   // (the walkthrough lets taps through only on its try step)
 const levelName = n => `Level ${n} · ${n === 1 ? "2 or 3" : n === 2 ? "4 to 7" : n === 3 ? "10 to 12" : n === 4 ? "14 to 18" : n === 5 ? "20 or 21" : n === 6 ? "25" : "32 to 40"} countries`;
 const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
@@ -292,7 +293,7 @@ function pick(c) {
   if (codesOf(game.cat).includes(c)) {
     hints.clear(); undo.push(); flash = null;
     game.found.push(c); G.sound.play("put");
-    if (game.found.length === codesOf(game.cat).length) win(); else { save(); draw(); }
+    if (game.found.length === codesOf(game.cat).length) { if (practiceOn) { game.won = true; draw(); practiceWon = true; document.dispatchEvent(new Event("keyup")); } else win(); } else { save(); draw(); }
     return;
   }
   game.misses++; game.wrong.push(c); flash = c; G.sound.play("wrong");
@@ -526,16 +527,19 @@ function showHelp() {
 }
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
-  const turn = G.yourTurn(() => game, g => { game = g; save(); }, () => draw());
-  const steps = [
-    {say: "Willow's wild cousin lives here", els: [$("map")]},
-    style() === "pick" ? {say: "Tap a name to fill it in", els: [$("names"), $("map")], try: {done: () => game.found.length > 0 || game.misses > 0, yes: "Filled in!"}, ...turn.upTo}
-      : {say: "Type a name to fill it in", els: [$("typebox"), $("map")], try: {done: () => game.found.length > 0 || game.misses > 0, yes: "Filled in!"}, ...turn.upTo},
-    ...(style() === "pick" ? [{say: "Some names are neighbours", els: [$("names")]}] : []),
-    {say: "Pick how you answer", els: [$("styleSelPills")]},
-    {say: "Stuck? Hint shows one to name", els: [$("hintBtn")]},
-  ];
-  G.spotlight({grid: $("map"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+  // the practice: one country (Spain), with France and Morocco to choose from; the real map is kept, and put back
+  tryWas = {game, view, style: settings.style}; practiceOn = true; practiceWon = false; settings.style = "pick";
+  RANGES.practice = ["the Iberian lynx", "Iberian lynx", "ESP"]; VIEWS.practice = [-12, 6, 34, 46];
+  begin(1, "practice", 5); game.names = ["FRA", "MAR", "ESP"].sort((a, c) => nameOf(a).localeCompare(nameOf(c))); game.timed = false; draw();
+  const right = {say: "Which country is home to the Iberian lynx?", try: {done: () => practiceWon, yes: "", wait: 1500}, leave: putBack};
+  Object.defineProperty(right, "els", {get: () => [$("names").querySelector('[data-c="ESP"]') || $("names"), $("map")], enumerable: true});
+  G.spotlight({grid: $("map"), w: 1, h: 1, steps: [right], done: () => { putBack(); settings.seenHelp = true; save(); }});
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceWon = false;
+  if (tryWas) { game = tryWas.game; view = tryWas.view; settings.style = tryWas.style; tryWas = null; }
+  delete RANGES.practice; delete VIEWS.practice; $("names").dataset.key = ""; view = null; hints.clear(); flash = null; draw();
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
