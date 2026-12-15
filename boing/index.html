@@ -343,7 +343,7 @@ const codeOf = p => p.kind === "ring" ? RING : p.pose;
 const placed = () => game.pieces.filter(p => p.x !== null);
 const asSpring = p => ({x: p.x, y: p.y, kind: codeOf(p)});
 const springsNow = (but) => placed().filter(p => p !== but).map(asSpring);
-const save = () => { if (!game) return; G.save(STORE, {level: game.down || game.level, game: game.over ? null : {level: game.level, seed: game.seed,
+const save = () => { if (!game || practiceOn) return; G.save(STORE, {level: game.down || game.level, game: game.over ? null : {level: game.level, seed: game.seed,
   pieces: game.pieces.map(p => [p.x, p.y, p.pose]), goes: game.goes, hinted: game.hinted, restarted: game.restarted, slipped: game.slipped, down: game.down, ms: game.ms, started: game.started, timed: game.timed}}); };
 // Every place a spring could stand, a step apart along each surface (for the keys, the walkthrough and the marks).
 const standSpots = room => surfaces(room).flatMap(([a, b, y]) => { const out = []; for (let x = Math.ceil((a + SR * .6) / STEP) * STEP; x <= b - SR * .6; x += STEP) if (standOK(room, {x, y}, [])) out.push({x, y}); return out; });
@@ -416,7 +416,9 @@ function dropAt(px, py) {
 function placeAt(i, at) {
   const p = game.pieces[i];
   if (!at || !standOK(game.room, at, springsNow(p).concat([at]))) { G.note(at && springsNow(p).some(s => Math.hypot(s.x - at.x, s.y - at.y) < 2 * SR + 6) ? "Too close to another spring." : "A spring can't stand there.", 2000); return false; }
-  p.x = at.x; p.y = at.y; picked = -1; started(); tray(); save(); G.sound.play("springSet"); return true;
+  p.x = at.x; p.y = at.y; picked = -1; started(); tray(); save(); G.sound.play("springSet");
+  if (practiceOn && fly(game.room, springsNow(), false).end !== "caught") setTimeout(() => practiceOn && !play && toTray(p), 700);
+  return true;
 }
 function turn(p) {
   if (p.kind === "ring") { G.note("A ring is the same whichever way it's turned.", 2000); return; }
@@ -438,6 +440,7 @@ function go() {
 $("goBtn").onclick = go;
 function playDone() {
   const run = play.run; play = null; game.trail = run.path; hud();
+  if (practiceOn) { if (run.end === "caught") { practiceWon = true; document.dispatchEvent(new Event("keyup")); } else for (const p of game.pieces) if (p.x !== null) toTray(p); return; }
   if (run.end === "caught") { G.sound.play("catCheers"); return win(); }
   const fired = new Set(run.fired).size, n = springsNow().length;
   G.note(n && !fired ? (prefs.autoNotes ? "The ball missed every spring. Try them where the dots come down." : "The ball missed every spring. Try them where it comes down.") : "So close! Move a spring a little, or turn it, and try again.", 4000);
@@ -686,31 +689,32 @@ function openShared(d) {
 const GRID = 25, GW = RW / GRID, GH = RH / GRID;
 const sq = (x, y) => [Math.max(0, Math.min(GW - 1, Math.floor(x / GRID))), Math.max(0, Math.min(GH - 1, Math.floor(y / GRID)))];
 const roomMap = () => { const b = canvas.getBoundingClientRect(), s = b.width / VW; return {ox: b.left, oy: b.top, cw: GRID * s, ch: GRID * s}; };
-const turnBack = G.yourTurn(() => game.pieces.map(p => [p.x, p.y, p.pose]), v => { v.forEach(([x, y, pose], i) => { Object.assign(game.pieces[i], {x, y, pose}); }); tray(); save(); });
+// The practice: a one-spring room (level 1's rules), made once. The real room is kept while it's played, and put back after.
+let practiceOn = false, tryWas = null, practiceWon = false, practiceL = null;
+function practiceRoom() {
+  if (!practiceL) { let s = 7, L; while (!(L = makeLevel(s, LV[1]))) s++; practiceL = L; }
+  return practiceL;
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceWon = false; play = null;
+  if (tryWas) { game = tryWas; tryWas = null; }
+  spots = standSpots(game.room); picked = -1; cursor = -1; hints.clear(false); hud(); tray();
+}
 function intro(again) {
   if (!again && G.load(INTRO).seen) return;
   if (!game || !canEdit() || document.querySelector(".spot")) return;
-  const k = game.room.basket;
-  const trail = [...new Set(game.trail.filter((_, i) => i % 3 === 0).map(([x, y]) => sq(x, y).join()))].map(s => s.split(",").map(Number));
-  // a place on the floor near where the ball first lands, away from the answer's springs, for trying out a spring
-  const land = game.trail.find(([, y]) => y > RH - R - 2) || [120, RH];
-  const tryAt = spots.filter(s => s.y === RH && game.answer.every(a => a.y !== s.y || Math.abs(a.x - s.x) > 40)).sort((a, b) => Math.abs(a.x - land[0]) - Math.abs(b.x - land[0]))[0];
-  const coil = game.pieces.findIndex(p => p.kind === "coil");
-  const lit = [...new Set(spots.filter(s => s.x % 20 === 0).map(s => sq(s.x, s.y - 5).join()))].map(s => s.split(",").map(Number));
+  const L = practiceRoom(), ans = L.answer[0];
+  tryWas = game; practiceOn = true; practiceWon = false;
+  game = {level: 1, N: 1, seed: 7, room: L.room, answer: L.answer, goes: 0, hinted: false, restarted: false, over: false, ball: tryWas.ball, timed: false,
+    pieces: L.tray.map(kind => ({kind, colour: SPRING_COLOURS[0], x: null, y: null, pose: UP})), ...G.freshClock()};
+  game.trail = []; spots = standSpots(game.room); picked = -1; cursor = -1; hints.clear(false); hud(); tray();
+  const stood = () => game.pieces[0].x !== null;
   const steps = [
-    {say: "Bounce the ball to Ferguson", lit: [sq(k.x, k.y - 10), sq(k.x, k.y + 10)]},
-    {say: "Springs stand on the floor or on things", lit},
+    {say: "Bounce the yarn to Ferguson", els: [$("springs")], lit: [sq(ans.x, ans.y - LIFT)], try: {done: stood, yes: "", wait: 300}},
+    {say: "", els: [$("goBtn")], try: {done: () => practiceWon, yes: "", wait: 1200}, leave: putBack},
   ];
-  if (prefs.autoNotes) steps.push({say: "The dots show where it goes", lit: trail.filter((_, i) => i % 2 === 0)});
-  if (coil >= 0 && tryAt) steps.push(
-    {say: "Here's a spring: tap to turn it", lit: [sq(tryAt.x, tryAt.y - LIFT)], ...turnBack.from, enter() { turnBack.from.enter(); const p = game.pieces[coil]; if (p.x === null) { p.x = tryAt.x; p.y = tryAt.y; p.pose = UP; tray(); } },
-      try: {done: () => game.pieces[coil].pose !== UP, yes: "Each tap turns it"}},
-    {say: "Drag springs in, and nudge them along", els: [$("springs")], ...turnBack.upTo});
-  steps.push({say: "Then press Go! and watch", els: [$("goBtn")]},
-    {say: "A ring bounces the ball off it", later: true, els: [$("springs")]},
-    {say: "Lying flat, a coil bounces back as high", later: true, els: [$("springs")]},
-    {say: "Stuck? Hint shows where one goes", els: [$("hintBtn")]});
-  G.spotlight({grid: canvas, w: GW, h: GH, map: roomMap, steps, done: () => { const d = G.load(INTRO); G.save(INTRO, {...d, seen: true, met: again ? ["ring", "flat"] : d.met || []}); }});
+  G.spotlight({grid: canvas, w: GW, h: GH, map: roomMap, steps, done: () => { putBack(); const d = G.load(INTRO); G.save(INTRO, {...d, seen: true, met: again ? ["ring", "flat"] : d.met || []}); }});
 }
 function helpCard(tries = 0) {
   if (game && play && !document.querySelector(".spot")) { if (tries < 40) setTimeout(() => helpCard(tries + 1), 250); return; }
