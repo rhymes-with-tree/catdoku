@@ -242,7 +242,8 @@ const PAW_ICON = '<g fill="#E0A526" stroke="#2A2530" stroke-width="1"><ellipse c
 // forgiving" than the fewest exactly, then looser than half as many again). A function, so pawLost can use it before here.
 function goldTaps() { return game.par + Math.max(3, game.par); }
 const hints = G.hinter({game: () => game, key: () => game ? game.awake.join("") : "", draw: () => draw()});   // marks {i}: a cat to tap
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null;   // the walkthrough's practice row is up: nothing of it is saved, graded or counted
+const save = () => practiceOn ? null : G.save(STORE, {settings, game});
 // (Night Light's page moves a player who had reached these rooms there over to here: their level, the room that
 // was out and their best times. It writes settings.levels: 13.)
 // Three wins at a level move you up and three slips (a hint, or a Restart after tapping) move you down: G.ladder.
@@ -311,7 +312,7 @@ function tap(i) {
   flip(i); draw(); save();
   // not while the walkthrough is up: its tap on the middle flat can solve a one-tap building, and the walkthrough puts
   // the building back afterwards anyway (G.yourTurn)
-  if (!awakeCount() && !document.querySelector(".spot")) win();
+  if (!awakeCount() && (practiceOn || !document.querySelector(".spot"))) win();
 }
 $("board").addEventListener("click", e => { const c = e.target.closest(".cat"); if (c) tap(+c.dataset.i); });
 // Keys: the arrows move a cursor, and Space or Enter taps the cat under it.
@@ -345,6 +346,7 @@ $("hintBtn").onclick = hint;
 const goldOK = () => !game.hinted && !game.restarted && game.taps <= goldTaps();
 const goldWhy = () => game.taps <= game.par ? "The fewest taps, with no hint or restart!" : `Within ${goldTaps()} taps, with no hint or restart!`;
 function win() {
+  if (practiceOn) { game.won = true; draw(); return; }   // the practice: sun in every flat, and that's all
   game.won = true; G.finishClock(game);
   // a room with a hint or a restart was counted when that happened; a clean one is a win toward moving up
   let next = game.retried || game.down || game.level;
@@ -416,30 +418,15 @@ function showHelp() {
 // goes back as it was afterwards), then a window, a blind and a wall where the building has them, the goal and Hint.
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
-  const {W, H} = game, xy = i => [i % W, Math.floor(i / W)], all = [...Array(W * H).keys()].map(xy);
-  const mid = Math.floor(H / 2) * W + Math.floor(W / 2), dark = all.filter((_, i) => game.awake[i]);
-  // the first pair of flats with each kind of side between them: [i, j]
-  const pairs = {};
-  for (let i = 0; i < W * H; i++) for (const way of ["r", "d"]) {
-    if ((way === "r" && i % W === W - 1) || (way === "d" && i >= W * (H - 1))) continue;
-    const k = side(i, way).replace(/\d/, ""); if (!pairs[k]) pairs[k] = [i, way === "r" ? i + 1 : i + W];
-  }
-  const showing = change => { let was; return {enter: () => { was = game.awake.slice(); change(); draw(); }, leave: () => { game.awake = was; draw(); }}; };
-  const pairStep = (k, say) => pairs[k] ? [{say, lit: pairs[k].map(xy)}] : [];
-  const turn = G.yourTurn(() => game, g => { game = g; }, draw);
-  let want = "";
+  // The practice row: three flats, all dark. Tap the middle one and the sun shines into all three.
+  tryWas = {game}; practiceOn = true; hints.clear(false);
+  game = {level: 0, W: 3, H: 1, start: [1, 1, 1], awake: [1, 1, 1], par: 1, taps: 0, history: [], won: false, arrows: plainArrows(3, 1), ...G.freshClock()}; game.timed = false; draw();
+  const W = 3, H = 1;
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; ({game} = tryWas); tryWas = null; draw(); };
   const steps = [
-    {say: "These flats need sun", lit: dark.length ? dark : all},
-    {say: "Tap the middle flat", lit: around(mid).map(xy), outline: [[xy(mid)]], ...turn.upTo,
-     enter() { turn.from.enter(); const was = game.awake.slice(); flip(mid); want = game.awake.join(""); game.awake = was; },
-     try: {done: () => game.awake.join("") === want, yes: "It switches, and so do the flats it shines into"}},
-    ...pairStep("window", "A window: they shine into each other"),
-    ...pairStep("blind", "A blind: only the cord's side shines through"),
-    ...pairStep("wall", "A wall: no light either way"),
-    {say: "Get sun into every flat", lit: all, tone: "ok", ...showing(() => { game.awake = game.awake.map(() => 0); })},
-    {say: "Stuck? Hint lights a flat", els: [$("hintBtn")]},
+    {say: "Sun in every flat. Mind the windows and blinds!", lit: [[1, 0]], try: {done: () => game.won, yes: "", wait: 2200}, leave: putBack},
   ];
-  G.spotlight({grid: $("board"), w: W, h: H, steps, map, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("board"), w: W, h: H, steps, map, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 function map() {
   const sq = $("board").children, n = game.W * game.H, a = sq[0].getBoundingClientRect(), z = sq[n - 1].getBoundingClientRect();
