@@ -270,7 +270,7 @@ each `skein-N` is the strands in ink and `skein-N-shape` its outline, which the 
   is one of the kittens), with kitten Marmalade and Willow; the mother cats there are general cats, not Gus's or Peanut's
   parents. Kitten Caboodle gives each word one of `kitten-2`, `-3`, `-5`, `-6` and `-8` or Marmalade's and Willow's kittens
   awake (the list `KITTENS`), grey until its word is spelled, and `kitten-7` is on the gold-paw card.
-  Kit-Ten deals one of four kittens a game and has them grow up beside its title (the list `KITTENS` in
+  Kit-Ten deals one of five kittens a game (Fred, since 2026-12-15, as `kitten-star` for both kitten steps and his end card, then `fred-7` grown up, `fred-1` for his face, `fred-14` and `fred-11` on the end card) and has them grow up beside its title (the list `KITTENS` in
   `kitten/index.html`): sitting, then playing from a 160 tile, then grown up from a 1,280, with a picture for the end
   card pleased (a new best) or asleep, as a kitten and grown up. Gus: `kitten-6`, `kitten-2`, `gus-12`; `kitten-8`
   and `kitten-4`, `gus-8` and `gus-5`; face `gus-1`. Peanut: `kitten-3`, `kitten-5`, `peanut-12`; `kitten-1` and
