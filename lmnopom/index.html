@@ -336,7 +336,8 @@ let game = null, nextId = 1;
 G.pawLost(() => !game || !!settings.tries[game.level] || game.swatted);
 const cv = $("cv"), ctx = cv.getContext("2d");
 const tile = t => ({l: t.l, k: t.k, id: nextId++, oy: 0});
-const save = () => G.save(STORE, {settings, game: game && ["ready", "running", "paused"].includes(game.state) ? {
+let practiceOn = false, practiceEnded = false;   // the walkthrough's practice pile is up: nothing of it is saved, graded or counted
+const save = () => practiceOn ? null : G.save(STORE, {settings, game: game && ["ready", "running", "paused"].includes(game.state) ? {
   level: game.level, seed: game.seed, i: game.i, score: game.score, words: game.words, ms: game.ms, started: game.started, timed: game.timed, swatted: !!game.swatted,
   board: game.board.map(t => t ? t.l + t.k : ""), piece: game.piece && {x: game.piece.x, y: game.piece.y, r: game.piece.r}} : null});
 
@@ -378,7 +379,7 @@ function listWords() {
 }
 
 /* ---------- moving the poms ---------- */
-const busy = () => $("overlay").classList.contains("show") || !!document.querySelector(".spot");
+const busy = () => $("overlay").classList.contains("show") || !!document.querySelector(".spot:not(.trying)");   // a walkthrough step that lets taps through (Your turn) leaves the pile playable
 function begin() {
   if (game.state === "ready") { if (!game.started) G.track(`L-M-N-O-Pom started level ${game.level}`); game.state = "running"; game.started = true; $("tapgo").hidden = true; status(); }
   else if (game.state === "paused") resume();
@@ -432,11 +433,12 @@ function afterSettle() {
     g.fx.push({face: true, x: x0, y: y0, t: 0, T: .75});
     for (const w of words) { const [x, y] = mid(w.cells); g.fx.push({text: `+${w.pts}`, x, y, t: 0, T: 1.1}); }
     const top = words.slice().sort((a, b) => b.pts - a.pts)[0];
-    G.note(`${words.map(w => w.word.toUpperCase()).join(", ")}: ${pts} points` + (g.chain > 1 ? ` (chain × ${g.chain}!)` : top.word.length >= 6 ? " Pounce!" : ""), 2600);
+    if (!practiceOn) G.note(`${words.map(w => w.word.toUpperCase()).join(", ")}: ${pts} points` + (g.chain > 1 ? ` (chain × ${g.chain}!)` : top.word.length >= 6 ? " Pounce!" : ""), 2600);
     status(); listWords(); save();
     return;
   }
   g.chain = 0;
+  if (practiceOn) { practiceEnded = true; return; }   // the practice ends with its word pounced on
   if (g.score >= LV[g.level].goal) return win();
   if (!g.piece && !spawn()) return lose();
   g.phase = "fall"; status(); save();
@@ -468,7 +470,7 @@ function tick(dt) {
   } else if (g.phase === "pounce") {
     g.t += dt; if (g.t > .5) scatter();
   } else if (g.piece) {
-    const pc = g.piece, step = softDown ? SOFT : LV[g.level].ms * slow() / 1000;   // Slower: they fall at two-thirds speed
+    const pc = g.piece, step = softDown ? SOFT : practiceOn ? 1e6 : LV[g.level].ms * slow() / 1000;   // Slower: they fall at two-thirds speed
     if (fits(g.board, cellsOf(pc.p, pc.x, pc.y + 1, pc.r))) { g.lockT = 0; g.fallT += dt; if (g.fallT >= step) { g.fallT = 0; pc.y++; } }
     else { g.lockT += dt; if (g.lockT >= (softDown ? .12 : LOCK)) lock(); }
   }
@@ -649,25 +651,35 @@ function openShared(d) {
 }
 
 /* ---------- how to play ---------- */
+// First visit (and How to play): a practice pile. The player's own pile is put aside (paused) and comes back as it was; nothing of
+// the practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = game; practiceOn = true; practiceEnded = false;
+  const board = new Array(COLS * ROWS).fill(null);
+  board[(ROWS - 1) * COLS + 1] = tile({l: "c", k: 0}); board[(ROWS - 1) * COLS + 3] = tile({l: "t", k: 0});
+  game = {level: 1, seed: 1, i: 0, board, piece: {p: [tile({l: "a", k: 0})], x: 3, y: 0, r: 0}, score: 0, words: [], chain: 0, phase: "fall", fallT: 0, lockT: 0, t: 0, fx: [], state: "running", started: true, timed: false, ms: 0};
+  softDown = false; $("tapgo").hidden = true; status(); listWords(); paintNext();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceEnded = false; game = tryWas; tryWas = null; softDown = false;
+  if (game.state === "running") game.state = "paused";
+  $("tapgo").hidden = game.state !== "paused" && game.state !== "ready"; $("tapgo").textContent = game.state === "paused" ? "Paused · tap to go on" : "Tap to start";
+  status(); listWords(); paintNext();
+}
 function showHelp() { pause(); settings.seenHelp = false; helpOnFirstVisit(); if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); } }
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !["ready", "paused", "running"].includes(game.state) || document.querySelector(".spot")) return;
   if (game.state === "running") pause();
-  const row = y => Array.from({length: COLS}, (_, x) => [x, y]);
-  const top = row(0), bottom = [...row(ROWS - 2), ...row(ROWS - 1)];
+  // The practice pile: a C and a T on the bottom row with a gap between, and an A falling from the top. Drag the A over the gap
+  // (it falls nowhere by itself), then flick down: CAT lights, the points pop up and the pile is pounced on.
   const steps = [
-    {say: "Drag falling letters, or use arrows", lit: top, els: [$("leftBtn"), $("rightBtn")]},
-    {say: "Tap to turn a string of pompoms", lit: top, els: [$("turnBtn")]},
-    {say: "Flick down to drop", els: [$("dropBtn")]},
-    {say: "Spell words across or down", lit: bottom, tone: "ok"},
-    // scoring details wait for How to play: the first round shows how it goes
-    {say: "Long words, rare letters: more points", els: [$("nextCv")], later: true},
-    {say: "2L doubles a letter, 2W a word", els: [$("nextCv")], later: true},
-    ...(LV[game.level].fluff ? [{say: "A fluffball is any letter", els: [$("nextCv")], key: "fluff"}] : []),
-    {say: `Get ${LV[game.level].goal} points before the pile reaches the top`, lit: top, els: [$("score")]},
-    {say: "Stuck? Swat the bottom rows (once)", els: [$("swatBtn")]},
+    {say: "Spell words to clear letters", lit: [[3, 0], [2, ROWS - 1]], try: {done: () => !drag && !!game.piece && game.piece.x === 2}, enter: enterPractice},
+    {say: "", lit: Array.from({length: ROWS}, (_, y) => [2, y]), try: {done: () => practiceEnded, yes: "", wait: 600}, leave: putBack},
   ];
-  G.spotlight({grid: cv, w: COLS, h: ROWS, steps, done: () => { settings.seenHelp = true; markMet(steps); }});
+  G.spotlight({grid: cv, w: COLS, h: ROWS, steps, done: () => { putBack(); settings.seenHelp = true; markMet(steps); }});
 }
 // One new thing a level: after the first visit, fluffballs (level 3) and pompoms already down (level 4) each get a
 // one-line lesson the first time they turn up (`settings.met`).
