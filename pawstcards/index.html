@@ -265,7 +265,8 @@ const tries = G.lives({el: $("hearts"), per: TRIES, max: TRIES, on: "place", uni
 // played keeps). trips: trips finished, for the warm-ups (a player from before it was counted has had theirs).
 let saved = G.load(KEY), settings = Object.assign({style: "pick", trips: saved.settings ? WARM : 0}, saved.settings), recent = saved.recent || [], game = null, busy = false;
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.res.some(r => !r.first) || cardsUsed() > GOLD_CARDS);
-const save = () => G.save(KEY, {settings, recent, game});
+let practiceOn = false, tryWas = null, practiceWon = false;
+const save = () => { if (!practiceOn) G.save(KEY, {settings, recent, game}); };
 const style = () => settings.style;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const current = () => game.trip[game.i] && game.trip[game.i].c;
@@ -465,19 +466,20 @@ function answer(c, btn) {
       G.note(`Sorry! Pinecone's in ${theName(nameOf(code))}.`, 2600);
       return reveal();
     }
-    G.note(`Not ${theName(nameOf(c))}. One more try!`, 2500);
+    if (!practiceOn) G.note(`Not ${theName(nameOf(c))}. One more try!`, 2500);
     save(); show(); focusTyping();
     return;
   }
   game.res.push({c, first: !card.wrong.length && !card.hints, found: true, hinted: card.hints > 0, cards: card.read.length});
   if (btn) btn.className = "right";
-  G.note(card.wrong.length || card.hints ? `${nameOf(c)}, yes.` : `${nameOf(c)}! First try.`, 1800);
+  if (!practiceOn) G.note(card.wrong.length || card.hints ? `${nameOf(c)}, yes.` : `${nameOf(c)}! First try.`, 1800);
   reveal();
 }
 // The paw prints lift: every postcard read shows the words they covered.
 function reveal() {
   $("guess").blur();
   game.card.seen = true; save(); show();
+  if (practiceOn) { practiceWon = true; document.dispatchEvent(new Event("keyup")); }
   $("postcard").scrollIntoView({block: "nearest", behavior: "smooth"});
   setTimeout(() => { const b = $("nextBtn"); if (b) b.focus({preventScroll: true}); }, 50);
 }
@@ -543,16 +545,24 @@ document.addEventListener("keydown", e => {
 
 /* ---------- how to play ---------- */
 function walkthrough() {
-  if (!game) return;
+  if (!game || practiceOn || document.querySelector(".spot")) return;
+  // Practice: one place (France), a question, her answer, then the place from four names.
+  const code = "FRA";
+  if (!hasCards(code)) { loadCards(code).then(() => walkthrough(), () => {}); return; }
+  tryWas = {game, style: settings.style};
+  practiceOn = true; practiceWon = false; settings.style = "pick"; $("styleSel").value = "pick";
+  game = {style: "pick", warm: true, trip: tripOf([code]), i: 0, res: [], card: freshCard(), hinted: false, restarted: false, won: false, timed: false, ...G.freshClock()};
+  show();
+  const putBack = () => {
+    if (!practiceOn) return;
+    practiceOn = false; game = tryWas.game; settings.style = tryWas.style; $("styleSel").value = settings.style; tryWas = null;
+    G.note(""); show();
+  };
   const steps = [
-    {say: "Pinecone's on vacation", lit: [[0, 0]], outline: []},
-    {say: "Her paws hide where she is", lit: [[0, 0]], outline: []},
-    {say: "Ask what she's learned", lit: [], els: [[$("ask"), $("stamps")]]},
-    {say: `She'll answer ${MAX_CARDS} messages a place`, lit: [], els: [$("ask")]},
-    {say: "Then say where she is: two tries", lit: [], els: [() => style() === "pick" ? $("choices") : $("typebox")], later: true},
-    {say: "Pick how you answer", lit: [], els: [$("styleSelPills")]},
-    {say: "Stuck? Hint (costs the gold paw)", lit: [], els: [$("hintBtn")]}];
-  G.spotlight({grid: $("postcard"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+    {say: "Where is she?", get els() { return [document.querySelector("#stamps .k-history") || $("stamps")]; }, try: {done: () => game.card.read.length > 0}},
+    {say: "", lit: [[0, 0]], outline: [], auto: 2500},
+    {say: "", get els() { return [[...$("choices").children].find(b => b.textContent === nameOf(code)) || $("choices")]; }, try: {done: () => practiceWon, tone: "ok", wait: 1500}, leave: putBack}];
+  G.spotlight({grid: $("postcard"), w: 1, h: 1, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 $("helpBtn").onclick = () => game && game.won ? G.helpLater() : walkthrough();
 
