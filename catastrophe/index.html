@@ -235,7 +235,8 @@ let game = state.game || null, busy = false;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
 const hints = G.hinter({game: () => game, key: () => game ? game.history.join() : "", draw: () => drawHint()});   // marks {pot, cells}
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null;   // the walkthrough's practice rug is up: nothing of it is saved, graded or counted
+const save = () => practiceOn ? null : G.save(STORE, {settings, game});
 const playing = () => game && !game.won && !busy && !$("overlay").classList.contains("show");
 const levelName = n => { const [W, H, K] = levelOf(n); return `Level ${n} · ${W} × ${H}, ${K} colours`; };
 const build = G.builder([levelOf, patchesOf, bestPots, plainPots, potsFor, makeRug], "makeRug");
@@ -394,6 +395,7 @@ const goldOK = () => !game.hinted && !game.restarted && used() <= game.pots;
 // once a puzzle as it ends.
 const climb = G.ladder("catastrophe", MAX_LEVEL);
 function win() {
+  if (practiceOn) { game.won = true; setTimeout(() => { if (game.won) draw(); }, 600); return; }   // the practice: the rug is all one colour, and Crunch naps on it
   game.won = true;
   G.finishClock(game);
   // a hint, or running over the pots, keeps you on the same level
@@ -465,20 +467,16 @@ function showHelp() {
 // board just while the step is up), the goal and Hint.
 function helpOnFirstVisit() {
   if (!game || !playing() || settings.seenHelp || document.querySelector(".spot")) return;
-  const {W, H} = game, xy = i => [i % W, Math.floor(i / W)], all = [...Array(W * H).keys()];
-  const before = dyedPart(game.cells), way = bestPots(W, H, game.cells, game.K, 60) || [], c = way[0];
-  const after = c === undefined ? before : dyedPart(dye(game.cells, c));
-  const turn = G.yourTurn(() => game, g => { game = g; }, () => draw()), h0 = game.history.length;
+  // The practice rug: 3 × 3, two colours, the corner's dyed part dashed. Tip the other colour's pot and it all goes one colour.
+  tryWas = {game}; practiceOn = true; hints.clear(false);
+  const cells = [0, 0, 1, 0, 1, 1, 1, 1, 1];
+  game = {level: 0, W: 3, H: 3, K: 2, start: cells.slice(), cells: cells.slice(), par: 1, pots: 1, history: [], won: false, ...G.freshClock()}; game.timed = false; draw();
+  const W = 3, H = 3;
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; ({game} = tryWas); tryWas = null; draw(); };
   const steps = [
-    {say: "The dashed line: dyed so far", lit: [...before.keys()].map(xy)},
-    // Your turn: tip the best first pot for real and watch the dye spread (G.yourTurn mops it up afterwards)
-    ...(c === undefined ? [{say: "Tap a pot to tip it", els: [$("pots")]}] : [
-      {say: "Tap this pot", els: [() => $("pots").children[c]], try: {done: () => game.history.length > h0}, ...turn.from},
-      {say: "Dye spreads into its colour", lit: [...after.keys()].map(xy), ...turn.upTo}]),
-    {say: "All one colour before pots run out", lit: all.map(xy), tone: "ok", els: [$("count")]},
-    {say: "Stuck? Hint marks the next pot", els: [$("hintBtn")]},
+    {say: "All one color", els: [() => $("pots").children[1]], try: {done: () => game.won, yes: "", wait: 2400}, leave: putBack},
   ];
-  G.spotlight({grid: $("board"), w: W, h: H, steps, map, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("board"), w: W, h: H, steps, map, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 // Where the squares are on the page: the rug fills the board's width, below the strip the cat sits in.
 function map() {
