@@ -513,9 +513,9 @@ function fire(p) {
   const said = o < 0 ? "Grabbed! A cat's got the feather." : o === p ? "It came straight back out." : `It popped out at the other ${known()[p].n}.`;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   G.sound.play("ub.feather"); if (o === p) G.sound.play("ub.back", {}, still ? .1 : .42); else if (o >= 0) G.sound.play("ub.out", {}, still ? .1 : .84); else G.sound.play("ub.grab", {}, still ? .1 : .42);
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { update(); save(); G.note(said, 2500); return; }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { update(); save(); if (!game.tutorial) G.note(said, 2500); return; }
   busy = true;
-  const done = () => { busy = false; if (game !== g0) return; $("wands").innerHTML = ""; update(); save(); G.note(said, 2500); };
+  const done = () => { busy = false; if (game !== g0) return; $("wands").innerHTML = ""; update(); save(); if (!game.tutorial) G.note(said, 2500); else if (game.shots.length) document.dispatchEvent(new Event("keyup")); };
   const go = (w, frames, ms, then) => { const a = w.animate(frames, {duration: ms, easing: "ease-in-out", fill: "forwards"}); a.onfinish = then; };
   const w = wandAt(p);
   // in under the blanket…
@@ -705,6 +705,7 @@ function slip() {
   save();
 }
 function win() {
+  if (game.tutorial) { game.won = true; keys.hide(); hints.clear(false); showCats(); update(); requestAnimationFrame(() => $("quilt").classList.add("off")); setTimeout(() => document.dispatchEvent(new Event("keyup")), 300); return; }
   game.won = true; G.finishClock(game); keys.hide(); hints.clear(false); G.note("");
   // a blanket with a hint, a peek or a restart was counted when that happened; a clean one is a win toward moving up
   let next = game.down || game.level;
@@ -824,112 +825,46 @@ function ubTrace(N, cats, p) {
 // column (it grabs the feather), the column beside it (the feather turns away and comes out on the left) and the right
 // side's second slot (the cat beside it sends it straight back).
 const tut = N => ({cat: 2 * N + N - 1, clear: 0, grab: N - 1, turn: N - 2, back: N + 1});
-function tutStart() {
-  const N = game.N, t = tut(N), cats = [t.cat], h = new Uint8Array(N * N); h[t.cat] = 1;
+function tutStart(two) {
+  const N = 3, t = tut(N), cats = two ? [t.cat, t.cat - 2].sort((a, b) => a - b) : [t.cat], h = new Uint8Array(N * N); for (const i of cats) h[i] = 1;
   const res = [...Array(4 * N).keys()].map(p => ubFire(N, (x, y) => h[y * N + x], p));
-  game = {...JSON.parse(JSON.stringify(game)), tutorial: true, k: 1, cats, res, shots: [], marks: new Array(N * N).fill(0), history: [],
+  game = {...JSON.parse(JSON.stringify(game)), tutorial: true, N, k: cats.length, cats, res, shots: [], marks: new Array(N * N).fill(0), history: [],
     won: false, hinted: false, peeked: false};
-  hints.clear(false); draw();
+  hints.clear(false); if ($("under")) $("under").innerHTML = ""; if ($("runs")) $("runs").innerHTML = ""; draw();
 }
 // The slot's place in the walkthrough's (N+2)-square grid.
 const slotSq = p => { const N = game.N, s = Math.floor(p / N), j = p % N + 1; return [[j, 0], [N + 1, j], [j, N + 1], [0, j]][s]; };
-// The feather toy, shown off over the blanket: a stand-in drawing until the toy's own picture comes.
-function showToy() {
-  hideToy();
-  const S = game.N * 100, W = S * 1.04, H = W * 110 / 600, g = el("g", {id: "tuttoy"}, $("svg"));
-  toyPic(g, (S - W) / 2, S * 0.5 - H / 2, W, H);
-}
-const hideToy = () => { const t = $("tuttoy"); if (t) t.remove(); };
-// The blanket turned back over the cat's square, and the cat asleep there.
-function tutReveal() {
-  const old = $("tutcat"); if (old) old.remove();
-  const g = el("g", {id: "tutcat"}, $("svg"));
-  game.cats.forEach((i, n) => {
-    const [cx, cy] = centre(i);
-    el("rect", {x: cx - 48, y: cy - 48, width: 96, height: 96, rx: 14, fill: "#F7F8F3", stroke: "#8D78AD", "stroke-width": 3}, g);
-    el("image", {href: catSrc(NAPPERS[n]), x: cx - 46, y: cy - 46, width: 92, height: 92}, g);
-  });
-}
-// The second practice cat, two squares left of the first, for the U-turn with a cat on each side; and taking it away
-// again if the walkthrough steps back.
-const tutTwo = on => { const t = tut(game.N), two = t.cat - 2; game.cats = on ? [t.cat, two].sort((a, b) => a - b) : [t.cat]; };
-// One feather's run drawn over the blanket, as a dotted line with an arrow, and what its slots would show (a pair
-// gets the next number up). Returns the squares to light: the run's, its slots' and the cat's.
-function tutRun(p, hidden) {
-  undemo();
-  // the path goes under the slots' marks; the example's own marks go on top (both in #demo, taken away together)
-  const N = game.N, {out, pts} = ubTrace(N, game.cats, p), lit = new Set(), demo = el("g", {id: "demo"}, $("svg")), g = el("g", {}, demo);
-  const path = el("g", {}); $("svg").insertBefore(path, $("slots")); demo.pathLayer = path;
-  const line = runLine(pts, out, p).map(q => q.join(",")).join(" ");
-  el("polyline", {points: line, fill: "none", stroke: "#2A2530", "stroke-width": 15, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: .25}, path);
-  el("polyline", {points: line, fill: "none", stroke: "#E16A4A", "stroke-width": 9, "stroke-dasharray": "2 16", "stroke-linejoin": "round", "stroke-linecap": "round", "marker-end": "url(#demoArrow)"}, path);
-  for (let j = 1; j < pts.length; j++) {
-    const [ax, ay] = pts[j - 1], [bx, by] = pts[j], n = Math.ceil(Math.hypot(bx - ax, by - ay) / 25);
-    for (let t = 0; t <= n; t++) {
-      const x = ax + (bx - ax) * t / n, y = ay + (by - ay) * t / n;
-      if (x > 0 && y > 0 && x < N * 100 && y < N * 100) lit.add(`${Math.floor(x / 100) + 1},${Math.floor(y / 100) + 1}`);
-    }
-  }
-  const mk = q => { const [cx, cy] = slotXY(q), s = el("g", {class: "slot done", transform: `translate(${cx} ${cy})`}, g); el("circle", {r: 44, fill: "#F7F8F3"}, s); return s; };
-  const rot = q => [90, 180, 270, 0][Math.floor(q / N)], pairs = Object.values(known()).filter(k => k.kind === "pair").length / 2;
-  // (a slot already tried shows its own mark)
-  if (known()[p]) {}
-  else if (out < 0) slotMark(mk(p), {kind: "grab"}, rot(p));
-  else if (out === p) slotMark(mk(p), {kind: "back"}, rot(p));
-  else { slotMark(mk(p), {kind: "pair", n: pairs + 1}, rot(p)); slotMark(mk(out), {kind: "pair", n: pairs + 1}, rot(out)); }
-  lit.add(slotSq(p).join(",")); if (out >= 0) lit.add(slotSq(out).join(","));
-  if (!hidden) for (const c of game.cats) lit.add(`${c % N + 1},${Math.floor(c / N) + 1}`);
-  return [...lit].map(q => q.split(",").map(Number));
-}
 const undemo = () => { const d = $("demo"); if (d) { if (d.pathLayer) d.pathLayer.remove(); d.remove(); } };
 // two: the first blanket with two or more cats, after the walkthrough, shows the U-turn between two cats on the
 // practice blanket (the one move a second cat brings), then your blanket comes back.
 function helpOnFirstVisit(two) {
   if (!game || !playing() || document.querySelector(".spot")) return;
   if (two ? !settings.seenHelp || settings.metTwo || game.k < 2 || game.tutorial : settings.seenHelp) return;
-  const N = game.N, W = N + 2, sq = [], ring = [], t = tut(N), k = game.k;
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) sq.push([x + 1, y + 1]);
-  for (let j = 1; j <= N; j++) ring.push([j, 0], [W - 1, j], [j, W - 1], [0, j]);
-  const turn = G.yourTurn(() => game, g => { game = g; }, draw);
-  // a first visit at level 1 leaves out the U-turn between two cats; anywhere else it's in, and counts as met
+  const k = game.k, N = 3, W = N + 2, t = tut(N);
   const sawTwo = helpTapped || k >= 2;
-  const column = [slotSq(t.grab), ...[...Array(N).keys()].map(y => [N, y + 1])];
-  // a step whose squares are worked out as it comes up
-  // (hidden: the cat stays under the blanket, and its square isn't lit; two: the second cat is there too)
-  const run = (p, say, more = {}) => { const st = {say, lit: [], restore: turn.from.restore, ...more,
-    enter() { tutTwo(!!more.two); if (!more.hidden) tutReveal(); st.lit.splice(0, st.lit.length, ...tutRun(p, more.hidden)); }}; return st; };
-  const steps = [
-    {say: "A cat is hiding under the blanket", lit: sq, restore: turn.from.restore, enter() { turn.from.enter(); tutStart(); }},
-    {say: "Cats love the feather toy", els: [() => $("tuttoy") || $("svg")], restore: turn.from.restore, enter: showToy, leave: hideToy},
-    // each try goes straight on once the feather's in, to a step that says what happened and waits for a tap
-    {say: "Tap this spot to slide it in", lit: [slotSq(t.clear)], restore: turn.from.restore,
-     try: {done: () => game.tutorial && game.shots.includes(t.clear)}},
-    run(t.clear, "Straight through: no cat", {hidden: true, leave: undemo}),
-    {say: "Now this one", lit: [slotSq(t.grab)], restore: turn.from.restore,
-     try: {done: () => game.tutorial && game.shots.includes(t.grab)}},
-    {say: "Stolen! He's in this column", lit: column, restore: turn.from.restore, enter() { undemo(); tutTwo(false); tutReveal(); }},
-    run(t.turn, "A cat close by bats it aside"),
-    // the last practice step on a first visit at level 1, so leaving it puts your own blanket back
-    run(t.back, "Or like this.", sawTwo ? {} : {leave: turn.upTo.leave}),
-    // the last practice step: leaving it puts your own blanket back
-    // the U-turn between two cats waits for the first blanket with two (or How to play): "two", below
-    run(t.turn, "A cat on each side sends it back", {two: true, leave: turn.upTo.leave, twoCats: true}),
-    {say: "Tap a square to mark a lump", lit: sq},
-    {say: `${2 * N} feathers or fewer for a gold paw`, lit: ring, later: true},
-    {say: "All lumps down? Lift the blanket!", els: [$("liftBtn")]},
-    {say: "Dot: a square with no cat", els: [$("dotBtn")]},
-    {say: "Stuck? Hint shows a slot to try", els: [$("hintBtn")]},
-  ];
+  // the practice is on a 3 × 3 blanket, whatever the size of the one that's out (which is put away, and comes back)
+  const turn = G.yourTurn(() => game, g => { game = g; }, draw);
+  const slot = p => { const s = Math.floor(p / N), j = p % N + 1; return [[j, 0], [N + 1, j], [j, N + 1], [0, j]][s]; };
+  const shot = p => () => game.tutorial && game.shots.includes(p);
+  const tryShot = (p, say, extra = {}) => ({say, lit: [slot(p)], try: {done: shot(p), yes: "", wait: 1100}, ...extra});
+  turn.from.enter(); tutStart(two);
+  const clean = () => { undemo(); if ($("under")) $("under").innerHTML = ""; if ($("runs")) $("runs").innerHTML = ""; $("quilt") && $("quilt").classList.remove("off"); };
+  const putBack = () => { clean(); turn.putBack(); $("quilt") && $("quilt").classList.remove("off"); };
   if (two) {
-    const twoSteps = [
-      {say: "Now two cats", lit: sq, restore: turn.from.restore, enter() { turn.from.enter(); tutStart(); }},
-      run(t.turn, "A cat on each side sends it back", {two: true, leave: turn.upTo.leave}),
-      {say: `Find all ${k}`, lit: sq}];
-    G.spotlight({grid: $("grid"), w: W, h: W, steps: twoSteps, map, lesson: true, done: () => { undemo(); turn.putBack(); settings.metTwo = true; save(); }});
+    G.spotlight({grid: $("grid"), w: W, h: W, steps: [tryShot(t.turn, "", {leave: putBack})], map, lesson: true, done: () => { putBack(); settings.metTwo = true; save(); }});
     return;
   }
-  G.spotlight({grid: $("grid"), w: W, h: W, steps: steps.filter(st => !st.twoCats || sawTwo), map,
-    done: () => { undemo(); turn.putBack(); settings.seenHelp = true; if (sawTwo) settings.metTwo = true; save(); }});
+  const steps = [
+    tryShot(t.clear, "Find the cat"),
+    tryShot(t.grab, ""),
+    {say: "", lit: [[t.cat % N + 1, Math.floor(t.cat / N) + 1]], try: {done: () => game.tutorial && game.marks[t.cat] === 1, yes: "", wait: 500}},
+    {say: "", els: [$("liftBtn")], try: {done: () => game.tutorial && game.won, yes: "", wait: 1800}},
+    {say: "", lit: [], enter() { tutStart(); }, ...tryShot(t.turn, "")},
+    {...tryShot(t.turn, ""), enter() { tutStart(true); }, leave: putBack},
+  ].filter(st => !st.twoCats);
+  if (!sawTwo) steps.pop(), steps[steps.length - 1].leave = putBack;
+  G.spotlight({grid: $("grid"), w: W, h: W, steps, map,
+    done: () => { putBack(); settings.seenHelp = true; if (sawTwo) settings.metTwo = true; save(); }});
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
