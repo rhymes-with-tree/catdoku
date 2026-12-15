@@ -426,6 +426,7 @@ const build = G.builder([shuffle, runOf, revealFront, takes, claimable, placeToy
   featureAt, params, cloneModel, solveModel, makeLevel], "makeLevel");
 
 /* ---------- game state ---------- */
+let practiceOn = false, tryWas = null;   // the walkthrough's practice room is up: nothing of it is saved, graded or counted
 let S = null, effects = [], leaving = [], now = 0, kbAt = -1;   // kbAt: the basket the keyboard cursor is on (in S.baskets)
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !S || !S.level || S.over || S.d.helped || S.d.restarted);
@@ -575,7 +576,7 @@ function update(dt) {
     if (b.clearAt && now >= b.clearAt) {
       b.gone = true; S.sets++; G.sound.play("word");   // a basket of one toy
       leaving.push({b, t0: now});
-      G.note(`${nameOf(basketKind(b))} all tidied!`); arrive(b); buildBg(); hud();
+      if (!practiceOn) G.note(`${nameOf(basketKind(b))} all tidied!`); arrive(b); buildBg(); hud();
     }
   }
   if (S.over) return;
@@ -620,6 +621,7 @@ function pop(t, p, delay) { effects.push({kind: t.kind, x: p.x, y: p.y, spin: t.
 // a gold paw gets Laya, strutting off with her tail up, in place of the random cat photo
 function layaPic() { const im = new Image(); im.className = "layapic"; im.src = "../cats/laya-3.webp"; im.alt = "Laya strutting, tail up"; return im; }
 function win() {
+  if (practiceOn) { S.over = true; return; }   // the practice: every toy tidied, and that's all
   S.over = true;
   G.track(`Toy Box level ${S.level} done`);
   const result = G.finishClock(S);
@@ -754,7 +756,7 @@ function tip(key) {
 // A basket whose front row holds two different toys.
 const mixedFront = b => { const it = b.items, n = it.length; return !b.done && n >= 2 && n % 2 === 0 && it[n - 1].kind !== it[n - 2].kind; };
 function checkTips() {
-  if (!S || S.over) return;
+  if (!S || S.over || practiceOn) return;
   if (live().some(b => mixedFront(b) && landed(b))) setTimeout(() => tip("pick"), 500);
   if (inTrack() >= S.C * 0.75) setTimeout(() => tip("full"), 300);  // when the counter turns yellow
 }
@@ -1056,7 +1058,7 @@ const keys = G.gridKeys({on: () => S && !S.over && !loading, start: () => Math.m
 let last = performance.now();
 function loop(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t; now += dt;
-  if (S && sprites.length) { if (!document.querySelector(".spot")) update(dt); draw(); }   // the room waits while a spotlight is up
+  if (S && sprites.length) { if (practiceOn || !document.querySelector(".spot")) update(dt); draw(); }   // the room waits while a spotlight is up
   requestAnimationFrame(loop);
 }
 
@@ -1117,27 +1119,27 @@ function intro(again) {
   const seen = G.load("toybox.tips");
   if (!again && seen.intro) return;
   if (!S || loading || S.over || document.querySelector(".spot")) { if (!again) setTimeout(intro, 400); return; }
-  const bs = live().filter(b => b.items.length && !b.done);
-  // the basket the level's solver would tip first, else any with toys
-  const first = (S.d.moves || []).map(m => Array.isArray(m) ? m[0] : m).find(i => typeof i === "number" && S.baskets[i] && bs.includes(S.baskets[i]));
-  const b1 = first !== undefined ? S.baskets[first] : bs[0];
-  if (!b1) return;
-  const k = b1.items[b1.items.length - 1].kind, to = live().find(o => o !== b1 && !o.done && takes(o, k));
-  // the tidiest basket, other than the first one if another has a run of two or more
-  const byTidy = bs.slice().sort((a, b) => runOf(b) - runOf(a) || b.items.length - a.items.length);
-  const tidy = byTidy.find(b => b !== b1 && runOf(b) >= 2) || byTidy[0];
+  // The practice room: two baskets. One holds two toys; the other six of the same kind. Tip the small one and its toys roll to the
+  // other, which fills with eight and is carried off.
+  tryWas = {S, effects, leaving, kbAt}; practiceOn = true; kbAt = -1; effects = []; leaving = [];
+  const C = 8, kind = 0, same = n => Array(n).fill(kind), no = n => Array(n).fill(false);
+  const d = {C, k: 1, toys: [same(2), same(6)], hid: [no(2), no(6)], only: [-1, -1], mover: -1, gift: [no(2), no(6)], fork: false, look: KINDS.map(k => G.pickLook(k, offToys))};
+  S = {level: 0, N: 0, ...G.freshClock(), d, C, k: 1, baskets: [], slots: Array(C).fill(null), offset: 0, sets: 0, helpers: {...HELPERS}, over: false, stuck: 0, forkOver: false};
+  d.toys.forEach((kinds, bi) => {
+    const b = makeBasket(ORDER[bi]);
+    kinds.forEach(k => { const t = toy(k, false); t.wasHidden = false; t.where = {t: "b", b}; b.items.push(t); });
+    S.baskets.push(b);
+  });
+  for (const b of S.baskets) for (const t of b.items) { const p = target(t); t.x = p.x; t.y = p.y; }
+  buildBg(); hud();
+  const b1 = S.baskets[0], n1 = b1.items.length;
   const front = b => { const fr = (b.items.length - 1) >> 1, p = frame(b, 48 + CELL * (b.rows - 1 - fr) - CELL / 2 - 4, 0); return toPage(p.x, p.y); };
-  const n1 = b1.items.length;
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; ({S, effects, leaving, kbAt} = tryWas); tryWas = null; buildBg(); hud(); };
   const steps = [
-    // Your turn: tip the first basket for real (it's kept: the walkthrough always pointed at this one)
-    {say: "Tap this basket", shapes: () => [{poly: basketShape(b1)}, {arrow: front(b1), from: [-b1.dx, -b1.dy], size: 40 * pageScale()}],
-     try: {done: () => b1.items.length < n1, yes: "Its front toys roll out"}},
-    {say: "They roll to a match or empty basket", shapes: () => [trackBand(), ...(to ? [{poly: basketShape(to)}] : [])]},
-    {say: "One kind fills a basket", shapes: () => [{poly: basketShape(tidy)}]},
-    {say: "Don't jam the track!", els: [$("meter")], shapes: () => [trackBand()]},
-    {say: "Helpers get you unstuck", els: [[...document.querySelectorAll(".helpers button")]], later: true},
+    {say: "One basket for each kind of toy", shapes: () => [{poly: basketShape(b1)}, {arrow: front(b1), from: [-b1.dx, -b1.dy], size: 40 * pageScale()}],
+     try: {done: () => S.over, yes: "", wait: 1500}, leave: putBack},
   ];
-  G.spotlight({grid: canvas, w: 1, h: 1, steps, done: () => { const s = G.load("toybox.tips"); s.intro = true; G.save("toybox.tips", s); }});
+  G.spotlight({grid: canvas, w: 1, h: 1, steps, done: () => { putBack(); const s = G.load("toybox.tips"); s.intro = true; G.save("toybox.tips", s); }});
 }
 $("helpBtn").onclick = () => helpCard();
 
