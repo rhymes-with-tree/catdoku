@@ -143,7 +143,8 @@ let state = G.load(STORE);
 let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, win0 = null, running = false, matching = false;   // matching: the moment after the last turn, before Fitz lies down
 G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.count > win0.par);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null, practiceWon = false;
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !running && !$("overlay").classList.contains("show");
 const levelName = n => `Level ${n} · ${LEVELS[n].panes} panes, ${LEVELS[n].n}×${LEVELS[n].n}`;
 const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp?v=2026-12-15.2`;
@@ -211,7 +212,11 @@ function turn(k) {
   game.started = true; hints.clear(); undo.push();
   game.turns[k] = (game.turns[k] + 1) % 4; game.count++;
   G.sound.play("tap"); save(); draw();
-  if (solved()) win();
+  if (solved()) {
+    if (!practiceOn) return win();
+    game.won = true; matching = true; draw(); practiceWon = true; document.dispatchEvent(new Event("keyup"));
+    setTimeout(() => { matching = false; if (practiceOn) draw(); }, 1200);
+  }
 }
 // on pointerdown (a redraw during the tap would lose the click), and on click only from the keyboard (Tab, then Space)
 $("panes").addEventListener("pointerdown", e => { const b = e.target.closest(".pane"); if (b) { e.preventDefault(); turn(+b.dataset.k); } });
@@ -310,16 +315,19 @@ function showHelp() {
 }
 function helpOnFirstVisit() {
   if (!game || !playing() || document.querySelector(".spot") || settings.seenHelp) return;
-  const turnIt = G.yourTurn(() => game, g => { game = g; }, () => draw());
-  const panes = () => [...$("panes").children];
-  const steps = [
-    {say: "Tap a pane to turn it", els: panes(), try: {done: () => game.count > 0, yes: "Turned"}, ...turnIt.upTo},
-    {say: "Overlapping colours mix", els: [$("floorGrid")]},
-    {say: "Make the light match the nap spot", els: [$("spot")]},
-    {say: "Par: the fewest turns", els: [$("count")]},
-    {say: "Stuck? Hint shows a pane", els: [$("hintBtn")]},
-  ];
-  G.spotlight({grid: $("floor"), w: 1, h: 1, steps, done: () => { settings.seenHelp = true; save(); }});
+  // the practice: two panes, one of them a turn short of the nap spot; the real window is kept, and put back
+  tryWas = {game, win0}; practiceOn = true; practiceWon = false;
+  begin(1, 5); const sol = win0.sol; win0.start = sol.map((v, k) => k === 1 ? (v + 3) % 4 : v); win0.par = 1;
+  game.turns = win0.start.slice(); game.timed = false; draw();
+  const step = {say: "Turn the paned glass to make Fitz's nap spot", try: {done: () => practiceWon, yes: "", wait: 2400}, leave: putBack};
+  Object.defineProperty(step, "els", {get: () => [$("panes").children[1] || $("panes")], enumerable: true});
+  G.spotlight({grid: $("floor"), w: 1, h: 1, steps: [step], done: () => { putBack(); settings.seenHelp = true; save(); }});
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; practiceWon = false; matching = false;
+  if (tryWas) { game = tryWas.game; win0 = tryWas.win0; tryWas = null; }
+  hints.clear(); cursor = -1; $("panes").innerHTML = ""; draw();
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
