@@ -75,11 +75,13 @@
 // have holes in them once it's opened out. Each mark on the folded paper makes a hole in every layer under it.
 const LEVELS = [null, {n: 4, folds: 1, marks: 1}, {n: 4, folds: 2, marks: 1}, {n: 4, folds: 2, marks: 2},
   {n: 8, folds: 2, marks: 1}, {n: 8, folds: 2, marks: 2}, {n: 8, folds: 3, marks: 1},
-  {n: 8, folds: 2, marks: 2, off: true, least: 3}, {n: 8, folds: 3, marks: 2, off: true, least: 5}, {n: 8, folds: 4, marks: 2, off: true, least: 6}];
+  {n: 8, folds: 2, marks: 2, off: true, least: 3}, {n: 8, folds: 3, marks: 2, off: true, least: 5}, {n: 8, folds: 4, marks: 2, off: true, least: 6},
+  // folding diagonally (the owner, 2026-12-13; built 2026-12-15): corner to corner, then (levels 12 and 13) the triangle along its middle
+  {n: 4, diag: 1, marks: 1}, {n: 8, diag: 1, marks: 2}, {n: 8, diag: 2, marks: 2}];
 const MAX_HOLES = 16;   // more than that is a chore to tap in
 // origami paper: one palette colour a sheet (gold is left out, as the hint's own colour)
 const PAPERS = ["#E16A4A", "#73A7AE", "#6AA673", "#B3B94B", "#8D78AD", "#7885BA", "#B94588"];
-const MAX_LEVEL = 9;
+const MAX_LEVEL = 12;
 /* LOGIC */
 // The folded paper ("packet"): w × h squares at (ox, oy) on the open sheet, each holding the squares of the open sheet
 // folded onto it (cells[y][x], a list of [x, y, up] from the bottom layer to the top; up is 1 while the square's
@@ -102,6 +104,22 @@ function fold(pk, v, p, over) {
   }
   return {w: nw, h: nh, ox: pk.ox + (v && left ? p : 0), oy: pk.oy + (!v && left ? p : 0), cells};
 }
+// A diagonal fold of a packet that's still the whole square (or the triangle left by the first): d 1 folds the lower left
+// over the upper right along the corner-to-corner line (a square (x, y) below it goes to (y, x)); d 2 folds the
+// triangle that's left along its middle (a square (x, y) above the line from the other two corners goes to (n-1-y, n-1-x)).
+// A square on the fold itself stays as it is, one layer (its two halves count as one). The packet keeps its n by n
+// frame, with no layers in the squares that are gone.
+function foldDiag(pk, d) {
+  const n = pk.w, cells = [...Array(n)].map(() => [...Array(n)].map(() => []));
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const here = pk.cells[y][x]; if (!here.length) continue;
+    const moves = d === 1 ? y > x : x + y < n - 1;
+    if (!moves) { cells[y][x].unshift(...here); continue; }
+    const [tx, ty] = d === 1 ? [y, x] : [n - 1 - y, n - 1 - x];
+    cells[ty][tx].push(...here.slice().reverse().map(([a, b, u]) => [a, b, 1 - u]));
+  }
+  return {w: n, h: n, ox: 0, oy: 0, cells};
+}
 // a puzzle for a level from a seed: the folds, the marks on the folded paper and the holes they make
 function makeSheet(level, seed) {
   let s0 = seed >>> 0 || 1;
@@ -109,7 +127,8 @@ function makeSheet(level, seed) {
   const L = LEVELS[level];
   for (let t = 0; t < 500; t++) {
     let pk = openPacket(L.n); const folds = [], steps = [pk]; let offs = 0;
-    for (let f = 0; f < L.folds; f++) {
+    if (L.diag) { for (let d = 1; d <= L.diag; d++) { folds.push({d}); pk = foldDiag(pk, d); steps.push(pk); } }
+    for (let f = 0; f < (L.diag ? 0 : L.folds); f++) {
       const opts = [];
       for (const v of [true, false]) {
         const len = v ? pk.w : pk.h; if (len < 2) continue;
@@ -121,8 +140,8 @@ function makeSheet(level, seed) {
       const len = v ? pk.w : pk.h; if (p * 2 !== len) offs++;
       folds.push({v, p, over}); pk = fold(pk, v, p, over); steps.push(pk);
     }
-    if (folds.length < L.folds || (L.off && offs < Math.min(2, L.folds - 1))) continue;
-    const spots = []; for (let y = 0; y < pk.h; y++) for (let x = 0; x < pk.w; x++) spots.push([x, y]);
+    if (!L.diag && (folds.length < L.folds || (L.off && offs < Math.min(2, L.folds - 1)))) continue;
+    const spots = []; for (let y = 0; y < pk.h; y++) for (let x = 0; x < pk.w; x++) if (pk.cells[y][x].length) spots.push([x, y]);
     for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
     const marks = spots.slice(0, L.marks);
     if (marks.length < L.marks) continue;
@@ -151,7 +170,7 @@ G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.misse
 let practiceOn = false, tryWas = null, practiceWon = false;
 const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !running && !$("overlay").classList.contains("show");
-const levelName = n => `Level ${n} · ${LEVELS[n].folds} fold${LEVELS[n].folds > 1 ? "s" : ""}${LEVELS[n].off ? ", off the middle" : ""}`;
+const levelName = n => LEVELS[n].diag ? `Level ${n} · ${LEVELS[n].diag} diagonal fold${LEVELS[n].diag > 1 ? "s" : ""}` : `Level ${n} · ${LEVELS[n].folds} fold${LEVELS[n].folds > 1 ? "s" : ""}${LEVELS[n].off ? ", off the middle" : ""}`;
 const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
 const holeCount = () => sheet.holes.filter(Boolean).length;
 const markCount = () => game.marked.filter(Boolean).length;
@@ -187,15 +206,29 @@ function thumb(i, x0, y0, tw) {
   let out = `<g class="thumb" data-t="${i}"><rect x="${x0}" y="${y0}" width="${tw}" height="${tw}" fill="none" stroke="#2A2530" stroke-opacity=".3" stroke-dasharray="2 2"/>`;
   for (let y = 0; y < pk.h; y++) for (let x = 0; x < pk.w; x++) {
     const layers = pk.cells[y][x], L = layers.length, X = x0 + (pk.ox + x) * c, Y = y0 + (pk.oy + y) * c;
+    if (!L) continue;
     // the top layer's side (coloured, or the paler back), darker the thicker the paper
     out += `<rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="${layers[L - 1][2] ? sheet.colour : back()}"/>`;
     if (L > 1) out += `<rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="#2A2530" opacity="${Math.min(.45, .1 * (L - 1))}"/>`;
   }
-  const px = x0 + pk.ox * c, py = y0 + pk.oy * c;
+  const px = x0 + pk.ox * c, py = y0 + pk.oy * c, diag = sheet.folds.some(q => q.d) && i > 0 && sheet.folds[0].d;
+  if (diag) {   // a triangle: each square that's there is outlined
+    for (let y = 0; y < pk.h; y++) for (let x = 0; x < pk.w; x++) if (pk.cells[y][x].length) out += `<rect x="${x0 + x * c}" y="${y0 + y * c}" width="${c}" height="${c}" fill="none" stroke="#2A2530" stroke-opacity=".3" stroke-width=".8"/>`;
+  } else {
   for (let y = 1; y < pk.h; y++) out += `<path d="M${px} ${py + y * c}h${pk.w * c}" stroke="#2A2530" stroke-opacity=".15"/>`;
   for (let x = 1; x < pk.w; x++) out += `<path d="M${px + x * c} ${py}v${pk.h * c}" stroke="#2A2530" stroke-opacity=".15"/>`;
   out += `<rect x="${px}" y="${py}" width="${pk.w * c}" height="${pk.h * c}" fill="none" stroke="#2A2530" stroke-width="1.6"/>`;
-  if (f) {
+  }
+  if (f && f.d) {
+    // a diagonal fold: the line corner to corner (or, the second, the triangle's middle), and an arrow across it from the side that goes over
+    const m = tw, line = f.d === 1 ? `M${x0} ${y0}L${x0 + m} ${y0 + m}` : `M${x0 + m} ${y0}L${x0 + m / 2} ${y0 + m / 2}`;
+    out += `<path d="${line}" stroke="#fff" stroke-width="2.6"/><path d="${line}" stroke="#2A2530" stroke-width="1.6" stroke-dasharray="3 2"/>`;
+    const [ax, ay, bx, by] = f.d === 1 ? [m / 3, m * 2 / 3, m * 2 / 3, m / 3] : [m / 2, m / 6, m * 5 / 6, m / 2];
+    const ex = bx - ax, ey = by - ay, L2 = Math.hypot(ex, ey), ux = ex / L2, uy = ey / L2, hs = 6;
+    out += `<path d="M${x0 + ax} ${y0 + ay}L${x0 + bx} ${y0 + by}" stroke="#2A2530" stroke-width="4.6" stroke-linecap="round"/><path d="M${x0 + ax} ${y0 + ay}L${x0 + bx} ${y0 + by}" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`;
+    const tx = bx + ux * 2, ty = by + uy * 2, pts = [[tx, ty], [tx - ux * hs - uy * hs * .6, ty - uy * hs + ux * hs * .6], [tx - ux * hs + uy * hs * .6, ty - uy * hs - ux * hs * .6]];
+    out += `<path d="M${pts.map(([u, w]) => `${x0 + u} ${y0 + w}`).join("L")}Z" fill="#fff" stroke="#2A2530" stroke-width="1.2" stroke-linejoin="round"/>`;
+  } else if (f) {
     const len = f.v ? pk.w : pk.h, left = f.p < len - f.p || (f.p === len - f.p && f.over === "a");
     const span = left ? f.p : len - f.p, at = f.p * c;
     // the fold line, ink dashes on a white line, and the arrow white with an ink edge, to show on every colour of paper
@@ -251,7 +284,7 @@ function update() {
 function say() {
   if (!game || !sheet) return;
   const n = sheet.n;
-  const folds = sheet.folds.map((f, i) => `fold ${i + 1} ${f.v ? "across, at column" : "up or down, at row"} ${f.p}`);
+  const folds = sheet.folds.map((f, i) => f.d ? `fold ${i + 1} ${f.d === 1 ? "corner to corner" : "the triangle along its middle"}` : `fold ${i + 1} ${f.v ? "across, at column" : "up or down, at row"} ${f.p}`);
   const marked = game.marked.map((m, i) => m ? G.at(i, n) : null).filter(Boolean);
   G.describe($("sheet"), `A ${n} by ${n} sheet of paper: ${G.listed(folds)}, then ${sheet.marks.length} claw mark${sheet.marks.length > 1 ? "s" : ""} through the folded paper. ` +
     `${marked.length ? `Marked: ${G.listed(marked)}.` : "Nothing marked yet."} ${holeCount()} claw marks in all. Arrow keys move over the sheet; Space marks a square.`);
