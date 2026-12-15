@@ -254,7 +254,8 @@ let game = state.game || null, making = 0;
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted || game.restarted);
 const hints = G.hinter({game: () => game, key: () => game ? game.found.join() : "", draw: () => draw()});   // marks {cells}
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false;   // the walkthrough's practice blanket is up: nothing of it is saved, graded or counted
+const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
 const playing = () => game && !game.won && !$("overlay").classList.contains("show");
 const pickOf = a => a[Math.floor(Math.random() * a.length)];
 const letters = s => s.replace(/[^A-Z]/g, "");
@@ -471,6 +472,7 @@ function slip() {
   save();
 }
 function win() {
+  if (practiceOn) { game.won = true; game.pick = -1; draw(); return; }   // the leftover letters glow in order; no card, ladder or save
   game.won = true; game.pick = -1; G.finishClock(game);
   // a blanket with a hint or a restart was counted when that happened; a clean one is a win toward moving up
   let next = game.down || game.level;
@@ -529,28 +531,28 @@ function showHelp() {
   settings.seenHelp = false; helpOnFirstVisit();
   if (!document.querySelector(".spot")) { settings.seenHelp = true; G.helpLater(); }
 }
+// First visit (and How to play): a practice blanket. The player's own blanket is put aside and comes back as it was; nothing of the
+// practice is saved or counted.
+let tryWas = null;
+function enterPractice() {
+  if (practiceOn) return;
+  tryWas = JSON.stringify({game, sel}); practiceOn = true;
+  game = deal(1, {N: 4, grid: "TAILCURLUPINABOX".split(""), words: ["TAIL"], at: [[0, 0, 1, 0]], hidden: "CURL UP IN A BOX", theme: "Cat words"}, "themes");
+  game.timed = false; sel = null; drag = null; hints.clear(false); draw();
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; const was = JSON.parse(tryWas); tryWas = null;
+  game = was.game; sel = null; drag = null; hints.clear(false); draw();
+}
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !playing() || document.querySelector(".spot")) return;
-  const {N} = game, xy = i => [i % N, Math.floor(i / N)], all = [...Array(N * N).keys()].map(xy);
-  // once a word is found, show that one; before then, a row stands in for a word
-  const f = game.order[0], word = f !== undefined ? cellsOf(f).map(xy) : [...Array(N).keys()].map(x => [x, 0]);
-  // Your turn (before any word is found): find a real word, the shortest, by dragging along it; G.yourTurn
-  // un-finds it afterwards, so the puzzle is as it was
-  const free = game.found.map((v, k) => v ? -1 : k).filter(k => k >= 0).sort((a, b) => cellsOf(a).length - cellsOf(b).length)[0];
-  const turn = G.yourTurn(() => game, g => { game = g; }, draw), had = foundCount();
+  // The practice blanket: 4 × 4 with one word on the list, TAIL along the top. Drag along it (or tap its first letter, then its last),
+  // and the 12 leftover letters light in order and spell the hidden word.
   const steps = [
-    {say: "Words are knitted in", lit: all},
-    {say: "Find every word on the list", els: [$("words")]},
-    ...(f === undefined && free !== undefined ? [
-      {say: "Drag along this word", lit: cellsOf(free).map(xy), try: {done: () => foundCount() > had, yes: "Found! Or tap first, then last"}, ...turn.upTo}] : [
-      {say: "Drag first letter to last", lit: word},
-      {say: "Or tap first, then last", lit: word}]),
-    {say: WAYS[game.level], lit: all},
-    {say: "Leftovers spell a hidden word", els: [$("hiddenRow")]},
-    {say: "Guess it early for a gold paw", els: [$("hiddenRow")], later: true},
-    {say: "Stuck? Hint shows a start", els: [$("hintBtn")]},
+    {say: "Find the words", lit: [[0, 0], [1, 0], [2, 0], [3, 0]], try: {done: () => game.won, yes: "", wait: 3600}, enter: enterPractice, leave: putBack},
   ];
-  G.spotlight({grid: $("cells"), w: N, h: N, steps, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("cells"), w: 4, h: 4, steps, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 
 /* ---------- start ---------- */
