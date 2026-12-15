@@ -60,6 +60,8 @@
 .flame{transform-box:fill-box;transform-origin:50% 100%;animation:flicker .35s ease-in-out infinite alternate}
 @keyframes flicker{from{transform:scale(1,1)}to{transform:scale(.92,1.08)}}
 .key[hidden]{display:none}
+.thing.wob .art{transform-box:fill-box;transform-origin:50% 50%;animation:wob .45s ease-in-out}
+@keyframes wob{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
 .key.inCard{width:auto;text-align:left;margin:4px 0 8px}
 .key .keynote{margin:0;font-size:14px;color:var(--ink-soft);text-align:center}
 .cat .face.spin{animation:spin .55s ease-in-out}
@@ -170,7 +172,8 @@ async function dealTable(n) {
 // Get the next table ready: load its level's file, or deal one in the background if there's no file.
 function prefetch(n) { loadPack(n).then(list => { if (!list) build.prefetch(n); }); }
 const advice = G.builder([...fns, kioAdvice], "kioAdvice");
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null, tried = false;   // the walkthrough's practice table is up: nothing of it is saved, graded or counted
+const save = () => practiceOn ? null : G.save(STORE, {settings, game});
 const playing = () => game && !game.won && !game.broke && !busy && !$("overlay").classList.contains("show");
 const xy = c => [c % game.W, Math.floor(c / game.W)];
 const tr = (x, y) => `translate(${x * U}px, ${y * U}px)`;
@@ -339,7 +342,7 @@ G.sound.define({"kio.step": t => G.sound.kit.noise({t, dur: .03, vol: .1, type: 
 function move(d) {
   const r = kioMove(board, game.cur, d, true);
   const face = catEl.querySelector(".face");
-  if (!r) { game.cur.face = d; face.style.transform = `rotate(${ANGLE[d]}deg)`; return -1; }
+  if (!r) { game.cur.face = d; face.style.transform = `rotate(${ANGLE[d]}deg)`; tried = true; return -1; }
   document.querySelectorAll(".hintArrow").forEach(a => a.remove());   // a hint is for the table as it was
   if (game.timed && !game.started) game.started = true;
   undo.push();
@@ -468,7 +471,7 @@ function tryStep(d) {
 }
 // After a move, check in the background that the table can still be cleared.
 function afterMove() {
-  if (!playing()) return;
+  if (practiceOn || !playing()) return;
   const mine = ++ask;
   advice.take({...tableOf(game), cat: game.cur.cat, items: game.cur.items, fire: game.cur.fire || 0, paper: game.cur.paper || [], tail: game.cur.tail || 0, limit: 60000}).then(r => {
     if (mine !== ask || !playing()) return;
@@ -511,6 +514,7 @@ function hint() {
 // ends. (Knocking off the wrong thing comes with a free Undo, so it doesn't count.)
 const steps = G.ladder("knockitoff", MAX_LEVEL);
 function win() {
+  if (practiceOn) { game.won = true; status(); return; }   // the practice: the table's clear, and that's all
   game.won = true; game.gold = game.cur.moves === game.best && !game.hinted && !game.restarted;
   G.finishClock(game);
   const next = steps.end(game, game.N, game.hinted, {what: "hints", none: "You had a hint, so it doesn't count toward moving up."}).next;
@@ -720,11 +724,37 @@ function explainAt(c) {
 }
 // The first visit walks through the basics; How to play also runs through every special thing
 // on the table that's out.
+// The practice tables: 3 × 3. First Fred and one mug at the edge: step behind it and push it off. Then two mugs in a row, which won't
+// push (they wiggle), so Fred goes round and pushes the front one off sideways, then the other.
+function practiceTable(n) {
+  const on = new Array(9).fill(1);
+  const table = n === 1 ? {cat: 3, items: [{id: 0, k: "m", c: 5}]} : {cat: 0, items: [{id: 0, k: "m", c: 1}, {id: 1, k: "m", c: 2}]};
+  game = {v: 2, N: 0, W: 3, H: 3, on, walls: 0, cat: table.cat, items: table.items, nip: [], tape: [], best: n === 1 ? 2 : 4,
+    cur: {cat: table.cat, items: table.items, face: 3, moves: 0, fire: 0, paper: [], tail: 0}, history: [], hinted: false, won: false, broke: false, ...G.freshClock()};
+  game.timed = false; ask++; tried = false; drawTable();
+}
+function enterPractice(n) {
+  if (!practiceOn) { tryWas = {game, busy}; practiceOn = true; busy = false; hints.clear(false); }
+  practiceTable(n);
+}
+function putBack() {
+  if (!practiceOn) return;
+  practiceOn = false; ({game, busy} = tryWas); tryWas = null; ask++; drawTable();
+}
 function helpOnFirstVisit(all) {
   if ((settings.seenHelp && !all) || !game || game.won || document.querySelector(".spot")) return;
   const extra = all ? thingSteps(false) : [];
-  G.spotlight({grid: $("svg"), w: game.W, h: game.H, map: spotMap, steps: [...spotlightSteps(), ...extra],
-    done: () => { settings.seenHelp = true; markSeen(extra); }});
+  const wiggle = () => { for (const e of els.values()) { e.classList.remove("wob"); e.getBoundingClientRect(); e.classList.add("wob"); } };
+  const steps = [
+    {say: "Knock it all off in as few moves as you can!", lit: [[1, 1]], enter: () => enterPractice(1), try: {done: () => game.cur.cat === 4, yes: ""}},
+    {say: "", lit: [[2, 1]], try: {done: () => game.won, yes: "", wait: 700}},
+    {say: "", lit: [[1, 0]], outline: [[[1, 0]]], enter: () => enterPractice(2), try: {done: () => tried, yes: "", tone: "bad", after: wiggle}},
+    {say: "", lit: [[1, 1]], try: {done: () => game.cur.cat === 4, yes: ""}},
+    {say: "", lit: [[1, 0]], try: {done: () => game.cur.items.length === 1, yes: ""}},
+    {say: "", lit: [[2, 0]], try: {done: () => game.won, yes: "", wait: 900}, leave: putBack},
+  ];
+  G.spotlight({grid: $("svg"), w: 3, h: 3, map: spotMap, steps: [...steps, ...extra],
+    done: () => { putBack(); settings.seenHelp = true; markSeen(extra); }});
 }
 // Players from before these spotlights had seen the How to play card, which covers everything; they
 // only get spotlights for things on levels past the one they're on.
