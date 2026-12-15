@@ -480,7 +480,8 @@ G.pawLost(() => !S || S.over || S.d.helped || S.d.restarted || S.d.hearts < HEAR
 const lastLevel = () => { const st = G.load(STORE); return st.level !== ROLL && st.level !== undefined ? st.level : st.lastLevel ?? 1; };
 // A won mat isn't saved again: win() has already saved the next level, and hiding the page (the timer's save) wrote
 // the cleared mat back over it, which reopened as a blank mat and ended the streak (feedback, 2026-11-24).
-const save = () => { if (S && !S.result) { S.d.ms = S.ms; G.save(STORE, {level: S.level, d: S.d, lastLevel: S.level === ROLL ? lastLevel() : S.level, levels: MAX_LEVEL}); } };
+let practiceOn = false, tryWas = null;   // the walkthrough's practice mat is up: nothing of it is saved, graded or counted
+const save = () => { if (S && !S.result && !practiceOn) { S.d.ms = S.ms; G.save(STORE, {level: S.level, d: S.d, lastLevel: S.level === ROLL ? lastLevel() : S.level, levels: MAX_LEVEL}); } };
 
 function start(level, d) {
   if (!d.ribbons || !d.W || (d.ribbons[0] && !d.ribbons[0].cells)) throw new Error("the saved level is from another version of the game");
@@ -625,6 +626,7 @@ function hint() {
 // a gold paw gets Bugsy, dozing in a box, in place of the random cat photo
 function bugsyPic() { const im = new Image(); im.className = "bugsypic"; im.src = "../cats/bugsy-4.webp"; im.alt = "Bugsy dozing in a cardboard box"; return im; }
 function win() {
+  if (practiceOn) { S.over = true; return; }   // the practice: every ribbon off, and that's all
   S.over = true;
   G.track(`Twirl level ${S.level} done`);
   const result = G.finishClock(S);
@@ -1047,29 +1049,22 @@ function blockerOf(k) { const d = S.d, gone = new Set(d.gone), m = goes(d, liveA
 function intro(again) {
   if (!again && G.load(INTRO).seen) return;
   if (!S || S.over || loading || document.querySelector(".spot")) { if (!again) setTimeout(intro, 400); return; }
-  const d = S.d, gone = new Set(d.gone), xy = i => [i % d.W, (i / d.W) | 0];
-  const here = d.ribbons.map((_, k) => k).filter(k => !gone.has(k));
-  const mid = k => { const [x, y] = xy(d.ribbons[k].cells[d.ribbons[k].cells.length >> 1]); return Math.abs(x - d.W / 2) + Math.abs(y - d.H / 2); };
-  // a free ribbon of three squares or more near the middle; its arrow lies along it, ending just past its tip
-  const free = here.filter(k => !blockerOf(k)).sort((a, b) => (d.ribbons[b].cells.length >= 3) - (d.ribbons[a].cells.length >= 3) || mid(a) - mid(b))[0];
-  const stuck = here.filter(k => blockerOf(k)).sort((a, b) => mid(a) - mid(b))[0];
+  // The practice mat: 3 × 2, two ribbons. The tall one on the right is free to go; the short one's in its way until it's gone.
+  tryWas = {S, drawOrder, moving, tugs, zoom, opening}; practiceOn = true;
+  const d = {n: 0, W: 3, H: 2, ribbons: [{cells: [0, 1], dir: 1}, {cells: [2, 5], dir: 2}], gone: [], hearts: HEARTS, livesUsed: HEARTS, helped: false, cross: [], knots: []};
+  dress(d); d.order = playOrder(d) || [1, 0];
+  S = {level: 0, N: 0, ...G.freshClock(), d, over: false}; S.timed = false;
+  drawOrder = d.order.slice().reverse(); moving = []; tugs = []; zoom = 1; opening = false;
+  layout(); hud(); paintStill();
+  const xy = i => [i % d.W, (i / d.W) | 0];
   const map = () => { const r = canvas.getBoundingClientRect(); return {ox: r.left + PAD / shownW() * r.width, oy: r.top + PAD / shownH() * r.height, cw: r.width / shownW(), ch: r.height / shownH()}; };
-  const cellsOf = k => d.ribbons[k].cells.map(i => shownXY(...xy(i))), steps = [];
-  if (free !== undefined) {
-    const r = d.ribbons[free], [hx, hy] = xy(r.cells[r.cells.length - 1]), [dx, dy] = DIRS[r.dir], [ax, ay] = shownDir(-dx, -dy);
-    // Your turn: send a free ribbon off for real (it's kept: any free ribbon can go, so nothing is given away)
-    steps.push({say: "A ribbon slides where it points", lit: cellsOf(free), arrows: [{to: shownPt(hx + 0.5 + dx * 0.9, hy + 0.5 + dy * 0.9), from: [ax, ay], size: 1.7}]},
-               {say: "Tap it to send it off", lit: cellsOf(free), try: {done: () => S.d.gone.includes(free), yes: "Off it goes!"}});
-  }
-  if (stuck !== undefined) {
-    const [b, at] = blockerOf(stuck), [bx, by] = shownXY(...xy(at));
-    steps.push({say: "A blocked one can't go", lit: [...cellsOf(stuck), ...cellsOf(b)], outline: [cellsOf(stuck), cellsOf(b)], marks: [[bx, by, "❌", 0.7]]});
-  }
-  steps.push({say: "A blocked tap costs a life", els: [$("hearts")]},
-             {say: "Stuck? Hint shows a free one", els: [$("hintBtn")]},
-             {say: "Clear every ribbon", lit: here.flatMap(cellsOf)},
-             {say: "Pinch or + and − to zoom", els: [zoomer.el], later: true});
-  G.spotlight({grid: canvas, w: side ? d.H : d.W, h: side ? d.W : d.H, map, steps, done: () => G.save(INTRO, {...G.load(INTRO), seen: true})});
+  const cellsOf = k => d.ribbons[k].cells.map(i => shownXY(...xy(i)));
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; ({S, drawOrder, moving, tugs, zoom, opening} = tryWas); tryWas = null; layout(); hud(); paintStill(); };
+  const steps = [
+    {say: "Clear every ribbon", lit: cellsOf(1), try: {done: () => d.gone.includes(1), yes: "", wait: 900}},
+    {say: "", lit: cellsOf(0), try: {done: () => S.over, yes: "", wait: 1200}, leave: putBack},
+  ];
+  G.spotlight({grid: canvas, w: side ? d.H : d.W, h: side ? d.W : d.H, map, steps, done: () => { putBack(); G.save(INTRO, {...G.load(INTRO), seen: true}); }});
 }
 // The first time each new thing of levels 21 to 24 is on the mat, a step of its own (after the first visit's walkthrough).
 function newThings() {
