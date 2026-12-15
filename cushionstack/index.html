@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cushion Stack</title>
-<script src="../move.js?v=2026-12-15.5"></script>
+<script src="../move.js?v=2026-12-15.6"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-15.5"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-15.6"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-15.5">
+<link rel="stylesheet" href="../games.css?v=2026-12-15.6">
 <style>
 /* Pinecone sits beside the title, and drapes herself over the top of the stack once it's in order. */
 .title{display:flex;align-items:flex-end;gap:6px}
@@ -72,7 +72,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-15.5"></script>
+<script src="../games.js?v=2026-12-15.6"></script>
 <script>
 /* ---------- the rules ---------- */
 // A stack of cushions, each a different size. Tap one and it flips over with everything above it (a pancake flip),
@@ -82,7 +82,10 @@
 const LEVELS = [null, {n: 4, par: [3, 4]}, {n: 5, par: [4, 5]}, {n: 6, par: [5, 6]}, {n: 7, par: [6, 7]}, {n: 8, par: [7, 8]},
   {n: 4, sides: true, par: [4, 6]}, {n: 5, sides: true, par: [6, 7]}, {n: 6, sides: true, par: [7, 8]}, {n: 7, sides: true, par: [8, 10]},
   {n: 9, par: [8, 9]}, {n: 10, par: [9, 10]}];   // the two biggest stacks, no patterns (the owner, 2026-12-14; added 2026-12-15)
-const MAX_LEVEL = 11;
+// then a new rule each (2026-12-15, the owner's "any of them"): Pinecone naps on one cushion, a picture to match,
+// cushions all one width (colour is all there is to go by), and par or nothing
+LEVELS.push({n: 6, nap: true, par: [5, 7]}, {n: 6, goal: true, par: [5, 6]}, {n: 7, same: true, par: [6, 7]}, {n: 7, exact: true, par: [6, 7]});
+const MAX_LEVEL = 15;
 /* LOGIC */
 // flip the top k cushions: their order turns round, and with sides they turn over too
 function flipTop(s, k, sides) { const t = s.slice(0, k).reverse(); return (sides ? t.map(x => -x) : t).concat(s.slice(k)); }
@@ -109,17 +112,43 @@ function solve(s, sides) {
   while (bound <= 3 * n) { next = Infinity; if (dfs(s, 0, 0)) return path.slice(); bound = next; }
   return null;
 }
+// the fewest flips when Pinecone's cushion (size nap) can't be tapped, or the stack has to match a picture (goal, a
+// list from the top). She only rides along when a cushion below hers is flipped. Null when it can't be done.
+function solveRule(s, sides, nap, goal) {
+  if (goal) return solve(s.map(v => goal.indexOf(v) + 1), sides);   // renumbered by place in the picture, it's a sort
+  if (!nap) return solve(s, sides);
+  // every order there is, nearest first (there are only 720 of six cushions)
+  const seen = new Set([s.join()]); let row = [[s, []]];
+  while (row.length) {
+    const next = [];
+    for (const [st, path] of row) {
+      if (!gaps(st, sides)) return path;
+      for (let k = 2; k <= st.length; k++) {
+        if (st[k - 1] === nap) continue;
+        const to = flipTop(st, k, sides), key = to.join();
+        if (!seen.has(key)) { seen.add(key); next.push([to, path.concat(k)]); }
+      }
+    }
+    row = next;
+  }
+  return null;
+}
 // a stack for a level: shuffled until its par is in the level's range
 function makeStack(level, seed) {
   let s0 = seed >>> 0 || 1;
   const rnd = () => { s0 ^= s0 << 13; s0 >>>= 0; s0 ^= s0 >>> 17; s0 ^= s0 << 5; s0 >>>= 0; return s0 / 4294967296; };
   const L = LEVELS[level];
-  for (let t = 0; t < 400; t++) {
+  const shuffled = () => {
     const s = [...Array(L.n)].map((_, i) => i + 1);
     for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; }
+    return s;
+  };
+  for (let t = 0; t < 400; t++) {
+    const s = shuffled();
     if (L.sides) for (let i = 0; i < s.length; i++) if (rnd() < .5) s[i] = -s[i];
-    const p = solve(s, !!L.sides);
-    if (p && p.length >= L.par[0] && p.length <= L.par[1]) return {stack: s, par: p.length};
+    const nap = L.nap ? 1 + Math.floor(rnd() * L.n) : 0, goal = L.goal ? shuffled() : null;
+    const p = solveRule(s, !!L.sides, nap, goal);
+    if (p && p.length >= L.par[0] && p.length <= L.par[1]) return {stack: s, par: p.length, nap, goal};
   }
   return null;
 }
@@ -132,17 +161,25 @@ const $ = G.$;
 let state = G.load(STORE);
 let settings = Object.assign({level: 1}, state.settings);
 let game = state.game || null, busy = false, running = false;
-G.pawLost(() => !game || game.won || game.hinted || game.restarted || game.flips > game.par);
+G.pawLost(() => !game || game.won || game.lost || game.hinted || game.restarted || game.flips > game.par);
 let practiceOn = false, tryWas = null, practiceWon = false;
 const save = () => { if (!practiceOn) G.save(STORE, {settings, game}); };
-const playing = () => game && !game.won && !busy && !running && !$("overlay").classList.contains("show");
+const playing = () => game && !game.won && !game.lost && !busy && !running && !$("overlay").classList.contains("show");
 const sides = () => !!LEVELS[game.level].sides;
-const levelName = n => `Level ${n} · ${LEVELS[n].n} cushions${LEVELS[n].sides ? ", pattern up" : ""}`;
+const rules = () => LEVELS[game.level];
+const EXTRA = {nap: ", Pinecone naps", goal: ", match the picture", same: ", all one width", exact: ", par or nothing"};
+const levelName = n => `Level ${n} · ${LEVELS[n].n} cushions${LEVELS[n].sides ? ", pattern up" : ""}${Object.keys(EXTRA).filter(k => LEVELS[n][k]).map(k => EXTRA[k]).join("")}`;
+// what's new on the level, said on every fresh stack there
+const ruleLine = () => rules().nap ? "Pinecone's cushion can't be tapped. Flip it from further down." : rules().goal ? "Stack them like the little picture."
+  : rules().same ? "All one width: go by colour, like the little picture." : rules().exact ? "Finish in exactly par. One flip more and it's over." : "";
 const catSrc = f => (window.CAT_SRC || {})[f] || `../cats/${f}.webp`;
-const done = s => gaps(s, sides()) === 0;
-// the cushions' colours by size, smallest first: a stack in order shows the rainbow (palette colours)
-const COLOURS = ["#B94588", "#8D78AD", "#7885BA", "#73A7AE", "#6AA673", "#B3B94B", "#ECA818", "#E16A4A", "#BD5538", "#4E577D"];
-const COLOUR_NAMES = ["plum", "lavender", "periwinkle", "teal", "green", "lime", "gold", "coral", "brick", "blue"];
+const done = s => game.goal ? s.join() === game.goal.join() : gaps(s, sides()) === 0;
+const fewest = () => solveRule(game.stack, sides(), game.nap, game.goal);
+// each cushion is in its size's number colour, in the player's chosen style (G.numbers: size 1 is number 1)
+const colourOf = size => G.numbers.look(Math.abs(size))[0];
+const COLOUR_NAMES = {"#8D78AD": "lavender", "#7885BA": "periwinkle", "#73A7AE": "teal", "#6AA673": "green", "#B3B94B": "lime",
+  "#ECA818": "gold", "#E16A4A": "coral", "#BD5538": "brick", "#B94588": "plum", "#4E577D": "blue"};
+const colourName = size => COLOUR_NAMES[colourOf(size)];
 const W = 320, H = 320, RUG = 292;
 
 /* ---------- drawing ---------- */
@@ -150,10 +187,10 @@ const hints = G.hinter({game: () => game, key: () => game ? game.stack.join(",")
 let cursor = -1;
 function geometry() {
   const n = game.stack.length, ch = Math.min(44, (RUG - 70) / n);
-  return {n, ch, y: i => RUG - (n - i) * ch, w: size => 74 + (Math.abs(size) - 1) * (220 / Math.max(1, n - 1))};
+  return {n, ch, y: i => RUG - (n - i) * ch, w: size => rules().same ? 180 : 74 + (Math.abs(size) - 1) * (220 / Math.max(1, n - 1))};
 }
 function cushion(size, x, y, w, h, i) {
-  const c = COLOURS[Math.abs(size) - 1], up = size > 0;
+  const c = colourOf(size), up = size > 0;
   let out = `<rect class="face" x="${x}" y="${y + 1}" width="${w}" height="${h - 2}" rx="${Math.min(12, h / 2 - 1)}" fill="${c}"/>`;
   if (sides()) {
     // the patterned side: a band of white paw dots along the face that's up (or down, once it's turned over)
@@ -170,8 +207,17 @@ function draw() {
   queueMicrotask(say);
   const g = geometry(), s = game.stack, m = hints.current();
   let out = `<rect x="14" y="${RUG}" width="${W - 28}" height="14" rx="7" class="rug"/>`;   // the rug
-  const one = i => { const w = g.w(s[i]); return `<g class="cush" data-i="${i}" aria-hidden="true">${cushion(s[i], (W - w) / 2, g.y(i), w, g.ch, i)}</g>`; };
+  // Pinecone asleep on her cushion, part of it, so she goes wherever it goes and a tap on her is a tap on it
+  const napping = i => !game.won && Math.abs(s[i]) === game.nap ? `<image href="${catSrc("pinecone-sleep")}" x="${W / 2 - 34}" y="${g.y(i) - 6}" width="68" height="${g.ch + 4}" preserveAspectRatio="xMidYMax meet"/>` : "";
+  const one = i => { const w = g.w(s[i]); return `<g class="cush" data-i="${i}" aria-hidden="true">${cushion(s[i], (W - w) / 2, g.y(i), w, g.ch, i)}${napping(i)}</g>`; };
   for (let i = 0; i < g.n; i++) out += one(i);
+  // the little picture of the finished stack, at the top: the order to make, or (all one width) the colours by number
+  const want = game.goal || (rules().same ? [...Array(g.n)].map((_, i) => i + 1) : null);
+  if (want && !game.won) {
+    const h = Math.min(8, 54 / g.n);
+    out += `<text x="110" y="34" font-size="12" text-anchor="end" fill="currentColor" font-family="'Baloo 2',sans-serif" font-weight="700">Make this</text>`;
+    want.forEach((v, i) => { const w = rules().same ? 36 : g.w(v) * .28; out += `<rect class="want" x="${160 - w / 2}" y="${6 + i * h}" width="${w}" height="${h - 1}" rx="2" fill="${colourOf(v)}"/>`; });
+  }
   if (game.won) {
     // Pinecone climbs on, in front of the stack: her hips on the top cushion and her front legs hanging down over
     // the cushions below (the owner's sketch, 2026-12-13). Her hips are 29% of the way down the picture, just into the cushion so they rest on it, kept inside the board.
@@ -186,12 +232,16 @@ function draw() {
 }
 function update() {
   $("count").textContent = game.won ? `Done in ${game.flips} flip${game.flips === 1 ? "" : "s"} · par ${game.par}` : `${game.flips} flip${game.flips === 1 ? "" : "s"} · par ${game.par}`;
-  undo.sync(); $("hintBtn").disabled = game.won;
+  undo.sync(); $("hintBtn").disabled = game.won || !!game.lost;
+  if (rules().exact) $("undoBtn").disabled = true;   // no taking flips back when they're all you have
+  $("restartBtn").disabled = $("restartBtn").disabled || !!game.lost;
 }
-function describeCushion(v) { return `${COLOUR_NAMES[Math.abs(v) - 1]} size ${Math.abs(v)}${sides() ? (v > 0 ? ", pattern up" : ", pattern down") : ""}`; }
+function describeCushion(v) { return `${colourName(v)}${rules().same ? "" : ` size ${Math.abs(v)}`}${sides() ? (v > 0 ? ", pattern up" : ", pattern down") : ""}${Math.abs(v) === game.nap ? " with Pinecone asleep on it" : ""}`; }
 function say() {
   if (!game) return;
+  const want = game.goal || (rules().same ? game.stack.map((_, i) => i + 1) : null);
   G.describe($("stack"), `A stack of ${game.stack.length} cushions, from the top: ${G.listed(game.stack.map(describeCushion))}. ` +
+    (want ? `To make, from the top: ${G.listed(want.map(colourName))}. ` : "") +
     (game.won ? "In order, with Pinecone on top." : `Tap a cushion to flip it and everything above it.${cursor >= 0 ? ` The cursor is on cushion ${cursor + 1} from the top.` : ""} Arrow keys move; Space flips.`));
 }
 
@@ -199,12 +249,14 @@ function say() {
 function flipAt(i) {
   if (!playing() || i < 0 || i >= game.stack.length) return;
   const k = i + 1;
+  if (Math.abs(game.stack[i]) === game.nap) { G.note("Pinecone's napping on that one. Flip it from further down.", 3000); return; }
   if (k === 1 && !sides()) { G.note("Flip the top cushion with more under it: on its own it stays the same.", 3000); return; }
   game.started = true; hints.clear();
   undo.push();
   const after = () => {
     game.stack = flipTop(game.stack, k, sides()); game.flips++; busy = false; save(); draw();
     if (done(game.stack)) { if (practiceOn) { game.won = true; practiceWon = true; draw(); document.dispatchEvent(new Event("keyup")); } else win(); }
+    else if (rules().exact && game.flips >= game.par) lose();
   };
   G.sound.play("tap");
   // the flipped cushions turn over together (turned round a line through their middle), then the stack is drawn again
@@ -223,9 +275,11 @@ $("stack").addEventListener("pointerdown", e => {
 });
 // Undo gives back the last flip; each step is the stack as it was.
 const undo = G.history({game: () => game, take: () => ({stack: game.stack.slice(), flips: game.flips}),
-  back: (h, g) => { g.stack = h.stack.slice(); g.flips = h.flips; }, can: playing, after: () => { draw(); save(); }, restart: true});
+  back: (h, g) => { g.stack = h.stack.slice(); g.flips = h.flips; }, can: () => playing() && (restarting || !rules().exact), after: () => { draw(); save(); }, restart: true});
+let restarting = false;   // Restart goes through the Undo list, which par or nothing otherwise keeps shut
 $("restartBtn").onclick = () => {
-  if (undo.restart(g => { g.stack = decode(g.orig); g.flips = 0; })) { slip(); G.note("The stack is back as it was. Undo brings your flips back.", 4000); }
+  restarting = true; const did = undo.restart(g => { g.stack = decode(g.orig); g.flips = 0; }); restarting = false;
+  if (did) { slip(); G.note(rules().exact ? "The stack is back as it was." : "The stack is back as it was. Undo brings your flips back.", 4000); }
 };
 const keys = G.gridKeys({on: () => playing(), size: () => [1, game.stack.length], start: () => 0,
   // (drawn a frame later: redrawing at once, as a tap hides the cursor, would take away the square tapped and lose the tap)
@@ -235,11 +289,12 @@ const keys = G.gridKeys({on: () => playing(), size: () => [1, game.stack.length]
 // Shows the cushion to flip from (the next flip on a shortest way to the end), and on asking again how many to go.
 $("hintBtn").onclick = () => {
   if (!playing()) return;
-  const p = solve(game.stack, sides()); if (!p || !p.length) return;
+  const p = fewest(); if (!p) { G.note("It can't be finished from here. Try Undo or Restart.", 5000); return; } if (!p.length) return;
+  if (rules().exact && p.length > game.par - game.flips) { G.note(`Par can't be reached from here. Restart to try again.`, 5000); return; }
   const again = hints.level() > 0;
   game.hinted = true; slip(); game.started = true; save();
   const i = p[0] - 1, n = p.length;
-  hints.show({at: i}, again ? `Flip from the gold cushion up: then ${n - 1} more flip${n === 2 ? "" : "s"} finish it.` : (i === 0 ? "Turn the top cushion over." : "Flip from the gold cushion up."));
+  hints.show({at: i}, again ? `Flip from the outlined cushion up: then ${n - 1} more flip${n === 2 ? "" : "s"} finish it.` : (i === 0 ? "Turn the top cushion over." : "Flip from the outlined cushion up."));
 };
 
 /* ---------- endings ---------- */
@@ -250,6 +305,24 @@ function slip() {
   const r = climb.lost(game.level);
   if (r.down) { game.down = r.next; settings.level = r.next; $("levelSel").value = r.next; }
   save();
+}
+// par or nothing: the last flip used and the stack not done
+function lose() {
+  game.lost = true; G.finishClock(game); hints.clear(); slip(); save(); draw();
+  G.track(`Cushion Stack lost level ${game.level}`);
+  lostCard();
+}
+function lostCard() {
+  const next = settings.level;
+  G.loseCard("Out of flips", `That was flip ${game.flips}, and par is ${game.par}.` + (game.down ? ` That's 3 slips at level ${game.level}, so next comes level ${game.down}.` : ""),
+    [["Try this stack again", tryAfterLoss, true], ["New stack", () => { G.closeCard(); startLevel(next); }]], null, G.otherSize($("levelSel"), next, startLevel, G.CHANGE), {result: {n: game.level}});
+}
+// the same stack as dealt: it's had its loss, and a win now doesn't count toward moving up or give a gold paw
+function tryAfterLoss() {
+  const next = settings.level, level = game.level;
+  begin(decode(game.orig), game.par, level, game.nap, game.goal);
+  Object.assign(game, {restarted: true, slipped: true, retried: next});
+  G.closeCard(); G.note(ruleLine(), 0); settings.level = level; $("levelSel").value = level; save(); draw();
 }
 function win() {
   game.won = true; G.finishClock(game); hints.clear(); G.sound.play("word");
@@ -285,14 +358,14 @@ function tryAgain() {
 const encode = s => s.map(v => String.fromCharCode((v > 0 ? 97 : 65) + Math.abs(v) - 1)).join("");
 const decode = c => [...c].map(ch => { const k = ch.charCodeAt(0); return k >= 97 ? k - 96 : -(k - 64); });
 function startLevel(n) { settings.level = n; $("levelSel").value = n; save(); newPuzzle(); }
-function begin(stack, par, level) {
-  game = {level, stack: stack.slice(), orig: encode(stack), par, flips: 0, history: [], won: false, ...G.freshClock()};
+function begin(stack, par, level, nap = 0, goal = null) {
+  game = {level, stack: stack.slice(), orig: encode(stack), par, nap, goal, flips: 0, history: [], won: false, ...G.freshClock()};
   hints.clear(); cursor = -1;
 }
 function newPuzzle() {
   const n = settings.level, d = makeStack(n, Math.floor(Math.random() * 4e9));
-  begin(d.stack, d.par, n);
-  G.closeCard(); G.note(LEVELS[n].sides && !(LEVELS[n - 1] || {}).sides ? "New: every cushion pattern side up." : "");
+  begin(d.stack, d.par, n, d.nap, d.goal);
+  G.closeCard(); G.note(LEVELS[n].sides && !(LEVELS[n - 1] || {}).sides ? "New: every cushion pattern side up." : ruleLine(), ruleLine() ? 0 : undefined);
   draw(); save();
   G.track(`Cushion Stack new puzzle level ${n}`);
   helpOnFirstVisit();
@@ -300,17 +373,21 @@ function newPuzzle() {
 
 /* ---------- sharing ---------- */
 $("linkBtn").onclick = () => { if (game && !busy) G.shareCard({name: "Cushion Stack", won: game.won, what: "stack",
-  puzzle: () => ({g: "cushionstack", N: game.level, c: game.orig})}); };
+  puzzle: () => ({g: "cushionstack", N: game.level, c: game.orig, ...(game.nap ? {z: game.nap} : {}), ...(game.goal ? {q: encode(game.goal)} : {})})}); };
 function validStack(c, level) {
   const L = LEVELS[level]; if (!L || typeof c !== "string" || c.length !== L.n || !(L.sides ? /^[a-zA-Z]+$/ : /^[a-z]+$/).test(c)) return false;
   const s = decode(c).map(Math.abs).sort((a, b) => a - b); return s.every((v, i) => v === i + 1);
 }
 function openShared(d) {
   if (!LEVELS[d.N] || !validStack(d.c, d.N)) return G.note("That share link didn't work.", 5000);
-  const s = decode(d.c), p = solve(s, !!LEVELS[d.N].sides);
-  begin(s, p.length, d.N);
+  const L = LEVELS[d.N], nap = L.nap ? d.z : 0, goal = L.goal ? d.q : null;
+  if ((L.nap && !(Number.isInteger(nap) && nap >= 1 && nap <= L.n)) || (L.goal && !validStack(goal, d.N))) return G.note("That share link didn't work.", 5000);
+  const s = decode(d.c), g = goal && decode(goal), p = solveRule(s, !!L.sides, nap, g);
+  if (!p) return G.note("That share link didn't work.", 5000);
+  begin(s, p.length, d.N, nap, g);
   settings.level = d.N; $("levelSel").value = d.N;
   draw(); save();
+  if (ruleLine()) G.note(ruleLine(), 0);
 }
 
 /* ---------- how to play ---------- */
@@ -340,6 +417,7 @@ $("newBtn").onclick = () => { G.closeCard(); newPuzzle(); };
 $("helpBtn").onclick = showHelp;
 
 G.nav("cushionstack");
+G.numbers.watch(() => { if (game) draw(); });   // the number colours: redrawn if they change, and asked about once
 // Two players expected a flip to go the other way (the owner, 2026-12-13): ask on the win card, once a device
 G.betaAsk((n, won) => won ? {key: "flipway", ask: "A tap flips that cushion and everything above it. Is that the way you expected?",
   answers: ["Yes", "I expected the ones below to flip", "I expected it to go to the bottom"]} : null);
@@ -354,7 +432,9 @@ const hadSave = !!game;
 if (hadSave) G.reopen(() => {
     if (!LEVELS[game.level] || !validStack(game.orig, game.level) || !Array.isArray(game.stack) || game.stack.length !== LEVELS[game.level].n || !(game.par > 0)) throw new Error("the saved stack doesn't fit its level");
     draw();
+    if (ruleLine() && !game.won) G.note(ruleLine(), 0);
     if (game.won) finishCard();
+    if (game.lost) lostCard();
     helpOnFirstVisit();
   }, why => { game = null; newPuzzle(); G.note(why, 0); });
 else if (!shared) newPuzzle();

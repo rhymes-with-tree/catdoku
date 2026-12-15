@@ -1778,7 +1778,7 @@ const G = (() => {
     treattime: ["Arrow keys: pick a pile", "Space: put it back or take it out", "K or Enter: mark it to stay"],
     luckynine: ["Arrow keys: move round the pile", "Space or Enter: pick a number, then its partner (a 9 clears on its own)", "Escape: put the pick down"],
     cushionstack: ["Arrow keys: move up and down the stack", "Space or Enter: flip that cushion and everything above it"],
-    clawmarks: ["Arrow keys: move over the open sheet", "Space or Enter: mark a square with a claw mark, or take the mark off"],
+    clawmarks: ["Arrow keys: move over the open sheet", "Space or Enter: mark a square with a claw mark, or take the mark off", "S: swap the slant, on the swipe level"],
     kaleidocat: ["Left and right arrows: pick a pane", "Space or Enter: turn it a quarter clockwise"],
     wildcatmap: ["Pick: Tab or the arrow keys move between the names, Space or Enter picks one", "List and Type: type a name and press Enter (List: the up and down arrows pick from the list)"],
     scenttrail: ["Left and right arrows: pick a word to sniff", "Space or Enter: follow it"],
