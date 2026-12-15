@@ -106,8 +106,7 @@ The owner (2026-12-13): do all of it; Pawstcards' build work last.
 - [ ] **Moving Day: the room comes to life** before the win card (the owner likes it but isn't sure how, 2026-12-14):
   make a preview to try (a rug unrolls, the cats curl up somewhere cosy). Its cards' questions (flat12, crossed,
   hall1, room7) say whether the 2026-12-13 changes land.
-- [ ] **Pangur and Fitz** (the owner, 2026-12-14): gold-paw cards, taglines and front-page icons for their games (Cat
-  Burglar; Pawlette and Kaleidocat), from the poses already cut (`ARTWORK.md`); re-cutting the poses left out can wait.
+- [ ] **Pangur and Fitz: what's left** (2026-12-15): their front-page icons now have them (Cat Burglar's hiding cat is Pangur's face; Fitz peeks into Kaleidocat's and Pawlette's), and Fitz sits on Pawlette's gold-paw card (`fitz-3`); Kaleidocat's already had `fitz-12`. Cat Burglar's gold-paw card is still the crop of the painting where the cat hid (that's the point of the card, and it's laid out round that one picture); say if Pangur should be on it too. The poses left out as badly cut still need re-cutting or a transparent copy.
 
 - [ ] **Hints: do they explain?** (the owner, 2026-11-24). Every game's Hint should point at a step that can be worked
   out from the board as it stands and say why in the game's own terms, giving the answer only when pressed again (the

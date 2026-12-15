@@ -68,6 +68,22 @@ def fredface(x, y, s):
             + f'<circle cx="{x-s*.38}" cy="{y+s*.1}" r="{s*.16}" fill="{GREEN}"/><circle cx="{x+s*.38}" cy="{y+s*.1}" r="{s*.16}" fill="{GREEN}"/>')
 
 
+def pangurface(x, y, s):
+    """Pangur Ban: a white face with orange-cream patches over one ear and the other eye, and blue eyes."""
+    return (catface(x, y, s, "#FBF8F0").split("<circle")[0]
+            + f'<path d="M{x-s*.92} {y-s*.95}L{x-s*.35} {y-s*.55}L{x+s*.02} {y-s*.55}Q{x+s*.05} {y-s*.1} {x-s*.2} {y+s*.2}Q{x-s*.6} {y+s*.3} {x-s*.98} {y+s*.05}Z'
+            f'M{x+s*.55} {y-s*.45}Q{x+s*.85} {y-s*.35} {x+s*.95} {y-s*.1}Q{x+s*.75} {y+s*.2} {x+s*.5} {y+s*.05}Z" fill="#EBB97E"/>'
+            + catface(x, y, s, "none").split("<circle")[0]
+            + f'<circle cx="{x-s*.38}" cy="{y+s*.1}" r="{s*.16}" fill="#4F9AD0"/><circle cx="{x+s*.38}" cy="{y+s*.1}" r="{s*.16}" fill="#4F9AD0"/>')
+
+
+def fitzface(x, y, s):
+    """Fitz: a black, long-haired face with a white bib, white muzzle, and green-yellow eyes."""
+    return (catface(x, y, s, "#221E26").split("<circle")[0]
+            + f'<path d="M{x-s*.5} {y+s}Q{x-s*.35} {y+s*.35} {x} {y+s*.3}Q{x+s*.35} {y+s*.35} {x+s*.5} {y+s}Z" fill="#fff"/>'
+            f'<circle cx="{x-s*.38}" cy="{y+s*.1}" r="{s*.17}" fill="#C9C95A"/><circle cx="{x+s*.38}" cy="{y+s*.1}" r="{s*.17}" fill="#C9C95A"/>')
+
+
 def crunchface(x, y, s):
     """Crunch: a grey tabby face with stripes on the forehead and cheeks, and green eyes."""
     return (catface(x, y, s, "#8E8794").split("<circle")[0]
@@ -271,6 +287,7 @@ def pawlette():
         x = 22 + k * 22
         out += (f'<path d="M{x} 70h16l-2 16h-12z" fill="#F7F8F3" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/>'
                 f'<ellipse cx="{x + 8}" cy="70" rx="8" ry="3" fill="{col}" stroke="{INK}" stroke-width="2"/>')
+    out += fitzface(83, 22, 10)   # Fitz, the star (2026-12-15)
     return frame("#E9E3F2", out)
 
 # Tangle: balls of yarn, their strands crossing in the middle.
@@ -709,6 +726,7 @@ def kaleidocat():
         for c, v in enumerate(row):
             out += f'<rect x="{20 + c * 20}" y="{20 + r * 20}" width="20" height="20" fill="{light[v]}" stroke="{INK}" stroke-width="1.2"/>'
     out += f'<rect x="20" y="20" width="60" height="60" rx="2" fill="none" stroke="{INK}" stroke-width="2.5"/>'
+    out += fitzface(76, 78, 12)   # Fitz, the star (2026-12-15), peeking over the corner
     return frame(PAPER, out)
 
 
@@ -860,7 +878,7 @@ def catburglar():
            f'<circle cx="64" cy="42" r="5" fill="{PAPER}" stroke="{INK}" stroke-width="1.6"/>'
            f'<path d="M22 64Q34 50 46 58Q58 46 78 56L78 77L22 77Z" fill="{GREEN}" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/>'
            f'<path d="M22 72Q40 64 56 70Q68 66 78 70L78 77L22 77Z" fill="{LIME}" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round"/>')
-    out += catface(40, 64, 6, "#8E9E5A")
+    out += pangurface(40, 63, 7.5)   # Pangur, the star (2026-12-15)
     return frame("#D5D9E8", out)
 
 
