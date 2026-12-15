@@ -103,8 +103,8 @@
 // Ten levels since 2026-12-06 (the owner: twenty was too many, and the top too long): words of 5 to 7 letters and
 // at most 4 letters on a toy, where it was 8 and 6.
 function levelOf(n) {
-  return [null, [5, 1, 3], [5, 2, 3], [5, 2, 4], [5, 3, 4], [6, 2, 4], [6, 3, 4], [6, 4, 4], [7, 2, 4], [7, 3, 4], [7, 4, 4]
-    ].map(v => v && {L: v[0], lo: v[1], hi: v[2]})[n];
+  return [[3, 2, 2], [5, 1, 3], [5, 2, 3], [5, 2, 4], [5, 3, 4], [6, 2, 4], [6, 3, 4], [6, 4, 4], [7, 2, 4], [7, 3, 4], [7, 4, 4]
+    ].map(v => ({L: v[0], lo: v[1], hi: v[2]}))[n];
 }
 // Where a level of the old twenty is now: 1 to 6 are unchanged, and the rest go by word length.
 const OLD_LEVEL = n => n <= 6 ? n : n <= 8 ? 7 : n <= 11 ? 8 : n <= 13 ? 9 : 10;
@@ -151,7 +151,8 @@ let settings = Object.assign({level: 1, }, state.settings);
 let game = state.game || null, busy = false, pause = false, drag = null, cursor = 0, keyed = false;   // keyed: the arrow keys are in use, so show which toy they're on
 // The gold paw's gone for this puzzle once any of these is true, and the tools that cost it lose their red (games.js).
 G.pawLost(() => !game || game.won || game.hinted);
-const save = () => G.save(STORE, {settings, game});
+let practiceOn = false, tryWas = null;   // the walkthrough's practice string is up (level 0): nothing of it is saved
+const save = () => practiceOn ? null : G.save(STORE, {settings, game});
 const playing = () => game && !game.won && !busy && !pause && !$("overlay").classList.contains("show");
 const levelName = n => `Level ${n} · ${levelOf(n).L} letters`;
 // the board is as tall as the level's longest toy can reach, above and below the bar
@@ -319,11 +320,11 @@ $("svg").addEventListener("blur", () => { if (game) draw(); });
 function lined() {
   const w = barWord();
   game.found.push(w); G.sound.play("word");
-  G.note(w === line().w ? `${w.toUpperCase()}!` : `${w.toUpperCase()}! That counts too.`, 1500);
+  if (!practiceOn) G.note(w === line().w ? `${w.toUpperCase()}!` : `${w.toUpperCase()}! That counts too.`, 1500);
   pause = true; draw(true); save();
   const g = game;
   setTimeout(() => {
-    pause = false; if (game !== g) return;
+    pause = false; if (game !== g || practiceOn) return;
     win();
   }, 2600);   // time to enjoy the word (and the cat) before the card
 }
@@ -419,7 +420,7 @@ $("linkBtn").onclick = () => { if (game && !busy) G.shareCard({name: "Spelling S
   puzzle: () => ({g: "fuzzyspelling", N: game.level, w: line().w, c: line().cols.join("."), s: (line().start || line().pos).join("")}),
   progress: () => line().pos.join("")}); };
 function openShared(d) {
-  const lv = levelOf(d.N), w = d.w, cols = typeof d.c === "string" ? d.c.split(".") : null;
+  const lv = d.N >= 1 && levelOf(d.N), w = d.w, cols = typeof d.c === "string" ? d.c.split(".") : null;
   const posOk = p => typeof p === "string" && p.length === cols.length && [...p].every((ch, i) => /[0-9]/.test(ch) && +ch < cols[i].length);
   const ok = lv && typeof w === "string" && /^[a-z]+$/.test(w) && w.length === lv.L && cols && cols.length === lv.L
     && cols.every((c, i) => /^[a-z]{1,6}$/.test(c) && new Set(c).size === c.length && c.includes(w[i])) && posOk(d.s);
@@ -439,20 +440,16 @@ function showHelp() {
 }
 function helpOnFirstVisit() {
   if (settings.seenHelp || !game || !playing() || document.querySelector(".spot")) return;
-  const {L} = levelOf(game.level), K = reach(), barRow = [...Array(L).keys()].map(x => [x, K - 1]), col = [...Array(2 * K - 1).keys()].map(y => [0, y]);
-  const turn = G.yourTurn(() => game, g => { game = g; }, draw);
-  let was = "";
+  // The practice string: three toys with the bar reading CAG. Tap the T above the G and the bar spells CAT, the cat trots by.
+  const L = 3, K = 2;
+  tryWas = {game, cursor}; practiceOn = true; hints.clear(false);
+  game = {level: 0, lines: [{w: "cat", cols: ["c", "a", "tg"], pos: [0, 0, 1]}], at: 0, found: [], won: false, ...G.freshClock()}; game.timed = false; cursor = 0; draw();
+  const putBack = () => { if (!practiceOn) return; practiceOn = false; pause = false; ({game, cursor} = tryWas); tryWas = null; draw(); };
   const steps = [
-    {say: "Make the bar spell a word", lit: barRow},
-    // Your turn: slide the first column for real (G.yourTurn slides it back afterwards)
-    {say: "Tap a letter in this column", lit: col, ...turn.upTo, enter() { turn.from.enter(); was = JSON.stringify(game); },
-     try: {done: () => JSON.stringify(game) !== was, yes: "Or drag a column"}},
-    {say: "Any real word counts!", lit: barRow, tone: "ok"},
-    {say: "Stuck? Hint shows a letter", els: [$("hintBtn")]},
-    {say: "Or give up to see it", els: [$("giveUpBtn")]},
+    {say: "Adjust the string to spell a word", lit: [[2, 0]], try: {done: () => game.found.length > 0, yes: "", wait: 3000}, leave: putBack},
   ];
   const map = () => { const r = $("svg").getBoundingClientRect(), k = r.width / (L * U); return {ox: r.left, oy: r.top + TOP * k, cw: U * k, ch: U * k}; };
-  G.spotlight({grid: $("grid"), w: L, h: 2 * K - 1, steps, map, done: () => { settings.seenHelp = true; save(); }});
+  G.spotlight({grid: $("grid"), w: L, h: 2 * K - 1, steps, map, done: () => { putBack(); settings.seenHelp = true; save(); }});
 }
 
 for (let n = 1; n <= MAX_LEVEL; n++) $("levelSel").append(new Option(levelName(n).replace("Level ", ""), n));
