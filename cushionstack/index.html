@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cushion Stack</title>
-<script src="../move.js?v=2026-12-15.6"></script>
+<script src="../move.js?v=2026-12-16.1"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-15.6"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-16.1"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-15.6">
+<link rel="stylesheet" href="../games.css?v=2026-12-16.1">
 <style>
 /* Pinecone sits beside the title, and drapes herself over the top of the stack once it's in order. */
 .title{display:flex;align-items:flex-end;gap:6px}
@@ -72,7 +72,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-15.6"></script>
+<script src="../games.js?v=2026-12-16.1"></script>
 <script>
 /* ---------- the rules ---------- */
 // A stack of cushions, each a different size. Tap one and it flips over with everything above it (a pancake flip),
@@ -253,10 +253,17 @@ function flipAt(i) {
   if (k === 1 && !sides()) { G.note("Flip the top cushion with more under it: on its own it stays the same.", 3000); return; }
   game.started = true; hints.clear();
   undo.push();
+  // The flip, and a win or loss it brings, is kept at once; the cushions turning over and the card come after. (Kept
+  // only once they'd turned, a reload during the last flip of par or nothing brought the stack back with a flip to spare.)
+  game.stack = flipTop(game.stack, k, sides()); game.flips++;
+  const finished = done(game.stack);
+  if (!practiceOn) { if (finished) recordWin(); else if (rules().exact && game.flips >= game.par) recordLoss(); }
+  save();
   const after = () => {
-    game.stack = flipTop(game.stack, k, sides()); game.flips++; busy = false; save(); draw();
-    if (done(game.stack)) { if (practiceOn) { game.won = true; practiceWon = true; draw(); document.dispatchEvent(new Event("keyup")); } else win(); }
-    else if (rules().exact && game.flips >= game.par) lose();
+    busy = false; draw();
+    if (finished && practiceOn) { game.won = true; practiceWon = true; draw(); document.dispatchEvent(new Event("keyup")); }
+    else if (game.won) showWin();
+    else if (game.lost) lostCard();
   };
   G.sound.play("tap");
   // the flipped cushions turn over together (turned round a line through their middle), then the stack is drawn again
@@ -306,11 +313,10 @@ function slip() {
   if (r.down) { game.down = r.next; settings.level = r.next; $("levelSel").value = r.next; }
   save();
 }
-// par or nothing: the last flip used and the stack not done
-function lose() {
-  game.lost = true; G.finishClock(game); hints.clear(); slip(); save(); draw();
+// par or nothing: the last flip used and the stack not done (lostCard shows it, once the cushions have turned)
+function recordLoss() {
+  game.lost = true; G.finishClock(game); hints.clear(); slip(); save();
   G.track(`Cushion Stack lost level ${game.level}`);
-  lostCard();
 }
 function lostCard() {
   const next = settings.level;
@@ -324,13 +330,17 @@ function tryAfterLoss() {
   Object.assign(game, {restarted: true, slipped: true, retried: next});
   G.closeCard(); G.note(ruleLine(), 0); settings.level = level; $("levelSel").value = level; save(); draw();
 }
-function win() {
-  game.won = true; G.finishClock(game); hints.clear(); G.sound.play("word");
+// the stack finished: kept at once (recordWin), then shown once the cushions have turned (showWin)
+function recordWin() {
+  game.won = true; G.finishClock(game); hints.clear();
   let next = game.retried || game.down || game.level;
   if (!game.slipped) { const r = climb.won(game.level); next = r.next; game.climbLine = climb.say(r); }
   settings.level = next; $("levelSel").value = next; save();
-  draw();
   G.track(`Cushion Stack solved level ${game.level}`);
+}
+function showWin() {
+  G.sound.play("word");
+  draw();
   running = true;
   const g = game;
   setTimeout(() => { running = false; if (game === g) finishCard(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 400 : 1100);
