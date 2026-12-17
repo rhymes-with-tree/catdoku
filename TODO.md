@@ -47,10 +47,13 @@ is described in `README.md`, not here; git keeps the history.
   Morning Stretch): the owner played them and they look good (2026-12-13). Still the owner's: when each moves out of
   beta into `GAMES`. Cushion Stack's win card asks which way players expected a tap to flip; the answers are in
   Pawprints' Beta answers (if many expected the other way, think about a switch or turning it round).
+  **Sound first (the owner, 2026-12-17): none of them goes live without its own sounds.** So far they have only the
+  shared ones (a tap, the win, sometimes "wrong" or "put"); Lucky 9 also has its own clear. Each needs sounds for its
+  own moves (a flip of cushions, a pane turning, a fold and a claw, a paw-ball bounce, a sniff along the trail, a
+  stretch) before it moves into `GAMES`.
 
 ### Games on the site: play the new levels
 
-- [ ] **Kit-Ten's fifth kitten, Fred** (2026-12-15): he has only his one face-only kitten picture (`kitten-star`), so it stands in for both of his kitten steps and the end card until the owner has more kitten Fred poses (a sitting one and a playing one).
 
 - [ ] **Pounce Up's "don't knock anything over" round** (level 3, the owner found it impossible, 2026-12-14): made kinder on 2026-12-15 without playtesting (things on three shelves in ten, not six, only on shelves 90 wide or more, and she must land within 20 of one to swat it, not 26). Play it; if it still feels impossible, the next step is making the first knock a fright (a wobble) rather than the end.
 
@@ -88,15 +91,14 @@ is described in `README.md`, not here; git keeps the history.
 
 The owner (2026-12-13): do all of it; Pawstcards' build work last.
 
-- [ ] **Kaleidocat's triangle levels 10 to 12** (built 2026-12-15 from the owner's 2026-12-13 wish, not yet played by the owner): squares cut diagonally, so a pane's pieces are whole squares or triangles (half squares) in any of four turns. Play them: is a triangle easy enough to see in a small pane, and are 3, 4 and 5 panes the right climb?
-- [ ] **Claw Marks' diagonal levels 10 to 12** (built 2026-12-15 from the owner's 2026-12-13 wish, not yet played by the owner): fold corner to corner (10 on 4 × 4, 11 on 8 × 8), and 12 folds the triangle again along its middle. A square on the fold counts as one layer (its two halves as one), and the folded paper is drawn as a staircase of squares. Play them: does the picture of the fold make the layers clear?
+- [ ] **Claw Marks' diagonal levels 10 to 12** (built 2026-12-15 from the owner's 2026-12-13 wish, not yet played by the owner): fold corner to corner (10 on 4 × 4, 11 on 8 × 8), and 12 folds the triangle again along its middle. A square on the fold counts as one layer (its two halves as one), and since 2026-12-17 (the owner: a solid diagonal line, not stairs) the folded paper is drawn as a true triangle, the squares on the fold cut in half along it. Play them again: does the picture of the fold make the layers clear?
 - [ ] **Under the Bed** (the owner, 2026-12-14: yes, rebuild Under the Blanket this way; it's in beta since 2026-11-16):
   roll a ball under the bed where sleepy cats lie still: a cat grabs the ball if it rolls into her and bats it away if
   it passes close by. Art: cats curled up in beds, baskets and boxes (`ferguson-basket`, `rayla-basket`, `peanut-7`,
   `willow-kitten-6` and `-7`, `bowtie-7`, `bowtie-tunnel`, `kitten-6`, `marmalade-kitten-6`), and the 32 round toy
   balls in `toys/`. Make the first levels easy to learn (the old ones weren't).
 - [ ] **Cushion Stack: twins and two stacks** (the owner, 2026-12-14). Levels 10 and 11 (bigger stacks) and 12 to 15 (Pinecone naps, match a picture, all one width, par or nothing) are built. Still to build: twin cushions (two the same size, one stripe up, one down) as part of a pattern, and two stacks that work together (a blanket bridging both at the same height, and swapping cushions between them). Both change the rules and the solver, so settle the design first.
-- [ ] **The 2026-12-15 rule levels** (Cushion Stack 12–15, Claw Marks 13–17, Kaleidocat 13–17; not yet played by the owner): play them, and check the message-line wording, which is new and not yet approved. Also: is level 14's all-one-width stack fair to colour-blind players (in Style 1, lavender and periwinkle are close), is the little picture big enough, and does the walkthrough need a step for any of the new rules?
+- [ ] **The 2026-12-15 rule levels** (Cushion Stack 12–15, Claw Marks 13–17, Kaleidocat 13–16; not yet all played by the owner): play them, and check the message-line wording, which is new and not yet approved. Kaleidocat's are seen (the owner, 2026-12-17): the smoky pane is now called a shadow, and Fitz's shadow over the nap spot was dropped as the same idea. The cushions' number colours are the owner's own rule: every game colours its numbered things the same way (`G.numbers`). Also: is level 14's all-one-width stack fair to colour-blind players (in Style 1, lavender and periwinkle are close), is the little picture big enough, and does the walkthrough need a step for any of the new rules?
 - [ ] **Yarn Golf looks blah** (the owner, 2026-12-14; it plays fine): give the courses more life (rooms that look like
   rooms, the cats, the yarn). Ideas offered before: things that move (a cat flap, a rocking chair).
 - [ ] **Case Clawsed: more** (the owner likes it, 2026-12-14): its own pictures for a case (the knocked-over mug,
@@ -105,7 +107,7 @@ The owner (2026-12-13): do all of it; Pawstcards' build work last.
 - [ ] **Moving Day: the room comes to life** before the win card (the owner likes it but isn't sure how, 2026-12-14):
   make a preview to try (a rug unrolls, the cats curl up somewhere cosy). Its cards' questions (flat12, crossed,
   hall1, room7) say whether the 2026-12-13 changes land.
-- [ ] **Pangur and Fitz: what's left** (2026-12-15): their front-page icons now have them (Cat Burglar's hiding cat is Pangur's face; Fitz peeks into Kaleidocat's and Pawlette's), and Fitz sits on Pawlette's gold-paw card (`fitz-3`); Kaleidocat's already had `fitz-12`. Cat Burglar's gold-paw card is still the crop of the painting where the cat hid (that's the point of the card, and it's laid out round that one picture); say if Pangur should be on it too. The poses left out as badly cut still need re-cutting or a transparent copy.
+- [ ] **Pangur and Fitz: what's left** (2026-12-15): their front-page icons now have them (Cat Burglar's hiding cat is Pangur's face; Fitz peeks into Kaleidocat's and Pawlette's), Fitz sits on Pawlette's gold-paw card (`fitz-3`) and Kaleidocat's has `fitz-12`, and since 2026-12-17 (the owner: yes) Pangur stands beside the caught cat on Cat Burglar's gold-paw card (`pangur-4`). The poses left out as badly cut still need re-cutting or a transparent copy.
 
 - [ ] **Hints: do they explain?** (the owner, 2026-11-24). Every game's Hint should point at a step that can be worked
   out from the board as it stands and say why in the game's own terms, giving the answer only when pressed again (the
