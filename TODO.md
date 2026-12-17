@@ -97,6 +97,8 @@ The owner (2026-12-13): do all of it; Pawstcards' build work last.
   it passes close by. Art: cats curled up in beds, baskets and boxes (`ferguson-basket`, `rayla-basket`, `peanut-7`,
   `willow-kitten-6` and `-7`, `bowtie-7`, `bowtie-tunnel`, `kitten-6`, `marmalade-kitten-6`), and the 32 round toy
   balls in `toys/`. Make the first levels easy to learn (the old ones weren't).
+  Paw flicks (the owner asked what one would look like, 2026-12-17): in the preview, once the bed's off, each cat
+  that turns or bats a ball flicks a pink paw at it as its line is drawn. Not while playing: it would give the cat away.
 - [ ] **Cushion Stack: twins and two stacks** (the owner, 2026-12-14). Levels 10 and 11 (bigger stacks) and 12 to 15 (Pinecone naps, match a picture, all one width, par or nothing) are built. Still to build: twin cushions (two the same size, one stripe up, one down) as part of a pattern, and two stacks that work together (a blanket bridging both at the same height, and swapping cushions between them). Both change the rules and the solver, so settle the design first.
 - [ ] **The 2026-12-15 rule levels** (Cushion Stack 12–15, Claw Marks 13–17, Kaleidocat 13–16; not yet all played by the owner): play them, and check the message-line wording, which is new and not yet approved. Kaleidocat's are seen (the owner, 2026-12-17): the smoky pane is now called a shadow, and Fitz's shadow over the nap spot was dropped as the same idea. The cushions' number colours are the owner's own rule: every game colours its numbered things the same way (`G.numbers`). Also: is level 14's all-one-width stack fair to colour-blind players (in Style 1, lavender and periwinkle are close), is the little picture big enough, and does the walkthrough need a step for any of the new rules?
 - [ ] **Yarn Golf looks blah** (the owner, 2026-12-14; it plays fine): give the courses more life (rooms that look like
@@ -215,9 +217,10 @@ they're signs, not rates. Look again with a few more weeks of data; update the n
 - [ ] **Crow** stars in Crow's Drawers ("New games"); add Crow's poses to `ARTWORK.md` when they come.
 - [ ] **A star for Cross Stitch:** the owner picks one (or draws one); its samplers are mostly Gus, Peanut, Marmalade
   and Willow. Put them beside the title, in `ARTWORK.md`, and perhaps on the gold-paw card.
-- [ ] **Stars for Zoomies and Bed Hog.** Unused sheets that could each become one (2026-11-22): the black-and-white cat
-  with a blue collar (`c17-…`, about 15 pictures in no game), the grey tabby (`c20-…`, about 20 in no game) and the
-  brown tabby Zoomies already borrows (`c19-…`).
+- [ ] **A star for Zoomies.** (Bed Hog's is Lady Nimbus, 2026-12-17.) Zoomies' brown tabby (`c19-31`, `c20-6`,
+  `c19-13`, `c20-26`) is lean, but it's drawn in Higgins's colours and `c20-…` came on Higgins's sheet: the owner to
+  say whether it's Higgins, another named cat or a new one. Unused sheets that could become one (2026-11-22): the
+  black-and-white cat with a blue collar (`c17-…`, about 15 pictures in no game) and the grey tabby (`c20-…`).
 - [ ] **If It Fits:** more cat shapes welcome. No other whole lying-down Bowtie in `cats/` (checked 2026-11-08), so
   Bowtie keeps `bowtie-2` until there's a new picture.
 
