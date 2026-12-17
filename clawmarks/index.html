@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Claw Marks</title>
-<script src="../move.js?v=2026-12-16.1"></script>
+<script src="../move.js?v=2026-12-17.1"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page yet (games.js, BETA), and kept out of search engines until it's finished -->
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-16.1"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-17.1"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-16.1">
+<link rel="stylesheet" href="../games.css?v=2026-12-17.1">
 <style>
 .title{display:flex;align-items:flex-end;gap:6px}
 .star{display:block;height:46px;width:auto;margin-bottom:-4px}
@@ -78,7 +78,7 @@
 
 </main>
 
-<script src="../games.js?v=2026-12-16.1"></script>
+<script src="../games.js?v=2026-12-17.1"></script>
 <script>
 /* ---------- the rules ---------- */
 // A square sheet of paper is folded a few times, each fold along a line between squares, the shorter side laid over
@@ -274,6 +274,7 @@ function board(gs, x, y) {
   const a = answer(), c = gs / Math.max(a.w, a.h), gw = a.w * c, gh = a.h * c;
   return {a, c, gs, gw, gh, gridX: x + (gs - gw) / 2, gridY: y};
 }
+let clipCount = 0;   // each triangle picture has its own clip shape
 // a claw mark: three slanting scratches filling a square of side s at (x, y)
 const claw = (x, y, s, col = "#2A2530", w = Math.max(1.2, s / 11)) =>
   [.28, .5, .72].map(f => `<path d="M${x + s * (f - .1)} ${y + s * .8}L${x + s * (f + .12)} ${y + s * .2}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`).join("");
@@ -292,16 +293,25 @@ function thumb(i, x0, y0, tw, f = sheet.folds[i], label = f ? `Fold ${i + 1}` : 
     }
     return out + caption;
   }
+  // after a diagonal fold the paper is a triangle with a straight edge along the fold: the squares on the fold are
+  // cut in half by it, so everything is drawn inside the triangle's shape (not square by square, a staircase)
+  const done = sheet.folds.slice(0, i).filter(q => q.d).length, m = n * c;
+  const tri = done ? (done === 1 ? [[0, 0], [m, 0], [m, m]] : [[m, 0], [m, m], [m / 2, m / 2]]).map(([u, w]) => `${x0 + u} ${y0 + w}`).join("L") : "";
+  const clipId = `cmtri${++clipCount}`;
+  if (tri) out += `<clipPath id="${clipId}"><path d="M${tri}Z"/></clipPath><g clip-path="url(#${clipId})">`;
   for (let y = 0; y < pk.h; y++) for (let x = 0; x < pk.w; x++) {
     const layers = pk.cells[y][x], L = layers.length, X = x0 + (pk.ox + x) * c, Y = y0 + (pk.oy + y) * c;
     if (!L) continue;
     // the top layer's side (coloured, or the paler back), darker the thicker the paper
-    out += `<rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="${layers[L - 1][2] ? sheet.colour : back()}"/>`;
+    // a square the fold cut in half has its own folded half on top, so it shows that half's other side
+    const flipped = (done >= 1 && x === y) !== (done === 2 && x + y === n - 1);
+    out += `<rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="${!layers[L - 1][2] === flipped ? sheet.colour : back()}"/>`;
     if (L > 1) out += `<rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="#2A2530" opacity="${Math.min(.45, .1 * (L - 1))}"/>`;
   }
-  const px = x0 + pk.ox * c, py = y0 + pk.oy * c, diag = sheet.folds.some(q => q.d) && i > 0 && sheet.folds[0].d;
-  if (diag) {   // a triangle: each square that's there is outlined
-    for (let y = 0; y < pk.h; y++) for (let x = 0; x < pk.w; x++) if (pk.cells[y][x].length) out += `<rect x="${x0 + x * c}" y="${y0 + y * c}" width="${c}" height="${c}" fill="none" stroke="#2A2530" stroke-opacity=".3" stroke-width=".8"/>`;
+  const px = x0 + pk.ox * c, py = y0 + pk.oy * c, diag = !!tri;
+  if (diag) {   // a triangle: the squares' lines inside it, then its outline, one solid shape
+    for (let k = 1; k < n; k++) out += `<path d="M${x0} ${y0 + k * c}h${m}M${x0 + k * c} ${y0}v${m}" stroke="#2A2530" stroke-opacity=".15"/>`;
+    out += `</g><path d="M${tri}Z" fill="none" stroke="#2A2530" stroke-width="1.6" stroke-linejoin="round"/>`;
   } else {
   for (let y = 1; y < pk.h; y++) out += `<path d="M${px} ${py + y * c}h${pk.w * c}" stroke="#2A2530" stroke-opacity=".15"/>`;
   for (let x = 1; x < pk.w; x++) out += `<path d="M${px + x * c} ${py}v${pk.h * c}" stroke="#2A2530" stroke-opacity=".15"/>`;
@@ -335,7 +345,11 @@ function thumb(i, x0, y0, tw, f = sheet.folds[i], label = f ? `Fold ${i + 1}` : 
     out += `<path d="M${pts.map(([u, w]) => P(u, w)).join("L")}Z" fill="#fff" stroke="#2A2530" stroke-width="1.2" stroke-linejoin="round"/>`;
   } else if (sheet.slant) {
     out += swipe(sheet.marks.map(([x, y]) => [x0 + (pk.ox + x) * c, y0 + (pk.oy + y) * c]), c, sheet.slant);
-  } else for (const [x, y] of sheet.marks) out += claw(x0 + (pk.ox + x) * c, y0 + (pk.oy + y) * c, c);
+  } else for (const [x, y] of sheet.marks) {
+    // a square cut in half by a diagonal fold gets a smaller claw mark, in its half
+    const X = x0 + (pk.ox + x) * c, Y = y0 + (pk.oy + y) * c, upper = done && x === y, lower = done === 2 && x + y === n - 1;
+    out += upper || lower ? claw(X + c * .48, Y + (upper ? c * .04 : c * .48), c * .48) : claw(X, Y, c);
+  }
   return out + caption;
 }
 // a slanted stroke through a square of side s at (x, y): 1 is \, 2 is /
