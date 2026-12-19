@@ -1222,8 +1222,8 @@ def zoomies():
 
 
 def blanket():
-    # Under the Blanket: a quilted lavender blanket from above with a cat-shaped lump under it (ears and all), a slot
-    # on the left edge where the feather toy goes in, and a numbered slot on the top edge where it popped out
+    # Under the Bed (Under the Blanket until 2026-12-19): a quilted lavender bed from above with a cat-shaped lump under
+    # it (ears and all), a ball rolling in at the left edge, and a numbered slot on the top edge where one came out
     LAV = "#8D78AD"
     out = f'<rect x="20" y="20" width="60" height="60" rx="6" fill="{tint(LAV, .25)}" stroke="{LAV}" stroke-width="4"/>'
     for i in range(9):
@@ -1236,11 +1236,12 @@ def blanket():
         out += f'<path d="M{58 + sx * 9} 55L{58 + sx * 8.5} 45L{58 + sx * 2.5} 51Z" fill="{tint(LAV, .5)}" stroke="#7E6C9A" stroke-width="2" stroke-linejoin="round"/>'
     out += f'<ellipse cx="58" cy="59" rx="12" ry="9" fill="{tint(LAV, .5)}" stroke="#7E6C9A" stroke-width="2"/>'
     out += f'<ellipse cx="61" cy="62.5" rx="7" ry="3.5" fill="#7E6C9A" opacity=".25"/>'
-    # the feather toy going in from the left: stick, binding and a speckled brown feather
-    out += f'<path d="M6 34L30 35" stroke="#825840" stroke-width="3.2" stroke-linecap="round"/>'
-    out += f'<path d="M27 35C33 27 42 27 46 30C41 36 33 38 27 35Z" fill="#B08A66" stroke="{INK}" stroke-width="1.4"/>'
-    out += f'<path d="M28 35L44 31" stroke="{INK}" stroke-width=".9"/><circle cx="35" cy="32.5" r=".9" fill="{INK}"/><circle cx="39" cy="31.5" r=".9" fill="{INK}"/>'
-    # a slot that's had a feather out of it: pair 1, in spring blue
+    # a red wiffle ball rolling in from the left (Under the Bed since 2026-12-19: a ball, not the feather toy)
+    out += f'<path d="M4 34h10M6 29h7M6 39h7" stroke="{INK}" stroke-width="1.6" stroke-linecap="round" opacity=".45"/>'
+    out += f'<circle cx="25" cy="34" r="9" fill="#E16A4A" stroke="{INK}" stroke-width="1.8"/>'
+    for hx, hy in ((22, 31), (28.5, 31.5), (24.5, 37.5), (29, 37)):
+        out += f'<circle cx="{hx}" cy="{hy}" r="1.6" fill="{INK}" opacity=".55"/>'
+    # a slot that's had a ball out of it: pair 1, in spring blue
     out += circle(50, 12, 7, "#4E577D", 2) + text(50, 12.5, "1", 10, PAPER)
     return frame(tint(LAV, .12), out)
 
