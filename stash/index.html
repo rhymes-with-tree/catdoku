@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Case Clawsed</title>
-<script src="../move.js?v=2026-12-19.1"></script>
+<script src="../move.js?v=2026-12-19.2"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page (games.js, BETA), and kept out of search engines until it's finished -->
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-19.1"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-19.2"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-19.1">
+<link rel="stylesheet" href="../games.css?v=2026-12-19.2">
 <style>
 /* Case Clawsed (Mewstermind until 2026-11-22, and Toy Stash before that), since 2026-11-22 a case file: something happened in one of the rooms, each cat says what
    they know, and you work out where every cat was (and from level 3 which toy each had) by putting them in the rooms of
@@ -36,6 +36,7 @@
 .casewrap{width:var(--board);display:flex;flex-direction:column;gap:12px}
 /* the story: the crime big, then what's to be worked out (the owner, 2026-11-30, from a mock-up) */
 .story{padding:12px 14px;border:3px solid var(--ink);border-radius:14px;background:var(--panel);color:var(--ink);text-align:center}
+.story .peeker{float:left;height:72px;margin:-4px 8px 0 -6px}
 .story h2{margin:0 0 4px;font-size:calc(21px * var(--ts-big));line-height:1.2;font-weight:800}
 .story h2 u{text-decoration-thickness:3px;text-underline-offset:3px}
 .story h2 .scene{display:inline-block;margin-right:4px}
@@ -173,13 +174,14 @@
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-19.1"></script>
+<script src="../games.js?v=2026-12-19.2"></script>
 <script>
 /* ---------- levels ---------- */
 // [cats (and as many rooms, and toys), toys?, hard (no cat says outright where they were or what they had)]
-const LEVELS = [null, [3, false, false], [4, false, false], [3, true, false], [4, true, false], [5, true, false], [5, true, true]];
+// level 7 (the owner's plan, built 2026-12-16), nosy neighbours: the cats peeked through the doorways, so some say who was next door
+const LEVELS = [null, [3, false, false], [4, false, false], [3, true, false], [4, true, false], [5, true, false], [5, true, true], [5, true, true, true]];
 const MAX_LEVEL = LEVELS.length - 1;
-const levelName = n => { const [N, T, H] = LEVELS[n]; return `Level ${n} · ${N} cats, ${N} rooms${T ? `, ${N} toys` : ""}${H ? ", cagey cats" : ""}`; };
+const levelName = n => { const [N, T, H] = LEVELS[n]; return `Level ${n} · ${N} cats, ${N} rooms${T ? `, ${N} toys` : ""}${H ? ", cagey cats" : ""}${LEVELS[n][3] ? ", nosy neighbours" : ""}`; };
 
 /* ---------- the logic ---------- */
 // A case: n cats, each in a different one of n rooms (and, from level 3, each with a different one of n toys). An
@@ -215,6 +217,8 @@ const KINDS_SAID = {
   nothad:    {w: 3, toys: true, test: (a, [c, t]) => a.T[c] !== t},
   roomtoy:   {w: 2, toys: true, test: (a, [r, t, y]) => (a.T[a.R.indexOf(r)] === t) === y},
   floortoy:  {w: 2, toys: true, test: (a, [t, u], up) => up[a.R[a.T.indexOf(t)]] === u},
+  // two cats in rooms next door to each other (on the same floor, side by side in the house): up.nb, from makeCase
+  saw:       {w: 5, test: (a, [c1, c2, y], up) => !!up.nb[a.R[c1]][a.R[c2]] === y},
 };
 const holds = (a, s, up) => KINDS_SAID[s.k].test(a, s.a, up);
 
@@ -263,6 +267,10 @@ function truths(ans, n, toys, up, scene, hard, rng) {
       if (ans.T[c] === t) { if (!hard && t !== n - 1) out.push({k: "had", a: [c, t], by: c}); }   // "I had the butter" would be owning up
       else out.push({k: "nothad", a: [c, t], by: rng.next() < .6 ? c : other(c)});
     }
+  }
+  if (up.nb) for (let c = 0; c < n; c++) for (let c2 = 0; c2 < n; c2++) if (c !== c2) {
+    const y = !!up.nb[ans.R[c]][ans.R[c2]];
+    if (y || rng.next() < .5) out.push({k: "saw", a: [c, c2, y], by: c});
   }
   if (toys) for (let t = 0; t < n; t++) {
     const holder = ans.T.indexOf(t);
@@ -381,6 +389,9 @@ function makeCase(level, seed, short, cast = CAST) {
   if (ups.length === 1 && ups[0] !== BED && rooms.some(r => !ROOMS[r][2])) rooms[rooms.indexOf(ups[0])] = BED;
   const draws = rooms.map(r => r === BED && ups[0] !== BED && ups.length === 1 ? ROOMS[ups[0]][3].length : ROOMS[r][3].length);
   const up = rooms.map(r => ROOMS[r][2]);
+  // next door: on the same floor and side by side in the house (bathroom, bedroom, study up; kitchen, living room, laundry down)
+  if (LEVELS[level][3]) { const col = r => ({kitchen: 0, bathroom: 0, bedroom: 1, "living room": 1, study: 2, laundry: 2})[ROOMS[r][1]];
+    up.nb = rooms.map(a => rooms.map(b => ROOMS[a][2] === ROOMS[b][2] && Math.abs(col(a) - col(b)) === 1)); }
   // with toys, the culprit's thing is the crime's (the last of the case's things, n - 1) and the others have toys,
   // so only answers where whoever was in that room had it are tried
   const R = rng.shuffle([...Array(n).keys()]), scene = rng.int(n), culprit = R.indexOf(scene), rest = rng.shuffle([...Array(n - 1).keys()]);
@@ -388,7 +399,9 @@ function makeCase(level, seed, short, cast = CAST) {
   const deed = rng.int(draws[scene]) % ROOMS[rooms[scene]][3].length, when = rng.int(WHEN.length);
   const all = toys ? answersFor(n, toys).filter(a => a.T[a.R.indexOf(scene)] === n - 1) : answersFor(n, toys);
   let said = null;
-  for (let k = 0; k < 4; k++) { const s = makeSaid(ans, n, toys, up, scene, hard, rng, all, short); if (!said || s.length < said.length) said = s; }
+  // on the nosy-neighbours level, a case with at least two things said about next door is kept over a shorter one
+  const saw = s => Math.min(2, s.filter(x => x.k === "saw").length), tries = up.nb ? 10 : 4;
+  for (let k = 0; k < tries; k++) { const s = makeSaid(ans, n, toys, up, scene, hard, rng, all, short); if (!said || saw(s) > saw(said) || (saw(s) === saw(said) && s.length < said.length)) said = s; }
   // what each cat says, in order: grouped by who says it
   said.sort((a, b) => a.by - b.by);
   return {cats, rooms, up, ans, scene, deed, when, said, all};
@@ -471,6 +484,7 @@ function words(s) {
     case "nothad": return me(a) ? `I didn't have the ${TY(b)}.` : `${CN(a)} didn't have the ${TY(b)}.`;
     case "roomtoy": return c ? `Whoever was in the ${RM(a)} had the ${TY(b)}.` : `The ${TY(b)} wasn't in the ${RM(a)}.`;
     case "floortoy": return `The ${TY(a)} was ${floorWord(b)}.`;
+    case "saw": return c ? `I peeked next door and saw ${CN(b)}.` : `${CN(b)} wasn't next door to me.`;
   }
   return "";
 }
@@ -478,8 +492,9 @@ function words(s) {
 const crime = () => ROOMS[cs.rooms[cs.scene]][3][cs.deed];   // [words, emoji, thing, game]
 // The rule the case rests on is said every time (the owner, 2026-11-22): every cat was in a different room (and had a
 // different toy). And it's every cat's room to work out, not only who did it (the owner, 2026-11-24).
+const PEEKERS = ["c17-11", "c19-21", "c20-8", "fred-6"];
 const storyHead = () => `<span class="scene" aria-hidden="true">${crime()[1]}</span>${WHEN[cs.when]}, <u>someone</u> ${crime()[0]}!`;
-const storyText = () => hasToys() ? `Each cat was in a different room, with a different toy (whoever did it had the ${crime()[2]}). Where was everyone?` : "Each cat was in a different room. Where was everyone?";
+const storyText = () => (LEVELS[game.level][3] ? `<img class="peeker" alt="" src="${catSrc(PEEKERS[cs.when % PEEKERS.length])}">The cats were nosy: some peeked next door. Next door is the room beside yours on the same floor. ` : "") + (hasToys() ? `Each cat was in a different room, with a different toy (whoever did it had the ${crime()[2]}). Where was everyone?` : "Each cat was in a different room. Where was everyone?");
 const fact = (b, r, c, yes) => b === 0 ? `${catName(r)} ${yes ? "was" : "wasn't"} in the ${roomName(c)}` : b === 1 ? `${catName(r)} ${yes ? "had" : "didn't have"} the ${toyName(c)}`
   : `the ${toyName(r)} ${yes ? "was" : "wasn't"} in the ${roomName(c)}`;
 

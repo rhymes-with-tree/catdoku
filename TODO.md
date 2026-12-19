@@ -105,7 +105,8 @@ The owner (2026-12-13): do all of it; Pawstcards' build work last.
   rooms, the cats, the yarn). Ideas offered before: things that move (a cat flap, a rocking chair).
 - [ ] **Case Clawsed: more** (the owner likes it, 2026-12-14): its own pictures for a case (the knocked-over mug,
   `c17-11` or `gus-7`; cats peeking round a corner, `c16-14`, `c19-21`, `c20-8`, `fred-6`) and more kinds of case (a
-  time of day as a third thing, cats who saw each other).
+  time of day as a third thing). Cats who saw each other are level 7, nosy neighbours (2026-12-19, with a peeking cat on
+  its story card): play it.
 - [ ] **Moving Day's cards' questions** (flat12, crossed, hall1, room7) say whether the 2026-12-13 changes land:
   read the answers in Pawprints. (The room coming to life before the win card is built, 2026-12-19.)
 - [ ] **Pangur and Fitz: what's left** (2026-12-15): their front-page icons now have them (Cat Burglar's hiding cat is Pangur's face; Fitz peeks into Kaleidocat's and Pawlette's), Fitz sits on Pawlette's gold-paw card (`fitz-3`) and Kaleidocat's has `fitz-12`, and since 2026-12-17 (the owner: yes) Pangur stands beside the caught cat on Cat Burglar's gold-paw card (`pangur-4`). The poses left out as badly cut still need re-cutting or a transparent copy.
