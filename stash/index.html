@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Case Clawsed</title>
-<script src="../move.js?v=2026-12-17.3"></script>
+<script src="../move.js?v=2026-12-19.1"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page (games.js, BETA), and kept out of search engines until it's finished -->
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-17.3"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-19.1"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-17.3">
+<link rel="stylesheet" href="../games.css?v=2026-12-19.1">
 <style>
 /* Case Clawsed (Mewstermind until 2026-11-22, and Toy Stash before that), since 2026-11-22 a case file: something happened in one of the rooms, each cat says what
    they know, and you work out where every cat was (and from level 3 which toy each had) by putting them in the rooms of
@@ -173,7 +173,7 @@
   </div>
 </main>
 
-<script src="../games.js?v=2026-12-17.3"></script>
+<script src="../games.js?v=2026-12-19.1"></script>
 <script>
 /* ---------- levels ---------- */
 // [cats (and as many rooms, and toys), toys?, hard (no cat says outright where they were or what they had)]
@@ -308,12 +308,18 @@ const CATS = [["gus", "Gus", "gus-12", "tabby"], ["peanut", "Peanut", "peanut-12
 const CAT_SRC = {};  // filled with embedded pictures when the page is bundled into one file
 const catSrc = f => CAT_SRC[f] || `../cats/${f}.webp`;
 const catOf = id => CATS.find(c => c[0] === id) || CATS[0];
-function pickCats(N, rng) {
+// A case is made again from its seed each time it opens, and the cats are drawn first, one draw per cat in the list, so a
+// cat added to CATS changes every case after it: rooms, crime scene and answer. Pinecone's coming (2026-12-12) did that,
+// and a case saved before it either opened as a different case or, when a toy now stood in the new crime scene, was lost
+// ("somewhere they can't be", 2026-12-18). So each case keeps the cast it was dealt with (game.cast), and the casts before
+// stay here. To add a cat: add it to CATS, and add a new cast here (the list without it stays as the one before).
+const CASTS = {1: CATS.filter(c => c[0] !== "pinecone"), 2: CATS}, CAST = 2;
+function pickCats(N, rng, cast = CAST) {
   const out = [];
   // never two whose names start with the same letter either (the owner, 2026-12-01: their initials must differ; Marmalade
   // and Moonpie, Ferguson and Fred, Laya and Lady Nimbus, Bugsy and Bowtie)
   // This is a rule, not a list: any cat added to CATS later is held to it (ARTWORK.md, "Naming a cat").
-  const order = rng.shuffle(CATS.slice());
+  const order = rng.shuffle((CASTS[cast] || CATS).slice());
   for (const c of order) if (out.length < N && !(c[3] && out.some(o => o[3] === c[3])) && !out.some(o => o[1][0] === c[1][0])) out.push(c);
   // (if there were ever too few first letters to go round, the rest are filled in anyway, look-alikes still kept apart)
   for (const c of order) if (out.length < N && !out.includes(c) && !(c[3] && out.some(o => o[3] === c[3]))) out.push(c);
@@ -366,9 +372,9 @@ function pickToys(K) {
 // needs the fewest words is kept.
 const ALL = {};
 const answersFor = (n, toys) => ALL[n + "" + toys] || (ALL[n + "" + toys] = answers(n, toys));
-function makeCase(level, seed, short) {
+function makeCase(level, seed, short, cast = CAST) {
   const [n, toys, hard] = LEVELS[level], rng = seeded(seed);
-  const cats = pickCats(n, rng), rooms = rng.shuffle([...ROOMS.keys()]).slice(0, n);
+  const cats = pickCats(n, rng, cast), rooms = rng.shuffle([...ROOMS.keys()]).slice(0, n);
   // one room upstairs on its own is the bedroom (the owner, 2026-12-01): swapped in for the bathroom or study, so the
   // rest of the case comes from the seed as before
   const ups = rooms.filter(r => ROOMS[r][2]), BED = ROOMS.findIndex(R => R[1] === "bedroom");
@@ -421,17 +427,17 @@ const blocks = () => hasToys() ? [0, 1, 2] : [0];
 
 function deal(level, seed, toys, short = true) {
   const [n, T] = LEVELS[level];
-  return {v: 3, level, seed: seed >>> 0, short: !!short, toys: toys || (T ? pickToys(n) : []), at: new Array(n + (T ? n - 1 : 0)).fill(-1), no: {}, sn: {}, used: [], undo: [],
+  return {v: 3, cast: CAST, level, seed: seed >>> 0, short: !!short, toys: toys || (T ? pickToys(n) : []), at: new Array(n + (T ? n - 1 : 0)).fill(-1), no: {}, sn: {}, used: [], undo: [],
           hinted: false, restarted: false, won: false, ...G.freshClock()};
 }
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 // the crime last played is kept (settings.lastCrime, its words), so a new case never opens on the same one: it's dealt
 // again until the crime differs (the owner, 2026-11-24). A shared case keeps its own crime.
-function begin() { cs = makeCase(game.level, game.seed, game.short); sel = null; settings.lastCrime = crime()[0]; }
+function begin() { cs = makeCase(game.level, game.seed, game.short, game.cast); sel = null; settings.lastCrime = crime()[0]; }
 function newPuzzle() {
   G.closeCard();
   const last = settings.lastCrime;
-  for (let k = 0; k < 20; k++) { game = deal(settings.level, newSeed()); cs = makeCase(game.level, game.seed, game.short); if (crime()[0] !== last) break; }
+  for (let k = 0; k < 20; k++) { game = deal(settings.level, newSeed()); cs = makeCase(game.level, game.seed, game.short, game.cast); if (crime()[0] !== last) break; }
   begin(); draw(); save();
   G.track(`Case Clawsed new case level ${game.level}`);
 }
@@ -934,14 +940,14 @@ function finishCard() {
 
 /* ---------- sharing ---------- */
 $("linkBtn").onclick = () => { if (game) G.shareCard({name: "Case Clawsed", won: game.won,
-  puzzle: () => ({g: "stash5", N: game.level, s: game.seed, toys: game.toys, ...(game.short ? {w: 1} : {})}),
+  puzzle: () => ({g: "stash5", N: game.level, s: game.seed, toys: game.toys, c: game.cast || CAST, ...(game.short ? {w: 1} : {})}),
   progress: () => ({at: game.at, no: Object.keys(game.no)})}); };
 function openShared(d) {
   const lv = LEVELS[d.N];
   const ok = lv && d.g === "stash5" && Number.isInteger(d.s) && d.s >= 0 && Array.isArray(d.toys) && d.toys.length === (lv[1] ? lv[0] : 0) &&
     d.toys.every(f => ALL_LOOKS.includes(f)) && new Set(d.toys).size === d.toys.length;
   if (!ok) { G.note("That share link didn't work.", 5000); return; }
-  game = deal(d.N, d.s, d.toys, d.w === 1); begin();   // w: a case dealt since 2026-12-01 (short); a link made before keeps its words
+  game = deal(d.N, d.s, d.toys, d.w === 1); if (CASTS[d.c]) game.cast = d.c; begin();   // c: the cast (since 2026-12-19)   // w: a case dealt since 2026-12-01 (short); a link made before keeps its words
   // progress: where everyone is (since 2026-11-30), or the notebook's marks from a link made before then
   let p = null;
   if (d.p && Array.isArray(d.p.at) && Array.isArray(d.p.no)) p = {at: d.p.at, no: Object.fromEntries(d.p.no.filter(k => typeof k === "string").map(k => [k, 1]))};
@@ -951,6 +957,8 @@ function openShared(d) {
     p = fromMarks(M, lv[0], lv[1]);
   }
   if (p && Array.isArray(p.at)) p.at = fitSpares(p.at, lv[0]);
+  // a link made before casts were kept, whose progress can't be in the current cast's case: the cast before Pinecone
+  if (p && !CASTS[d.c] && !placesOK(p.at, p.no, lv[0], lv[1], cs.scene)) { game.cast = 1; begin(); if (!placesOK(p.at, p.no, lv[0], lv[1], cs.scene)) { game.cast = CAST; begin(); } }
   if (p && placesOK(p.at, p.no, lv[0], lv[1], cs.scene)) {
     game.at = p.at; game.no = p.no;
     game.timed = false;
@@ -1033,6 +1041,12 @@ if (hadSave) G.reopen(() => {
     if (Array.isArray(game.at)) game.at = fitSpares(game.at, lv[0]);
     if (!game.no || typeof game.no !== "object") game.no = {};
     if (!game.sn || typeof game.sn !== "object") game.sn = {};
+    // saved before each case kept its cast (2026-12-19): the current cast's case, or, if the cats and toys can't be
+    // where they are in that one, the case as it was dealt before Pinecone came (2026-12-12)
+    if (!CASTS[game.cast]) {
+      game.cast = CAST; begin();
+      if (!placesOK(game.at, game.no, lv[0], lv[1], cs.scene)) { game.cast = 1; begin(); if (!placesOK(game.at, game.no, lv[0], lv[1], cs.scene)) { game.cast = CAST; begin(); } }
+    }
     if (!placesOK(game.at, game.no, lv[0], lv[1], cs.scene)) throw new Error("the saved case's cats were somewhere they can't be");
     if (!Array.isArray(game.undo)) game.undo = [];
     if (!Array.isArray(game.used)) game.used = [];
