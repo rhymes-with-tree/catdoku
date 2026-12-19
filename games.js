@@ -70,7 +70,7 @@ const G = (() => {
   // Games in beta: their pages work (open them by their address), but they're left off the front page, the games menu,
   // search, favorites and the daily challenge until they're finished. Same fields as GAMES.
   const BETA = [
-    ["Under the Blanket", "blanket", "Find the cats with a feather", "#8D78AD", "logic", "black box blackbox rays atoms deflection reflection hidden balls feather wand blanket bugsy", "2026-11-09"],
+    ["Under the Bed", "blanket", "Roll balls under the bed and find the cats", "#8D78AD", "logic", "black box blackbox rays atoms deflection reflection hidden balls ball wand bed blanket bugsy under the blanket", "2026-11-09"],
     ["Tape Trap", "tapetrap", "Lay a square of tape for every cat to sit in", "#ECA818", "logic", "cat trap tape masking tape nearest distance steps voronoi marmalade", "2026-11-20"],
     ["Boing!", "boing", "Place springs to bounce the ball to Ferguson", "#7885BA", "teasers", "incredible machine physics springs bounce ball boing trajectory ferguson", "2026-11-20"],
     ["Yarn Golf", "yarngolf", "Roll the yarn round the house into Lady Nimbus's basket", "#6AA673", "teasers", "mini golf minigolf putt putt crazy golf golf par hole in one bank shot physics yarn ball lady nimbus", "2026-12-07"],
@@ -1771,7 +1771,7 @@ const G = (() => {
     fuzzyspelling: ["Left and right: pick a toy", "Up and down: slide it"],
     catastrophe: ["1 to 9: knock over that pot"],
     laserpointer: ["Arrow keys: pick a mirror", "Space or Enter: tip it"],
-    blanket: ["Arrow keys: move over the blanket and round its edge", "Space or Enter: a slot tries the feather; a square gets a lump", "D, X or .: a dot"],
+    blanket: ["Arrow keys: move over the bed and round its edge", "Space or Enter: a slot rolls a ball in; a square gets a cat mark", "D, X or .: a dot"],
     boing: ["Arrow keys: along a surface, or up and down to another", "Space or Enter: put a spring there, or turn the one there", "Delete or Backspace: take it back", "G: go"],
     yarngolf: ["Left and right arrows: aim (with Shift, further)", "Up and down arrows: harder or softer (with Shift, more)", "Space or Enter: hit", "Escape: stop aiming"],
     tapetrap: ["Arrow keys: pick a square", "Space or Enter: lay tape or take it up (on a cat: show its reach)", "X or .: a dot, for a square that stays bare", "Backspace: clear the square"],
@@ -2518,8 +2518,8 @@ const G = (() => {
     // the owner, 2026-12-06), and Trace's Dim used-up letters, kept in its page's store
     lmnopom: [["poms", "Pompoms", "Fuzzy pompoms; off, plain fridge magnets", true, {row: "decor", at: [POMS, "poms"]}],
       ["autoNotes", "Dim used-up letters", "In Trace, letters no word left to find needs fade", false, {row: "decor", inv: true, at: ["catdoku.junkdrawer.v1", "settings.autoNotes"]}]],
-    blanket: [["autoCheck", "Auto check", "Slots that don't fit your lumps turn red", true, {row: "check"}],
-      ["autoNotes", "Auto Notes 🔢", "A dot on every square the feathers prove has no cat; costs the gold paw", false, {row: "notes", warn: true, paw: true}]],
+    blanket: [["autoCheck", "Auto check", "Slots that don't fit your cat marks turn red", true, {row: "check"}],
+      ["autoNotes", "Auto Notes 🔢", "A dot on every square the balls prove has no cat; costs the gold paw", false, {row: "notes", warn: true, paw: true}]],
     stash: [["faces", "Faces", "Each cat's face on its colour dot", true, {row: "decor"}],
       ["initials", "Initials", "Each cat's initials on its dot, for telling them apart without colour", true, {icon: "letters", words: ["Hide initials", "Show initials"]}],
       ["autoNotes", "Auto Notes 🔢", "A cat or toy put in a room comes off the other rooms' notes", false, {row: "notes"}]],
