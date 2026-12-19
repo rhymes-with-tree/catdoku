@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Moving Day</title>
-<script src="../move.js?v=2026-12-17.2"></script>
+<script src="../move.js?v=2026-12-17.3"></script>
 <meta name="apple-mobile-web-app-title" content="Lap Cat 🧩">
 <!-- In beta: not on the front page (games.js, BETA), and kept out of search engines until it's finished -->
 <script>
 // A home-screen app can keep showing an old saved copy of this page. Check for a newer
 // version when the page opens, and reload once to get it. Bump BUILD and version.txt together.
 (function () {
-  var BUILD = "2026-12-17.2"; window.SITE_BUILD = BUILD;
+  var BUILD = "2026-12-17.3"; window.SITE_BUILD = BUILD;
   fetch("../version.txt?t=" + Date.now(), {cache: "no-store"}).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
     v = v.trim(); var tried = null;
     try { tried = sessionStorage.getItem("catdoku.reloadedFor"); } catch (e) {}
@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../games.css?v=2026-12-17.2">
+<link rel="stylesheet" href="../games.css?v=2026-12-17.3">
 <style>
 /* Moving Day: you've just moved in. Unpack the boxes, merge two of the same into the next one along, and put
    everything away in its place on the board. From the kitchen on, everything takes energy; run out and you nap. */
@@ -46,6 +46,19 @@
 .sq[data-floor=rug2]{background:repeating-linear-gradient(45deg,var(--rug) 0 10%,var(--rug2) 10% 20%)}
 .room.living .piece,.room.study .piece,.room.flat .piece{background:#E8C38E}
 .room.bedroom .piece{background:#E7DDF0}
+.room .grid{position:relative}
+.alive{position:absolute;inset:0;pointer-events:none;z-index:5;border-radius:11px;overflow:hidden}
+.alive .glow{position:absolute;inset:0;background:radial-gradient(120% 90% at 30% 0%,rgba(255,214,140,.45),rgba(255,214,140,0) 65%);opacity:0;transition:opacity 1.2s}
+.alive.on .glow{opacity:1}
+.alive .rug{position:absolute;transform:scaleX(0);transform-origin:0 50%;transition:transform .8s cubic-bezier(.3,.7,.3,1)}
+.alive.on .rug{transform:scaleX(1)}
+.alive .roll{position:absolute;width:14px;border-radius:7px;transition:left .8s cubic-bezier(.3,.7,.3,1),opacity .2s .8s}
+.alive .hop{position:absolute;width:0;height:0}
+.alive .hop img{position:absolute;transform:translate(-50%,-62%);filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.alive .zz{position:absolute;font:800 13px/1 "Baloo 2",sans-serif;color:#fff;text-shadow:0 1px 2px #4E577D;opacity:0;animation:zz 2.4s ease-out infinite}
+@keyframes zz{0%{opacity:0;transform:translate(0,0) scale(.7)}25%{opacity:1}100%{opacity:0;transform:translate(10px,-26px) scale(1.15)}}
+.room .piece.cat.gone{visibility:hidden}
+@media (prefers-reduced-motion: reduce){.alive .rug,.alive .roll,.alive .glow{transition:none}.alive .zz{animation:none;opacity:.9}}
 .room .grid{display:grid;gap:3px;padding:3px;border-radius:11px;background:var(--seam);touch-action:none;user-select:none;-webkit-user-select:none}
 .sq{position:relative;aspect-ratio:1;border-radius:7px;background:#F7F1E1}
 .sq[data-floor=wood]{background:linear-gradient(180deg,transparent 31%,rgba(122,78,44,.22) 31% 34%,transparent 34% 64%,rgba(122,78,44,.22) 64% 67%,transparent 67%),#E8C38E}
@@ -174,7 +187,7 @@
   </section>
 </main>
 
-<script src="../games.js?v=2026-12-17.2"></script>
+<script src="../games.js?v=2026-12-17.3"></script>
 <script>
 /* ---------- the rules (plain functions in one, tested in Node, then pasted into the page) ---------- */
 // Moving Day: you've just moved in. Tap a box to unpack it: what's inside spills onto the nearest free floor. Drag
@@ -1064,16 +1077,79 @@ function napCard(n) {
   G.openCard("Zzz…", text, [["Wake up", () => { G.closeCard(); draw(); checkStuck(); }, true]], media);
   draw();
 }
-function win() {
+
+/* ---------- the room comes to life ---------- */
+// Before the win card: warm light, a rug unrolls across the middle of the floor, and each cat hops to somewhere cosy
+// (the sofa, the bed, the windowsill, or the rug) and curls up asleep. A tap skips to the end, and so does a reload
+// of a room already won (instant). The win card opens only if this room is still the one out.
+const NAP_POSE = {gus: "gus-4", peanut: "peanut-7", marmalade: "marmalade-5", willow: "willow-5", bugsy: "bugsy-7", crunch: "crunch-4",
+  dottie: "dottie-21", fred: "fred-11", rayla: "rayla-basket"};
+const NAPPERS = ["c14-36", "c16-5", "c14-34", "c15-6", "c14-35", "c15-5", "c16-3"];
+const RUGS = [["#B94588", "#ECC2D7"], ["#4E7F86", "#AACFD3"], ["#BD5538", "#F2C9A4"], ["#5F4C7D", "#CDBFE0"], ["#3C6E45", "#BCDABF"]];
+function comeAlive(done, instant) {
+  const g = game, grid = $("grid"), old = grid.querySelector(".alive"); if (old) old.remove();
+  const box = grid.getBoundingClientRect(), cell = i => els.sq[i] ? els.sq[i].getBoundingClientRect() : null;
+  const rel = r => ({x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height});
+  const L = document.createElement("div"); L.className = "alive"; L.innerHTML = '<div class="glow"></div>'; grid.append(L);
+  // the rug: over the middle of the floor, one row in from the furniture wall and the door wall
+  const x0 = 1, x1 = g.W - 2, y0 = 1, y1 = g.H - 2, a = cell(y0 * g.W + x0), b = cell(y1 * g.W + x1);
+  let rug = null;
+  if (a && b) {
+    const A = rel(a), B = rel(b); rug = {x: A.x + 4, y: A.y + 4, w: B.x + B.w - A.x - 8, h: B.y + B.h - A.y - 8};
+    const [ink, fill] = RUGS[g.seed % RUGS.length], r = document.createElement("div"); r.className = "rug";
+    Object.assign(r.style, {left: rug.x + "px", top: rug.y + "px", width: rug.w + "px", height: rug.h + "px"});
+    r.innerHTML = `<svg viewBox="0 0 200 100" preserveAspectRatio="none" width="100%" height="100%"><rect x="6" y="6" width="188" height="88" rx="10" fill="${fill}" stroke="${ink}" stroke-width="4"/><rect x="18" y="16" width="164" height="68" rx="6" fill="none" stroke="${ink}" stroke-width="3" stroke-dasharray="7 5"/><ellipse cx="100" cy="50" rx="44" ry="20" fill="none" stroke="${ink}" stroke-width="3"/><path d="M6 14v72M194 14v72" stroke="${ink}" stroke-width="6" stroke-dasharray="2 4"/></svg>`;
+    const roll = document.createElement("div"); roll.className = "roll";
+    Object.assign(roll.style, {left: rug.x + "px", top: rug.y - 2 + "px", height: rug.h + 4 + "px", background: ink});
+    L.append(r, roll); requestAnimationFrame(() => { roll.style.left = rug.x + rug.w - 7 + "px"; roll.style.opacity = 0; });
+  }
+  // cosy spots: soft furniture first, then places on the rug
+  const soft = ["sofa", "bed", "sill"].map(id => g.places.find(p => p.id === id)).filter(Boolean).map(p => rel(els.place[p.id].getBoundingClientRect()));
+  const spots = [];
+  for (const r of soft) { spots.push({x: r.x + r.w * (r.w > r.h * 1.5 ? .3 : .5), y: r.y + r.h * .55, s: r.h}); if (r.w > r.h * 1.5) spots.push({x: r.x + r.w * .7, y: r.y + r.h * .55, s: r.h}); }
+  const c0 = cell(0), sz = c0 ? c0.height : 40;
+  if (rug) for (const f of [[.5, .5], [.25, .6], [.75, .4], [.35, .3], [.65, .7]]) spots.push({x: rug.x + rug.w * f[0], y: rug.y + rug.h * f[1], s: sz});
+  const quick = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let ended = false;
+  const finish = () => { if (ended) return; ended = true; removeEventListener("pointerdown", skip, true); if (game === g) done(); };
+  const skip = () => { L.querySelectorAll(".rug,.roll,.glow").forEach(e => e.style.transition = "none"); L.classList.add("on"); for (const f of hops) f(true); setTimeout(finish, 50); };
+  const hops = g.cats.map((c, k) => {
+    const btn = els.cat[k]; if (!btn) return () => {};
+    const from = rel(btn.getBoundingClientRect()), to = spots[k % spots.length] || {x: from.x + from.w / 2, y: from.y + from.h / 2, s: from.h};
+    const who = catOf(k), napper = NAP_POSE[who[0]] || NAPPERS[(g.seed + k) % NAPPERS.length];
+    const h = document.createElement("div"); h.className = "hop"; const img = new Image(); img.alt = ""; img.src = catSrc(who[2]);
+    img.style.width = from.w * .9 + "px"; h.append(img); h.style.left = from.x + from.w / 2 + "px"; h.style.top = from.y + from.h / 2 + "px";
+    let started = false;
+    const land = () => {
+      h.style.left = to.x + "px"; h.style.top = to.y + "px"; h.style.transform = "none";
+      img.src = catSrc(napper); img.style.width = Math.min(to.s * 1.25, sz * 1.5) + "px"; img.style.transform = "translate(-50%,-55%)";
+      const z = document.createElement("span"); z.className = "zz"; z.textContent = "z"; z.style.left = to.x + 8 + "px"; z.style.top = to.y - to.s * .55 + "px"; z.style.animationDelay = k * .4 + "s"; L.append(z);
+    };
+    return now => {
+      if (started && !now) return; started = true; btn.classList.add("gone");
+      if (now || quick) { L.append(h); land(); return; }
+      L.append(h);
+      const dx = to.x - (from.x + from.w / 2), dy = to.y - (from.y + from.h / 2);
+      h.animate([{transform: "translate(0,0)"}, {transform: `translate(${dx / 2}px,${dy / 2 - sz * .9}px)`, offset: .5}, {transform: `translate(${dx}px,${dy}px)`}],
+        {duration: 650, easing: "ease-in-out"}).onfinish = land;
+    };
+  });
+  if (quick || instant) { L.classList.add("on"); hops.forEach(f => f(true)); setTimeout(finish, instant ? 0 : 600); return; }
+  addEventListener("pointerdown", skip, true);
+  requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add("on")));
+  hops.forEach((f, k) => setTimeout(() => !ended && f(), 700 + k * 300));
+  setTimeout(finish, 700 + hops.length * 300 + 650 + 1100);
+}
+function win(again) {
   const g = game; if (!g.result) G.finishClock(g);
   const mischief = mischiefOf(g), gold = !g.hinted && !g.restarted && !mischief, n = g.level;
   const nxt = steps.end(g, n, g.hinted, {what: "hints or lost rooms", none: "You had a hint, so it doesn't count toward moving up."}).next;
   G.track(`Moving Day solved level ${n}`);
   const pic = document.createElement("img"); pic.alt = ""; pic.src = catSrc(g.who.length ? catOf(0)[2] : CATS[g.seed % CATS.length][2]);
-  G.winCard(`All unpacked and put away${energyOn(g) ? `, with ${g.naps || "no"} nap${g.naps === 1 ? "" : "s"} and ${mischief ? `${mischief} bit${mischief === 1 ? "" : "s"} of cat mischief` : "no cat mischief at all"}` : ""}.${g.sq.some(q => q.item) ? " The food left over went in the cupboard." : ""} ${g.climbed.line}`, () => { G.closeCard(); startLevel(nxt); }, "Admire my room", g.result,
-    {title: "Moved in!", gold, goldWhy: energyOn(g) ? "No cat mischief, hints or restarts!" : "No hints or restarts!", next: G.ANOTHER, pic: [pic],
-     after: G.otherSize($("levelSel"), nxt, startLevel, G.CHANGE)});
   save();
+  comeAlive(() => G.winCard(`All unpacked and put away${energyOn(g) ? `, with ${g.naps || "no"} nap${g.naps === 1 ? "" : "s"} and ${mischief ? `${mischief} bit${mischief === 1 ? "" : "s"} of cat mischief` : "no cat mischief at all"}` : ""}.${g.sq.some(q => q.item) ? " The food left over went in the cupboard." : ""} ${g.climbed.line}`, () => { G.closeCard(); startLevel(nxt); }, "Admire my room", g.result,
+    {title: "Moved in!", gold, goldWhy: energyOn(g) ? "No cat mischief, hints or restarts!" : "No hints or restarts!", next: G.ANOTHER, pic: [pic],
+     after: G.otherSize($("levelSel"), nxt, startLevel, G.CHANGE)}), again);
 }
 // The room is lost (a fourth nap, or nothing left to do): a miss for moving up and down, and the card's way on.
 function lostCard(title, text) {
@@ -1288,7 +1364,7 @@ if (hadSave) G.reopen(() => {
     const g = state.game;
     if (!LEVELS[g.level] || !Array.isArray(g.sq) || g.sq.length !== g.W * g.H || typeof g.start !== "string") throw new Error("the saved room doesn't fit");
     game = g; G.checkClock(game); $("levelSel").value = game.level; draw(); drawKey();
-    if (game.won) win();
+    if (game.won) win(true);
     build.prefetch(game.level);
   }, why => { game = null; startLevel(settings.level).then(() => G.note(why, 0)); });
 else if (!shared) startLevel(settings.level);
