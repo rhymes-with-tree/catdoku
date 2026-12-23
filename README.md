@@ -27,7 +27,7 @@ about the new name, at the new address only.
 the device (scores, streaks, settings, games in progress) as the same progress code, in a small text file through the
 share sheet (`lap-cat-progress-<date>.txt`; downloaded where files can't be shared), or copied. On the other device,
 Bring over your progress takes the file or the pasted code, asking first when it would replace anything played there.
-It's a copy made once, not a sync: each device goes its own way afterwards. It's a file rather than a link because a link
+Both boxes, like Number colours and Lend a paw above them, fold away under their names and start closed. It's a copy made once, not a sync: each device goes its own way afterwards. It's a file rather than a link because a link
 opens in the browser, which on an iPhone keeps its saved data apart from a Home Screen icon's; and nothing goes to a
 server. A game page left open meanwhile (another tab, or one gone back to) stops saving and loads again, so it can't
 put its old game back over the new one (`stale` in `move.js`).
