@@ -124,11 +124,13 @@ const G = (() => {
   const RETIRING = {catwalk: "2026-12-13", kittencaboodle: "2026-12-13", birdwatch: "2026-12-13", tailchase: "2026-12-13"};
   const RETIRE_DAYS = 28;
   const RETIRE_SHELF = ["retiring", "Retirement home", "On their way out: play them while they're here!"];
+  // Up for adoption: the games in beta as a shelf of their own (the front page and the Settings page), A to Z
+  const ADOPTION_SHELF = ["adoption", "Up for adoption", "In beta and may still change: play one and send feedback!"];
   const retiring = slug => !!RETIRING[slug];
-  const onShelf = key => GAMES.filter(g => key === "retiring" ? RETIRING[g[1]] : g[4] === key && !RETIRING[g[1]])
+  const onShelf = key => (key === "adoption" ? [...BETA] : GAMES.filter(g => key === "retiring" ? RETIRING[g[1]] : g[4] === key && !RETIRING[g[1]]))
     .sort((a, b) => a[0].replace(/[^A-Za-z0-9 ]/g, "").localeCompare(b[0].replace(/[^A-Za-z0-9 ]/g, ""), "en", {sensitivity: "base"}));
   // Each shelf's colour: its games' tiles on the front page and in the games menu, and its label and shortcut.
-  const SHELF_COLOUR = {logic: "#BD5538", numbers: "#ECA818", lines: "#73A7AE", words: "#B94588", teasers: "#7885BA", quick: "#6AA673", prowl: "#E16A4A", retiring: "#8A8590"};
+  const SHELF_COLOUR = {logic: "#BD5538", numbers: "#ECA818", lines: "#73A7AE", words: "#B94588", teasers: "#7885BA", quick: "#6AA673", prowl: "#E16A4A", adoption: "#4E577D", retiring: "#8A8590"};
   const $ = id => document.getElementById(id);
   // Fridge Magnets' alphabet magnets (shared with Junk Drawer, styled by .fmag in games.css): pacific blue, each letter
   // lying at its own tilt
@@ -2540,6 +2542,7 @@ const G = (() => {
     tunnelrun: [["tracks", "Tracks", "Rugs where whole rows and columns slide", false, {icon: "swap", words: ["Turning rugs", "Sliding tracks"]}]],
     boing: [["stripes", "Stripes", "Striped wallpaper", true, {row: "decor", at: ["catdoku.boing.prefs.v1", "stripes"]}],
       ["autoNotes", "Auto Notes 🔢", "Dots show where the ball went last go", true, {row: "notes", at: ["catdoku.boing.prefs.v1", "autoNotes"]}]],
+    luckynine: [["colours", "Colours", "Each number on its own colour", true, {icon: "palette"}], ["spotlight", "Spotlight", "Shows potential matches", true, {icon: "spotlight"}]],
     knockitoff: [["gingham", "Gingham", "A checked tablecloth", true, {row: "decor"}]],
     toebeans: [["pattern", "Pattern", "Dots on the mat", true, {row: "decor"}], ["rev", "Reverse", "Count back down from the total to the start", false, {icon: "swap", words: ["Match the Paw", "Paw = 0"]}]],
     twirl: [["twisty", "Twisty ribbons", "Off, every ribbon is drawn flat", true, {row: "decor", at: ["catdoku.twirl.prefs.v1", "twisty"]}],
@@ -2547,11 +2550,15 @@ const G = (() => {
     pounceup: [["stripes", "Stripes", "Striped wallpaper behind the shelves", true, {row: "decor"}], ["autoPounce", "Pounce by herself", "Rayla pounces again each time she lands, without waiting for a tap", false]],
     atlas: [["style", "Answer", "How you answer", "list", {icon: "chat", opts: [["pick", "Pick from 4 names"], ["list", "Type, with a list to choose from"], ["type", "Type it, no help"]],
       short: {pick: "4 Choices", list: "Full List", type: "Just Type"}}]],
+    pawstcards: [["style", "Answer", "How you answer", "pick", {icon: "chat", opts: [["pick", "Pick from 4 names"], ["list", "Type, with a list to choose from"], ["type", "Type it, no help"]],
+      short: {pick: "4 Choices", list: "Full List", type: "Just Type"}}]],
+    wildcatmap: [["style", "Answer", "How you answer", "pick", {icon: "chat", opts: [["pick", "Pick from a list"], ["list", "Type, with a list to choose from"], ["type", "Type it, no help"]],
+      short: {pick: "Pick from List", list: "Type + List", type: "Just Type"}}]],
   };
-  const SLOWS = ["birdwatch", "tailchase", "windup", "lmnopom", "pounceup"];
+  const SLOWS = ["birdwatch", "tailchase", "windup", "lmnopom", "pounceup", "pawball"];
   const timerHidden = slug => { const t = load(TIMERS)[slug]; return t === undefined ? !!load(PREFS).hideTimer : !!t; };
   const SETTINGS = {};
-  for (const [, slug] of GAMES) {
+  for (const [, slug] of [...GAMES, ...BETA]) {   // the betas too: Up for adoption has its place on the page (2026-12-23)
     const list = (SET_LIST[slug] || []).map(([key, name, line, def, more]) => Object.assign({slug, key, name, line, def}, more));
     if (SLOWS.includes(slug)) list.unshift({slug, key: "slower", name: "Slower", line: "Everything moves at two-thirds speed", def: false, row: "speed",
       get: () => !!load(SLOWER)[slug], set: v => { const all = load(SLOWER); all[slug] = v; save(SLOWER, all); }});
@@ -2582,7 +2589,7 @@ const G = (() => {
   }
   const pendingOf = e => { const p = load(PENDING)[e.slug]; return p && e.key in p ? p[e.key] : undefined; };
   // A row's games, and which of its three it's on: what was chosen, unless a game's been changed since (By game).
-  const rowGames = id => GAMES.flatMap(g => (SETTINGS[g[1]] || []).filter(e => e.row === id));   // (L-M-N-O-Pom has two in Reduce visual clutter)
+  const rowGames = id => [...GAMES, ...BETA].flatMap(g => (SETTINGS[g[1]] || []).filter(e => e.row === id));   // (L-M-N-O-Pom has two in Reduce visual clutter)
   function rowMode(id) {
     const r = ROWS.find(x => x.id === id), vals = rowGames(id).map(e => { const p = pendingOf(e); return (p === undefined ? !!readSetting(e) : !!p) !== !!e.inv; });
     const all = vals.every(v => v), none = !vals.some(v => v), m = load(COMFORT)[id];
@@ -3565,6 +3572,6 @@ const G = (() => {
     }
   }
 
-  return {COFFEE, coffeeLink, sound, ladder, ANOTHER, CHANGE, MAGNET, POMS, poms: () => load(POMS).poms !== false, pomSwitch, tally, emoText, radios, pawLost, pieces, GAMES, BETA, MODES, MODE_OF, MODE_PAGES, shownName, GROUPS, SHELF_COLOUR, onShelf, betaAsk: fn => { betaAsk = fn; }, RETIRING, RETIRE_DAYS, RETIRE_SHELF, retiring, favorites, favStar, matches, $, nav, daily, dailyStreak, dailyDoneToday, dailyWon, dailyLine, load, save, builder, openCard, closeCard, winCard, loseCard, homeBtn, sizeUp, otherSize, levelMenu, note, helpLater, cellAt, hinter, HINT, HINT_MS, gridKeys, nearestThatWay, CURSOR, track, reopen, fullScreen, zoom: zoomer, lives, history: undoList, pad: digitPad, admire, uses, sideways, relabel, icon: iconSVG, guesser, yourTurn, describe, at, listed, andMore, slower, switch: makeSwitch, SETTINGS, ROWS, readSetting, writeSetting, pendingOf, rowMode, setRow, rowGames, meaning, plainText, breakable,
+  return {COFFEE, coffeeLink, sound, ladder, ANOTHER, CHANGE, MAGNET, POMS, poms: () => load(POMS).poms !== false, pomSwitch, tally, emoText, radios, pawLost, pieces, GAMES, BETA, ADOPTION_SHELF, MODES, MODE_OF, MODE_PAGES, shownName, GROUPS, SHELF_COLOUR, onShelf, betaAsk: fn => { betaAsk = fn; }, RETIRING, RETIRE_DAYS, RETIRE_SHELF, retiring, favorites, favStar, matches, $, nav, daily, dailyStreak, dailyDoneToday, dailyWon, dailyLine, load, save, builder, openCard, closeCard, winCard, loseCard, homeBtn, sizeUp, otherSize, levelMenu, note, helpLater, cellAt, hinter, HINT, HINT_MS, gridKeys, nearestThatWay, CURSOR, track, reopen, fullScreen, zoom: zoomer, lives, history: undoList, pad: digitPad, admire, uses, sideways, relabel, icon: iconSVG, guesser, yourTurn, describe, at, listed, andMore, slower, switch: makeSwitch, SETTINGS, ROWS, readSetting, writeSetting, pendingOf, rowMode, setRow, rowGames, meaning, plainText, breakable,
           setupTimer, freshClock, streak, breakStreak, spotlight, toysOff, saveToys, needToys, numbers, goldPaw, goldPaws, mastered, whiskers, masterPill, bestName, shareResult, checkClock, finishClock, timeLineEl, showBests, readShare, offerShare, shareCard, shareGame, puzzleNow, retry, RETRIED, againBtn, sendLink, feedbackCard, feedbackFor, toyPicker, pickLook};
 })();
