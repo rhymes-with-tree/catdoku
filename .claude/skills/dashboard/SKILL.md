@@ -54,10 +54,11 @@ owner can ask for one any time.
    and shelves come from `games.js`, so a new game shows up by itself; a game whose win or loss moment uses a new verb
    needs it added to `SOLVED_RE` or `LOST_RE` (Cat Burglar's "caught" is a win and "got away" a loss), and a game whose moments
    start with a name other than its own needs that name added to `OLD_NAMES` (its old names, such as Cat-astrophe for
-   Cat Mat, and Pounce, which Pounce on Three's moments still say). Not a game remade into a different one in the same
+   Cat Mat, Under the Blanket for Under the Bed, and Pounce, which Pounce on Three's moments still say). Not a game remade into a different one in the same
    folder: Mewstermind, a Mastermind, isn't counted as Case Clawsed, and `REMADE` counts `stash/`'s page opens only
    from the day Case Clawsed went live. A game whose levels are renumbered needs an entry in `LEVEL_MOVES` (a moment's
-   day and old number → its number now, or None for a puzzle that's gone), or the Levels section counts old and new puzzles as one. A
+   day and old number → its number now, or None for a puzzle that's gone), or the Levels section counts old and new puzzles as one;
+   if it was renamed the same day, `OLD_NAME_MOVES` (old name → how many levels up) sorts that day's moments by their name. A
    game with a second ladder of levels numbered from 1 needs an entry in `LADDERS` (Tunnel Run's tracks, shown in
    Levels as "Tunnel Run tracks"), or the two ladders' levels are added together. An Endless sent as "level 99"
    (`ENDLESS_LEVEL`, Wind Up's) is left out of Levels, like one sent by name. A game that goes up by size or round

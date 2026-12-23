@@ -47,7 +47,10 @@ ROW_RE = re.compile(r"^(.+) in a row: (.+)$")
 # so its numbers stay apart, under no game)
 OLD_NAMES = {"Pounce": "pounce", "Fuzzy Spelling": "fuzzyspelling", "Cat-astrophe": "catastrophe", "Toy Tango": "tango",
              "Cat Shuffle": "catshuffle", "Nip Trip": "pawlette",
-             "Wild-cat Map": "wildcatmap"}
+             "Wild-cat Map": "wildcatmap", "Under the Blanket": "blanket"}
+# a rename that came with new levels in front: a level sent under the old name moves up by this many, whatever the day
+# (surer than LEVEL_MOVES' day, as both names were sent on the day of the change). On top of LEVEL_MOVES.
+OLD_NAME_MOVES = {"Under the Blanket": 1}   # the 3 × 3 bed came in front on 2026-12-19: 1 to 12 became 2 to 13
 # a folder that held a different game before: its page opens count from the day the game in it now went live
 REMADE = {"stash": "2026-11-22"}
 # a game whose levels were renumbered: a moment sent before the day it went live carries the old number, so it's
@@ -339,6 +342,8 @@ def main():
                         num = LEVEL_MOVES[g[1]](d, num)
                         if num is None:
                             continue
+                    if not step:
+                        num += sum(by for old, by in OLD_NAME_MOVES.items() if norm(p).startswith(norm(old) + " "))
                     key = (d, slug, num)
                     row = levels.setdefault(key, {"day": d, "slug": slug, "game": name, "shelf": g[3], "level": num, "started": 0, "solved": 0, "lost": 0})
                     if step:
