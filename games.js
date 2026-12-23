@@ -540,7 +540,9 @@ const G = (() => {
 
 
   function load(key) { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { return {}; } }
-  function save(key, data) { try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {} setTimeout(checkPaw); }
+  // (not on a page left open while progress was brought over from another device, which would undo it: move.js)
+  const stale = () => !!(window.LCP && LCP.move && LCP.move.stale());
+  function save(key, data) { if (stale()) return; try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {} setTimeout(checkPaw); }
 
   // Build puzzles off the main thread. `fns` are plain functions; `entry` is the one to call with the size.
   function builder(fns, entry) {
