@@ -60,10 +60,10 @@ is described in `README.md`, not here; git keeps the history.
 - [ ] **Toy Box levels 22 to 27** (built 2026-11-15; README "Toy Box"). Level 23's picture baskets sometimes take a few
   seconds to deal, hidden by dealing the next level ahead.
 
-### Moving to another phone
+### Moving to another device
 
-- [ ] **Try it between two real phones** (built 2026-12-23; README "From one phone to another"): Settings, Send my
-  progress, then Choose the file on the other phone. Tested only in a desktop browser so far; look especially at an
+- [ ] **Try it between real devices, phone to phone and phone to computer both ways** (built 2026-12-23; README "From one device to another"): Settings, Send my
+  progress, then Choose the file on the other device. Tested only in a desktop browser so far; look especially at an
   iPhone Home Screen icon (does the share sheet open, can the file be chosen from Files?).
 
 ### Sounds on a phone

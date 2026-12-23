@@ -19,7 +19,7 @@
    data. GoatCounter is told each page's path with /catdoku in front, as at the old address, so the numbers carry
    on in one line.
 
-   Settings also moves progress from one phone to another (2026-12-23) with the same code, sent as a small text file or
+   Settings also moves progress from one device to another (2026-12-23) with the same code, sent as a small text file or
    copied (packed with pack(true), which leaves out what's only about this device). A page left open while progress
    is brought over still holds the old games, and would save them over the new ones: stale() says so, the games' saves
    stop (G.save, Catdoku's own), and the page loads again when it's next looked at. */

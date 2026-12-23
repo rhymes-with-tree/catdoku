@@ -23,11 +23,11 @@ over your progress). Android's Home Screen apps share the browser's, so they go 
 page's path with `/catdoku` in front, as before, so the numbers carry on. The What's new card (news v3) tells movers
 about the new name, at the new address only.
 
-**From one phone to another** (2026-12-23, the owner's ask): Settings' Move to another phone sends everything saved on
+**From one device to another** (2026-12-23, the owner's ask: phone to phone, phone to computer or computer to phone): Settings' Move to another device sends everything saved on
 the device (scores, streaks, settings, games in progress) as the same progress code, in a small text file through the
-share sheet (`lap-cat-progress-<date>.txt`; downloaded where files can't be shared), or copied. On the other phone,
+share sheet (`lap-cat-progress-<date>.txt`; downloaded where files can't be shared), or copied. On the other device,
 Bring over your progress takes the file or the pasted code, asking first when it would replace anything played there.
-It's a copy made once, not a sync: each phone goes its own way afterwards. It's a file rather than a link because a link
+It's a copy made once, not a sync: each device goes its own way afterwards. It's a file rather than a link because a link
 opens in the browser, which on an iPhone keeps its saved data apart from a Home Screen icon's; and nothing goes to a
 server. A game page left open meanwhile (another tab, or one gone back to) stops saving and loads again, so it can't
 put its old game back over the new one (`stale` in `move.js`).
