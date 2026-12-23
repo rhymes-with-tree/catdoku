@@ -747,6 +747,7 @@ const G = (() => {
       const g = T && T.game(), st = T ? streak(T.name).streak : 0;
       if (g && g.started && !g.result && st) { const w = document.createElement("p"); w.className = "menutip warn"; w.textContent = `A new one ends your ${st}-win streak`; menu.append(w); }
       let group = null;
+      const paws = sel.id !== "newSel" && sel.dataset.nopaws == null, goldLevels = (load(GOLD).levels || {})[CURRENT];
       for (const op of sel.options) {
         // a heading for each of the select's groups (Mew Hue's chapters)
         const og = op.parentElement.tagName === "OPTGROUP" ? op.parentElement.label : null;
@@ -755,8 +756,10 @@ const G = (() => {
         const b = document.createElement("button"), on = op.value === sel.value, text = op.textContent.trim();
         b.type = "button"; b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", String(on)); b.disabled = op.disabled;
         b.textContent = /^\d/.test(text) ? `${word} ${text}` : text;   // "1 · 4 × 4" reads "Level 1 · 4 × 4"
-        // a picker marked data-paws (Catdoku's) shows which levels or sizes have their gold paw already
-        if (sel.dataset.paws != null && goldAt(CURRENT, op.value)) b.append(smallPaw());
+        // every game's picker shows which levels or sizes have their gold paw already (the owner, 2026-12-23, after
+        // Catdoku's); not Keyboard Cat's keys (no levels) or a picker marked data-nopaws, whose values aren't the levels
+        // its gold paws are kept under (Catlas)
+        if (paws && goldOn(goldLevels, isNaN(+op.value) ? op.value : +op.value)) b.append(smallPaw());
         b.onclick = () => { close(); sel.value = op.value; sel.dispatchEvent(new Event("change", {bubbles: true})); };
         menu.append(b);
       }
