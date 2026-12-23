@@ -755,6 +755,8 @@ const G = (() => {
         const b = document.createElement("button"), on = op.value === sel.value, text = op.textContent.trim();
         b.type = "button"; b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", String(on)); b.disabled = op.disabled;
         b.textContent = /^\d/.test(text) ? `${word} ${text}` : text;   // "1 · 4 × 4" reads "Level 1 · 4 × 4"
+        // a picker marked data-paws (Catdoku's) shows which levels or sizes have their gold paw already
+        if (sel.dataset.paws != null && goldAt(CURRENT, op.value)) b.append(smallPaw());
         b.onclick = () => { close(); sel.value = op.value; sel.dispatchEvent(new Event("change", {bubbles: true})); };
         menu.append(b);
       }
@@ -837,6 +839,11 @@ const G = (() => {
       ${[[16.5, 30.5, -24], [38.5, 15, -8], [61.5, 15, 8], [83.5, 30.5, 24]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="9.5" ry="10.75" transform="rotate(${r} ${x} ${y})" vector-effect="non-scaling-stroke"/>`).join("")}
       <path d="${PAW}" transform="translate(19 35.3) scale(.31 .298)" vector-effect="non-scaling-stroke"/></g></svg>`;
     return box.firstChild;
+  }
+  // the same paw small, in a line of text, saying what it means
+  function smallPaw() {
+    const p = goldPaw(); p.setAttribute("class", "smallpaw"); p.removeAttribute("aria-hidden");
+    p.setAttribute("role", "img"); p.setAttribute("aria-label", "gold paw won"); return p;
   }
   // Gold paws earned on this device, counted per game by the win card. A win card shown again (a finished puzzle reopened) isn't
   // counted twice: the last few wins counted are remembered by game, result and text. A gold paw on a game's top level or
@@ -3149,7 +3156,9 @@ const G = (() => {
   //   Undo or Restart), restart (true: Restart greys out with Undo, or with started), started (() => true once
   //   there's something for Restart to clear, where that isn't the same as having steps: Sunbeams' shared floors),
   //   shelf ({has(game), undo(game)}: what Undo takes back once the list is empty, kept outside it: Fish Bones' Restarts,
-  //   put away so the swaps they cleared don't count)}.
+  //   put away so the swaps they cleared don't count),
+  //   first ({has(game), undo(game)}: what Undo takes back before the list, kept outside it: Morning Stretch's letters
+  //   in the word being typed)}.
   // Returns {push(step), undo(), restart(reset, step), size(), list(game), sync()}. ⌘Z or Ctrl+Z is Undo, but not in a text box.
   function undoList(o) {
     const gm = () => o.game(), list = g => o.list ? o.list(g) : (g.history || (g.history = []));
@@ -3160,11 +3169,12 @@ const G = (() => {
       const g = gm(), l = list(g); l.push(step);
       if (o.cap && l.length > o.cap) { const n = l.length - o.cap; l.splice(0, n); for (const x of g.guesses || []) x.at -= n; }   // bookmarks count from the list's start
     }
+    const early = () => !!o.first && !!gm() && o.first.has(gm());
     const shelved = () => !!o.shelf && !!gm() && o.shelf.has(gm());
     function undo() {
-      if (!can() || !(size() || shelved())) return false;
+      if (!can() || !(early() || size() || shelved())) return false;
       if (!rewinding) sound.play("undo");
-      const g = gm(); if (size()) o.back(list(g).pop(), g); else o.shelf.undo(g);
+      const g = gm(); if (early()) o.first.undo(g); else if (size()) o.back(list(g).pop(), g); else o.shelf.undo(g);
       if (o.after) o.after(); return true;
     }
     // Restart: back to the start, with reset(game) doing the page's part. Costs the gold paw. With step (or take), the
@@ -3178,7 +3188,7 @@ const G = (() => {
     }
     function sync() {
       const b = $("undoBtn"), r = o.restart && $("restartBtn");
-      if (b) b.disabled = over() || !(size() || shelved()); if (r) r.disabled = over() || !started();
+      if (b) b.disabled = over() || !(early() || size() || shelved()); if (r) r.disabled = over() || !started();
     }
     if ($("undoBtn")) $("undoBtn").onclick = () => undo();
     document.addEventListener("keydown", e => {
@@ -3573,5 +3583,5 @@ const G = (() => {
   }
 
   return {COFFEE, coffeeLink, sound, ladder, ANOTHER, CHANGE, MAGNET, POMS, poms: () => load(POMS).poms !== false, pomSwitch, tally, emoText, radios, pawLost, pieces, GAMES, BETA, ADOPTION_SHELF, MODES, MODE_OF, MODE_PAGES, shownName, GROUPS, SHELF_COLOUR, onShelf, betaAsk: fn => { betaAsk = fn; }, RETIRING, RETIRE_DAYS, RETIRE_SHELF, retiring, favorites, favStar, matches, $, nav, daily, dailyStreak, dailyDoneToday, dailyWon, dailyLine, load, save, builder, openCard, closeCard, winCard, loseCard, homeBtn, sizeUp, otherSize, levelMenu, note, helpLater, cellAt, hinter, HINT, HINT_MS, gridKeys, nearestThatWay, CURSOR, track, reopen, fullScreen, zoom: zoomer, lives, history: undoList, pad: digitPad, admire, uses, sideways, relabel, icon: iconSVG, guesser, yourTurn, describe, at, listed, andMore, slower, switch: makeSwitch, SETTINGS, ROWS, readSetting, writeSetting, pendingOf, rowMode, setRow, rowGames, meaning, plainText, breakable,
-          setupTimer, freshClock, streak, breakStreak, spotlight, toysOff, saveToys, needToys, numbers, goldPaw, goldPaws, mastered, whiskers, masterPill, bestName, shareResult, checkClock, finishClock, timeLineEl, showBests, readShare, offerShare, shareCard, shareGame, puzzleNow, retry, RETRIED, againBtn, sendLink, feedbackCard, feedbackFor, toyPicker, pickLook};
+          setupTimer, freshClock, streak, breakStreak, spotlight, toysOff, saveToys, needToys, numbers, goldPaw, smallPaw, goldPaws, goldAt, mastered, whiskers, masterPill, bestName, shareResult, checkClock, finishClock, timeLineEl, showBests, readShare, offerShare, shareCard, shareGame, puzzleNow, retry, RETRIED, againBtn, sendLink, feedbackCard, feedbackFor, toyPicker, pickLook};
 })();
