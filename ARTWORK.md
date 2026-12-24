@@ -1,7 +1,6 @@
 # Artwork
 
-The pictures in this repository are **not** covered by the MIT License in `LICENSE`.
-All rights reserved, © 2026 rhymes-with-tree.
+The pictures in this repository are all rights reserved, © 2026 rhymes-with-tree, as is the code (see `LICENSE`).
 
 This covers:
 
@@ -12,8 +11,7 @@ This covers:
 - Bowtie's tunnel pictures in `tunnelrun/`
 - the app icons: `favicon.png`, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png`
 
-Please don't copy or reuse them without permission. You're welcome to use the code
-under the MIT License with your own pictures in their place.
+Please don't copy or reuse them without permission.
 
 Not part of this repository: the cat photos on the "Solved!" cards come from
 TheCatAPI and Cataas while you play, and the Baloo 2 font is loaded from Google Fonts
