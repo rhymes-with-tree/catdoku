@@ -834,5 +834,5 @@ Hint rings what to aim for (the last toy mice standing, or the box) and says how
 
 ## License
 
-The code is under the [MIT License](LICENSE), so you're welcome to learn from it and reuse it.
-The artwork (the cat pictures and app icons) is all rights reserved; see [ARTWORK.md](ARTWORK.md).
+All rights reserved, © 2026 rhymes-with-tree: the code (see [LICENSE](LICENSE)) and the artwork (the cat pictures and
+app icons; see [ARTWORK.md](ARTWORK.md)). The word lists, font and sounds from elsewhere keep their own licences.
