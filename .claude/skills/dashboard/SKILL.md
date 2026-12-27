@@ -71,15 +71,15 @@ owner can ask for one any time.
    Message, Game, Details, Contact, Build, Browser, Device (the page's address), Text. Read each message whole: the
    table at the top can cut a long one short, but the column list under it (Table Columns, the Message column's
    sample data) has it in full, line breaks and all. Only if neither has the end, say so in the note ("the sheet cuts
-   it off here") rather than guess the rest. Note each row's Contact (how they asked to be reached) for the chat
-   message in step 7, never for the files.
+   it off here") rather than guess the rest. Note each row's Contact (how they asked to be reached): it goes in the
+   note (step 3) and in the chat message (step 7).
    **Then the beta answers.** A row whose Message starts "Question:" isn't feedback: it's a tap on a card's question
    (games.js, `betaQuestion`), "Question: <the question> <the answer>", or a note added under one, the same line with
    " (added)" and the note after a blank line. Save the sheet as CSV (the Drive connector's `download_file_content`
    with `exportMimeType` `text/csv`; it says where it saved the file) and run `python3 -I
    .claude/skills/dashboard/beta.py <that file> <scratchpad>/pawprints`, which writes `beta.json` (each answer and
-   note with its game, question, answer, the answers the question offers and the level; never the Contact, Browser or
-   Device). If it names a game it couldn't find in `games.js`, the game was renamed: add its old name to `OLD_NAMES`
+   note with its game, question, answer, the answers the question offers and the level, and a note's words as the
+   player wrote them, a name they signed included; not the Browser or Device). If it names a game it couldn't find in `games.js`, the game was renamed: add its old name to `OLD_NAMES`
    in `pull.py`. Make no note for a tap; an added note that reports a problem or asks for something gets a feedback
    note in step 3 as well, like any other row. Answers began on 2026-12-13; GoatCounter has none.
 3. **Write the notes.** Read the dashboard's current `notes.json` first (`Artifact` `read` with the dashboard's url and
@@ -94,9 +94,10 @@ owner can ask for one any time.
    - `ref`: the commit, PR or TODO item, or the file to look in.
    Fields: `id` (`fb-<date>-<slug>` or `err-<date>-<slug>`), `date`, `from` (Feedback or Error), `kind`, `game`, `slug`
    (the game's folder, for its colour; none for a note from the front page, whose Game is Lap Cat Puzzles), `said` (the message or error, cleaned of typos only where the meaning is plain),
-   `context` (level, build, device in a few words), `reply` ("yes" when they left a way to reach them), `status`,
-   `suggestion`, `ref`. **Never put a name, email or other contact detail in a note**: the dashboard can be shared,
-   and the file is readable by everyone who can open it. Write `{rows, meta}` as `notes.json` beside the other files.
+   `context` (level, build, device in a few words), `reply` ("yes" when they left a way to reach them), `contact`
+   (the Contact as they left it, when there is one; the page shows it as "Wants a reply: …"), `status`,
+   `suggestion`, `ref`. Keep names and contact details as the player gave them, a name they signed in the message
+   too: the dashboard is the owner's alone (the owner, 2026-12-27). Write `{rows, meta}` as `notes.json` beside the other files.
    The site's own house style applies to the words (plain, the owner's terms: Dark Mode, level, the game's own name).
    **Then the to-do list.** Find open items in `TODO.md` that a commit has finished without taking them out (the
    rule is to take an item out in the PR that finishes it, and that gets missed). `ArtifactData` `get` `state/todo`
@@ -137,7 +138,7 @@ owner can ask for one any time.
    "Is that the way you expected?": if many expected the other way, think about a switch or turning it round; Moving
    Day's flat12, crossed, hall1 and room7): say what the answers so far say about it. Offer to make any Open fix. For each note that wants a
    reply and is ready for one (Fixed or Done and not yet answered), say who to follow up with, by the Contact they
-   left, and what to tell them; the chat is only the owner's, so the contact goes there and never in a note or file.
+   left, and what to tell them.
 
 ## Changing the page
 

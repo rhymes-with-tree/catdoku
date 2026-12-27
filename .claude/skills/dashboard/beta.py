@@ -11,8 +11,8 @@ for a few minutes that day, and none were sent).
 Each row of beta.json is one of those rows: kind "answer" (a tap) or "note" (with its words in `text`), with the day
 (the sheet's own, New York), the game (its name now and folder, from games.js), the question, the answer, the answers
 the question offers in their order (`choices`, "|" between them, from the code; the ones seen, for a question the code
-no longer asks) and the level. Never the Contact, Browser or Device columns: the file can be read by everyone who can
-open the dashboard.
+no longer asks) and the level. A note's words are kept as the player wrote them, a name they signed included (the
+dashboard is the owner's alone); the Browser and Device columns are left out.
 """
 import csv
 import importlib.util
