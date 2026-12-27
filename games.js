@@ -3564,7 +3564,10 @@ const G = (() => {
   }
   // An error in a puzzle builder (a worker made from a Blob, so its address is a made-up blob: one) says the page it
   // came from, as the blob's address names no game (Pawprints, 2026-11-27).
-  window.addEventListener("error", e => { const f = e.filename || ""; reportError(e.message, `${/^blob:/.test(f) ? `${location.pathname.split("/").filter(s => s && !/\.html$/.test(s)).pop() || "home"} builder` : f.split("/").slice(-2).join("/")}:${e.lineno}`); });
+  // The browser's own notice that a resize was put off to the next frame ("ResizeObserver loop …") isn't a fault: the
+  // board is measured again a moment later. It comes as an error event with no error in it, so it's left out (Pawprints,
+  // 2026-12-25).
+  window.addEventListener("error", e => { if (!e.error && /^ResizeObserver loop/.test(e.message)) return; const f = e.filename || ""; reportError(e.message, `${/^blob:/.test(f) ? `${location.pathname.split("/").filter(s => s && !/\.html$/.test(s)).pop() || "home"} builder` : f.split("/").slice(-2).join("/")}:${e.lineno}`); });
   window.addEventListener("unhandledrejection", e => reportError(String((e.reason && e.reason.message) || e.reason)));
   // Reopen a saved puzzle. If that fails, report why and start a fresh puzzle instead of
   // leaving an empty board.
