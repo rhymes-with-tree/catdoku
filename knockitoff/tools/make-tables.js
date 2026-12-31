@@ -124,6 +124,7 @@ if (process.argv[2] === "--child") {
         }
       } else {
         for (const t of m.tables) { const k = JSON.stringify(t.o); if (s.tables.length < s.want && !seen.has(k)) { seen.add(k); s.tables.push(t); } }
+        if (s.tables.length % 50 < BATCH && s.tables.length < s.want) console.log(`level ${m.n}: ${s.tables.length}/${s.want}`);
         if (--s.left === 0) {   // the last batch: write the file, or deal one more if some came out the same
           if (s.tables.length >= s.want) writeLevel(m.n, s.tables, keep, s.old); else { s.left = 1; queue.unshift({n: m.n}); }
         }

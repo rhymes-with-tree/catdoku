@@ -511,7 +511,7 @@ function makeKnockItOff(n, strict = false) {
     if (t.best < 0) continue;
     // the traps on it once it's in the range (and its tray or vacuum matters), or -1 until then
     let good = off(t.best) === 0 && matters(t) ? kioTraps(t) : -1;
-    for (let k = 0; k < 150; k++) {
+    for (let k = 0; k < (strict ? 800 : 150); k++) {
       if (good >= minTraps) return Object.assign(t, {traps: good});
       const m = nudge(t);
       if (!m) continue;
