@@ -146,7 +146,8 @@ The owner (2026-12-13): do all of it; Pawstcards' build work last.
   - L-M-N-O-Pom's Swap mode (was Swap-a-Pom): once the owner has played it (under "Your calls").
 - [ ] **Knock It Off past level 23** (the owner's picks, 2026-11-15), one new thing a level: the spray bottle is level
   21, the lazy Susan 22 and the robot vacuum 23 (all 2026-12-05). Still being considered: the tray (it carries what's on it). Not picked: the puddle, laundry basket,
-  sleeping dog, stack of cups, the human coming home. (Ezer as a second cat is under "Waiting on pictures".)
+  sleeping dog, stack of cups, the human coming home. A new level needs its own range of fewest moves and traps in
+  `kioLevels`, above level 23's (42 to 50 moves, 4 traps), or it'll be easier than the one before. (Ezer as a second cat is under "Waiting on pictures".)
 - [ ] **Pawstcards' build work:** more places in batches, until it has as many of Catlas's 245 as have good postcards
   (`tools/pawstcards/NOTES.md`; picked on Fable when it's available, on Opus when it isn't), the Easy list first; then Easy, Medium and Hard
   trips from Catlas's lists, with Catlas's nearer and look-alike wrong names on Medium and Hard; then the rest of the
