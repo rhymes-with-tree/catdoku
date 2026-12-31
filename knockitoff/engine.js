@@ -429,8 +429,9 @@ function kioTraps(t, limit = 400) {
 }
 
 // Deal a table for level n: random things on a random table that can be cleared, then things moved about one at a time
-// until its fewest moves are in the level's range and it has the level's traps. (Dealing afresh until one landed in the range would take minutes at
-// the top levels: most tables are too easy or can't be cleared at all.) The page takes the first table in the range
+// until its fewest moves are in the level's range and it has the level's traps. (Dealing afresh until one landed in the
+// range would take minutes at the top levels: most tables are too easy or can't be cleared at all.) The page
+// takes the first table in the range
 // after a fair try for the traps, so nobody waits long; with `strict` (the tool) it has to have them.
 function makeKnockItOff(n, strict = false) {
   const [W, H, np, nr, nf, nw, nb, odd, lo, hi, minTraps, nc, nn, nt, npt, nsp, nsu, nvac] = kioLevels(n), rnd = () => Math.random();
