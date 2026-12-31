@@ -2,22 +2,24 @@
    what each thing does, one step of the cat, the solver that finds the fewest moves, and live table dealing. */
 // Directions are numbered 0 up, 1 down, 2 left, 3 right. Walls are a bitmask of sides: 1 top, 2 bottom, 4 left, 8 right.
 // Each level: [width, height, things that push, things that roll, things that won't budge, walled sides,
-// food bowls, odd-shaped table (0 or 1), fewest moves a table must need, candles, catnip patches, strips of tape,
-// rolls of paper towel (0 or 1), spray bottles (0 or 1), lazy Susans (0 or 1), robot vacuums (0 or 1)].
+// food bowls, odd-shaped table (0 or 1), the least and the most its fewest moves may be, the fewest traps (kioTraps),
+// candles, catnip patches, strips of tape, rolls of paper towel (0 or 1), spray bottles (0 or 1), lazy Susans (0 or 1), robot vacuums (0 or 1)].
 // (A function, so the worker gets it too.)
 function kioLevels(n) {
   return [null,
-    [5, 5, 3, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0], [5, 5, 3, 0, 1, 0, 0, 0, 10, 0, 0, 0, 0], [6, 5, 3, 1, 1, 0, 0, 0, 12, 0, 0, 0, 0], [6, 6, 3, 1, 2, 1, 0, 0, 14, 0, 0, 0, 0],
-    [6, 6, 3, 1, 2, 1, 1, 0, 15, 0, 0, 0, 0], [6, 6, 3, 1, 2, 1, 1, 1, 15, 0, 0, 0, 0], [7, 6, 3, 1, 3, 1, 1, 0, 18, 1, 0, 0, 0], [7, 6, 4, 2, 3, 1, 1, 1, 18, 0, 2, 0, 0],
-    [7, 7, 3, 1, 4, 2, 1, 0, 20, 1, 1, 1, 0], [7, 7, 3, 1, 3, 1, 1, 0, 18, 0, 0, 2, 1], [7, 7, 3, 1, 4, 1, 1, 0, 21, 1, 1, 1, 0], [7, 7, 3, 1, 5, 2, 1, 1, 20, 0, 1, 2, 1],
-    [8, 7, 3, 1, 5, 1, 1, 0, 23, 1, 1, 1, 0], [8, 7, 3, 1, 5, 2, 1, 1, 21, 0, 2, 2, 1], [8, 7, 4, 1, 5, 1, 1, 1, 24, 1, 2, 2, 0], [7, 7, 3, 1, 5, 2, 1, 1, 21, 1, 1, 2, 1],
-    [8, 7, 3, 2, 6, 2, 1, 1, 24, 1, 2, 2, 0], [8, 8, 3, 1, 7, 2, 1, 1, 23, 0, 2, 2, 1], [8, 8, 3, 1, 7, 2, 1, 1, 24, 1, 3, 2, 0], [8, 8, 3, 1, 7, 2, 1, 1, 24, 1, 2, 2, 1],
+    [5, 5, 3, 0, 0, 0, 0, 0, 8, 10, 0, 0, 0, 0, 0], [5, 5, 3, 0, 1, 0, 0, 0, 10, 11, 0, 0, 0, 0, 0], [6, 5, 3, 1, 1, 0, 0, 0, 13, 16, 0, 0, 0, 0, 0],
+    [6, 6, 3, 1, 2, 1, 0, 0, 16, 20, 0, 0, 0, 0, 0], [6, 6, 3, 1, 2, 1, 1, 0, 17, 21, 1, 0, 0, 0, 0], [6, 6, 3, 1, 2, 1, 1, 1, 18, 22, 1, 0, 0, 0, 0],
+    [7, 6, 3, 1, 3, 1, 1, 0, 20, 25, 1, 1, 0, 0, 0], [7, 6, 4, 2, 3, 1, 1, 1, 21, 26, 1, 0, 2, 0, 0], [7, 7, 3, 1, 4, 2, 1, 0, 23, 28, 2, 1, 1, 1, 0],
+    [7, 7, 3, 1, 3, 1, 1, 0, 24, 30, 2, 0, 0, 2, 1], [7, 7, 3, 1, 4, 1, 1, 0, 25, 31, 2, 1, 1, 1, 0], [7, 7, 3, 1, 5, 2, 1, 1, 27, 33, 2, 0, 1, 2, 1],
+    [8, 7, 3, 1, 5, 1, 1, 0, 28, 34, 2, 1, 1, 1, 0], [8, 7, 3, 1, 5, 2, 1, 1, 29, 36, 2, 0, 2, 2, 1], [8, 7, 4, 1, 5, 1, 1, 1, 31, 37, 2, 1, 2, 2, 0],
+    [7, 7, 3, 1, 5, 2, 1, 1, 32, 39, 2, 1, 1, 2, 1], [8, 7, 3, 2, 6, 2, 1, 1, 33, 40, 3, 1, 2, 2, 0], [8, 8, 3, 1, 7, 2, 1, 1, 34, 41, 3, 0, 2, 2, 1],
+    [8, 8, 3, 1, 7, 2, 1, 1, 36, 43, 3, 1, 3, 2, 0], [8, 8, 3, 1, 7, 2, 1, 1, 37, 45, 3, 1, 2, 2, 1],
     // past 20, one new thing a level (the owner's picks, 2026-11-15): the spray bottle at 21
-    [8, 7, 3, 1, 5, 1, 1, 0, 20, 0, 1, 1, 0, 1],
+    [8, 8, 3, 1, 6, 2, 1, 1, 39, 46, 3, 0, 2, 2, 0, 1],
     // and the lazy Susan at 22 (no candle or paper towels with it: neither is turned)
-    [8, 7, 3, 1, 5, 1, 1, 0, 20, 0, 1, 1, 0, 0, 1],
+    [8, 8, 3, 1, 6, 2, 1, 1, 40, 48, 3, 0, 2, 2, 0, 0, 1],
     // and the robot vacuum at 23 (no catnip with it, so every move of Fred's is one step of the vacuum's)
-    [8, 7, 3, 1, 5, 1, 1, 0, 20, 0, 0, 1, 0, 0, 0, 1]][n];
+    [8, 8, 3, 1, 6, 2, 1, 1, 42, 50, 4, 0, 0, 2, 0, 0, 0, 1]][n];
 }
 // What each kind of thing does: 0 pushes one square, 1 rolls, 2 must stay on the table, 3 won't budge,
 // 4 the candle (pushes one square, never next to books, and starts a fire when it falls), 5 water (pushes one
@@ -205,11 +207,12 @@ function kioPushDist(b, avoid = b.roll >= 0 ? null : b.tape, dirs = [0, 1, 2, 3]
 // Fewest moves to clear the table. It searches push by push: between pushes the cat walks the shortest way,
 // so a push costs the walk to the square behind the thing plus one. It looks first where the moves so far
 // plus the fewest pushes still needed is smallest. Returns the moves, -1 if the table can't be cleared, or -2
-// if finding out would mean looking at more than `limit` positions.
+// if finding out would mean looking at more than `limit` positions. With `most`, it doesn't look past that many moves
+// (-1 then means it can't be cleared in `most` moves): the dealer has no use for a table over its level's range.
 // s: {cat, items: [code], fire, paper: [square], tail} with code = square * 8 + what it does (kioCls), lemons
 // and books left out; paper and tail as in kioRollPush.
-function kioFewest(b, s, limit) {
-  if (s.vac) return kioFewestVac(b, s, limit);
+function kioFewest(b, s, limit, most = Infinity) {
+  if (s.vac) return kioFewestVac(b, s, limit, most);
   const N = b.W * b.H, OPP = [1, 0, 3, 2], FIRE = kioFireMoves();
   const pd = b.pd || (b.pd = kioPushDist(b)), pdC = b.pdC || (b.pdC = kioPushDist(b, b.candleNo));
   const pdV = b.pdV || (b.pdV = kioPushDist(b, undefined, [0, 1]));   // the spray bottle only goes up or down
@@ -229,7 +232,7 @@ function kioFewest(b, s, limit) {
   // walking onto the lazy Susan turns it, so the walk between pushes goes round it, and stepping on is a move of its own
   const spin = b.spin || new Int16Array(N).fill(-1), onSusan = c => spin[c] >= 0;
   const turn = items => items.map(code => spin[code >> 3] >= 0 ? spin[code >> 3] * 8 + (code & 7) : code).sort((x, y) => x - y);
-  let goal = Infinity, expanded = 0;
+  let goal = most + 1, expanded = 0;   // (only ways that beat the goal are looked at)
   for (let f = h0; f < buckets.length && f < goal; f++) {
     const bucket = buckets[f]; if (!bucket) continue;
     const add = (cat, items, r, cost, tail, paper) => {
@@ -320,13 +323,13 @@ function kioFewest(b, s, limit) {
       }
     }
   }
-  return goal === Infinity ? -1 : goal;
+  return goal === most + 1 ? -1 : goal;
 }
 // Fewest moves with a robot vacuum about (s.vac: {c, v}). The vacuum moves on every move, so this searches step
 // by step rather than push by push. A thing in the vacuum's row might be bumped off for nothing, so the fewest
 // pushes a thing needs is the fewer of those to the edge and those into that row. (No catnip, candle, paper
 // towels, spray bottle or lazy Susan comes with the vacuum.)
-function kioFewestVac(b, s, limit) {
+function kioFewestVac(b, s, limit, most = Infinity) {
   const N = b.W * b.H, W = b.W, row = Math.floor(s.vac.c / W);
   const pd = b.pd || (b.pd = kioPushDist(b));
   const toRow = b.pdRow || (b.pdRow = (() => {
@@ -392,11 +395,13 @@ function kioFewestVac(b, s, limit) {
         }
         if (its !== items) its = its.slice().sort((x, y) => x - y);
         const cost = g + 1;
+        if (cost > most) continue;
         if (done(its)) return cost;
         const k = key(t, st.c, st.v, its), prev = best.get(k);
         if (prev !== undefined && prev <= cost) continue;
         best.set(k, cost);
         const fn = cost + need(its);
+        if (fn > most) continue;
         (buckets[fn] || (buckets[fn] = [])).push([t, st.c, st.v, its, cost]);
       }
     }
@@ -405,10 +410,56 @@ function kioFewestVac(b, s, limit) {
 }
 function kioCodes(items) { return items.filter(it => kioCls(it.k) !== 3).map(it => it.c * 8 + kioCls(it.k)).sort((x, y) => x - y); }
 
-// Deal a table for level n: random things on a random table, kept only if it can be cleared and needs enough moves.
-function makeKnockItOff(n) {
-  const [W, H, np, nr, nf, nw, nb, odd, minSteps, nc, nn, nt, npt, nsp, nsu, nvac] = kioLevels(n), rnd = () => Math.random();
+// Traps: of every push the cat could make from the start (walking there first), how many leave the table impossible to
+// clear, like rolling something into a corner it can't leave, or a candle beside books. (A push that would take
+// more than `limit` positions to be sure of isn't counted, so it's at least this many.)
+function kioTraps(t, limit = 400) {
+  const b = kioBoard(t), occ = new Set(t.items.map(it => it.c)), seen = new Set([t.cat]), q = [t.cat], spray = kioSprayRows(t.W, t.H, t.items);
+  for (let h = 0; h < q.length; h++) for (let d = 0; d < 4; d++) {
+    const n = b.nxt[q[h] * 4 + d];
+    if (n >= 0 && !seen.has(n) && !occ.has(n) && !b.fixed[n] && !b.tape[n] && !spray[Math.floor(n / t.W)] && !(b.spin[n] >= 0)) { seen.add(n); q.push(n); }
+  }
+  let count = 0;
+  for (const p of seen) for (let d = 0; d < 4; d++) {
+    const r = kioMove(b, {cat: p, items: t.items, fire: 0}, d);
+    if (!r || r.moved < 0) continue;
+    if (r.broke || (!kioClear(r.items, r.fire) && kioFewest(b, {cat: r.cat, items: kioCodes(r.items), fire: r.fire, paper: r.paper, tail: r.tail, vac: kioVac(r.items)}, limit) === -1)) count++;
+  }
+  return count;
+}
+
+// Deal a table for level n: random things on a random table that can be cleared, then things moved about one at a time
+// until its fewest moves are in the level's range and it has the level's traps. (Dealing afresh until one landed in the range would take minutes at
+// the top levels: most tables are too easy or can't be cleared at all.) The page takes the first table in the range
+// after a fair try for the traps, so nobody waits long; with `strict` (the tool) it has to have them.
+function makeKnockItOff(n, strict = false) {
+  const [W, H, np, nr, nf, nw, nb, odd, lo, hi, minTraps, nc, nn, nt, npt, nsp, nsu, nvac] = kioLevels(n), rnd = () => Math.random();
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // The vacuum needs a row with room for it to go back and forth.
+  const roomy = (on, c) => { const x = c % W, y = Math.floor(c / W); let run = 1; for (let q = x - 1; q >= 0 && on[y * W + q]; q--) run++; for (let q = x + 1; q < W && on[y * W + q]; q++) run++; return run >= 5; };
+  // The fewest moves for a table, or -1 if it can't be cleared (or it would take too long to tell).
+  const rate = t => {
+    const b = kioBoard(t); b.pd = kioPushDist(b); b.pdC = kioPushDist(b, b.candleNo); b.pdV = kioPushDist(b, undefined, [0, 1]);
+    if (t.items.some(it => { const m = kioCls(it.k); return ((m === 0 || m === 1 || m === 5 || m === 6) && b.pd[it.c] === 255) || (m === 4 && b.pdC[it.c] === 255) || (m === 7 && b.pdV[it.c] === 255); })) return -1;
+    return kioFewest(b, {cat: t.cat, items: kioCodes(t.items), fire: 0, vac: kioVac(t.items)}, nvac ? 25000 : 12000, hi);
+  };
+  // The lazy Susan and the vacuum have to matter: the table plays differently than with plain squares in the tray's
+  // place, or with the vacuum standing still.
+  const matters = t => {
+    const s = {cat: t.cat, items: kioCodes(t.items), fire: 0};
+    if (nvac && kioFewest(kioBoard({...t, items: t.items.map(it => it.k === "r" ? {...it, k: "l"} : it)}), s, 100000) === t.best) return false;
+    if (nsu) { const plain = {...t}; delete plain.susan; if (kioFewest(kioBoard(plain), s, 25000) === t.best) return false; }
+    return true;
+  };
+  const off = best => Math.max(0, lo - best);   // how far short of the range (rate turns down any past it)
+  // The same table with one thing (or the cat) moved to an empty square, or null if it can't go there.
+  const nudge = t => {
+    const used = new Set([t.cat, ...t.items.map(it => it.c), ...t.nip, ...t.tape, ...(t.susan >= 0 ? [t.susan, t.susan + 1, t.susan + W, t.susan + W + 1] : [])]);
+    const free = [...Array(W * H).keys()].filter(c => t.on[c] && !used.has(c)), c = free[Math.floor(rnd() * free.length)], i = Math.floor(rnd() * (t.items.length + 1));
+    if (c === undefined || (i < t.items.length && t.items[i].k === "r" && !roomy(t.on, c))) return null;
+    const m = i === t.items.length ? {...t, cat: c} : {...t, items: t.items.map((it, j) => j === i ? {...it, c} : it)};
+    return kioSprayRows(W, H, m.items)[Math.floor(m.cat / W)] ? null : m;   // the cat starts out of the spray bottle's sight
+  };
   for (let tries = 0; tries < 300; tries++) {
     const on = new Array(W * H).fill(1);
     if (odd) {   // cut a block from a corner (an L) or from the middle of a side (a U)
@@ -436,7 +487,7 @@ function makeKnockItOff(n) {
     for (let j = 0; j < (nsp || 0); j++) items.push({id: items.length, k: "w", c: cells[i++]});
     // the robot vacuum, heading left or right, in a row with room for it to go back and forth
     if (nvac) {
-      const k = cells.slice(i).findIndex(c => { const x = c % W, y = Math.floor(c / W); let run = 1; for (let q = x - 1; q >= 0 && on[y * W + q]; q--) run++; for (let q = x + 1; q < W && on[y * W + q]; q++) run++; return run >= 5; });
+      const k = cells.slice(i).findIndex(c => roomy(on, c));
       if (k < 0) continue;
       [cells[i], cells[i + k]] = [cells[i + k], cells[i]];
       items.push({id: items.length, k: "r", c: cells[i++], v: rnd() < .5 ? 2 : 3});
@@ -455,17 +506,23 @@ function makeKnockItOff(n) {
       if (strip.length < 2) continue;
       strip.forEach(c => { free.delete(c); tape.push(c); }); k++;
     }
-    const t = {N: n, W, H, on, walls, cat, items, nip, tape, ...(susan >= 0 ? {susan} : {})};
-    const b = kioBoard(t); b.pd = kioPushDist(b); b.pdC = kioPushDist(b, b.candleNo); b.pdV = kioPushDist(b, undefined, [0, 1]);
-    if (items.some(it => { const m = kioCls(it.k); return ((m === 0 || m === 1 || m === 5 || m === 6) && b.pd[it.c] === 255) || (m === 4 && b.pdC[it.c] === 255) || (m === 7 && b.pdV[it.c] === 255); })) continue;
-    const vac = kioVac(items);
-    const best = kioFewest(b, {cat, items: kioCodes(items), fire: 0, vac}, npt ? 60000 : vac ? 400000 : 25000);
-    if (best < minSteps) continue;
-    // the lazy Susan has to matter: the table plays differently than with plain squares there
-    // and so does the vacuum: the table plays differently than with it standing still
-    if (vac) { const still = {...t, items: items.map(it => it.k === "r" ? {...it, k: "l"} : it)}; if (kioFewest(kioBoard(still), {cat, items: kioCodes(items), fire: 0}, 100000) === best) continue; }
-    if (susan >= 0) { const plain = {...t}; delete plain.susan; if (kioFewest(kioBoard(plain), {cat, items: kioCodes(items), fire: 0}, 25000) === best) continue; }
-    return Object.assign(t, {best});
+    let t = {N: n, W, H, on, walls, cat, items, nip, tape, ...(susan >= 0 ? {susan} : {})};
+    t.best = rate(t);
+    if (t.best < 0) continue;
+    // the traps on it once it's in the range (and its tray or vacuum matters), or -1 until then
+    let good = off(t.best) === 0 && matters(t) ? kioTraps(t) : -1;
+    for (let k = 0; k < 150; k++) {
+      if (good >= minTraps) return Object.assign(t, {traps: good});
+      const m = nudge(t);
+      if (!m) continue;
+      const g = good < 0 ? 0 : kioTraps(m);   // (quicker to count than the fewest moves, so it's asked first)
+      if (g < good) continue;
+      m.best = rate(m);
+      if (m.best < 0 || off(m.best) > off(t.best)) continue;
+      if (off(m.best) === 0 && matters(m)) { t = m; good = good < 0 ? kioTraps(m) : g; }
+      else if (good < 0) t = m;
+    }
+    if (good >= 0 && !strict) return Object.assign(t, {traps: good});
   }
   return null;
 }
@@ -482,4 +539,4 @@ function kioAdvice(q) {
   return {fewest, first: -1};
 }
 
-if (typeof module !== "undefined") module.exports = {kioLevels, kioCls, kioVacStep, kioVac, kioFewestVac, kioSprayRows, kioFireMoves, kioBoard, kioRollPush, kioMove, kioClear, kioPushDist, kioFewest, kioCodes, makeKnockItOff, kioAdvice};
+if (typeof module !== "undefined") module.exports = {kioLevels, kioCls, kioVacStep, kioVac, kioFewestVac, kioSprayRows, kioFireMoves, kioBoard, kioRollPush, kioMove, kioClear, kioPushDist, kioFewest, kioCodes, kioTraps, makeKnockItOff, kioAdvice};
